@@ -177,6 +177,61 @@ func pack_up_stall() -> void:
 	EventBus.stall_changed.emit()
 
 
+func get_item_stall_size(item_id: String) -> Vector2i:
+	var info := DataRegistry.get_item(item_id)
+	var raw: Variant = info.get("stall_size", [1, 1])
+	if raw is Array and (raw as Array).size() >= 2:
+		return Vector2i(maxi(1, int(raw[0])), maxi(1, int(raw[1])))
+	return Vector2i(1, 1)
+
+
+func get_stall_item_price(item_id: String) -> int:
+	var existing := stall.get_item_price(item_id)
+	if existing > 0:
+		return existing
+	var info := DataRegistry.get_item(item_id)
+	return maxi(1, int(info.get("base_sell_price", 10)) + 2)
+
+
+func place_inventory_item_on_stall_grid(inv_slot_idx: int, x: int, y: int, w: int, h: int, unit_price: int = -1) -> Dictionary:
+	var slot := inventory.get_slot(inv_slot_idx)
+	var item_id := str(slot.get("item_id", ""))
+	var avail := int(slot.get("qty", 0))
+	if item_id.is_empty() or avail <= 0:
+		return {}
+	if not stall.can_place_at(x, y, w, h):
+		return {}
+	var final_price := unit_price if unit_price > 0 else get_stall_item_price(item_id)
+	var placed := stall.place_item(item_id, x, y, w, h, final_price)
+	if placed.is_empty():
+		return {}
+	inventory.remove_from_slot(inv_slot_idx, 1)
+	EventBus.inventory_changed.emit()
+	EventBus.stall_changed.emit()
+	return placed
+
+
+func return_stall_placement_to_inventory(uid: int) -> bool:
+	var removed := stall.remove_placement(uid)
+	if removed.is_empty():
+		return false
+	var item_id := str(removed.get("item_id", ""))
+	var added := inventory.add_item(item_id, 1)
+	if added < 1:
+		stall.place_item(
+			item_id,
+			int(removed.get("x", 0)),
+			int(removed.get("y", 0)),
+			int(removed.get("w", 1)),
+			int(removed.get("h", 1)),
+			int(removed.get("unit_price", 10))
+		)
+		return false
+	EventBus.inventory_changed.emit()
+	EventBus.stall_changed.emit()
+	return true
+
+
 func sleep_and_advance_day() -> Dictionary:
 	if stall.is_open:
 		pack_up_stall()

@@ -136,7 +136,11 @@
       "buy_price": 12,
       "base_sell_price": 14,
       "max_stack": 99,
-      "description": "鲜甜水灵的镇上鲜果，老街坊与学生最爱。"
+      "description": "鲜甜水灵的镇上鲜果，老街坊与学生最爱。",
+      "stall_size": [
+        1,
+        1
+      ]
     },
     {
       "id": "pear",
@@ -146,7 +150,11 @@
       "buy_price": 14,
       "base_sell_price": 16,
       "max_stack": 99,
-      "description": "皮薄汁多的脆梨，老人尤其喜欢。"
+      "description": "皮薄汁多的脆梨，老人尤其喜欢。",
+      "stall_size": [
+        1,
+        1
+      ]
     },
     {
       "id": "banana",
@@ -156,7 +164,11 @@
       "buy_price": 18,
       "base_sell_price": 22,
       "max_stack": 99,
-      "description": "90年代镇上稀罕的南国鲜果，学生愿意溢价购买。"
+      "description": "90年代镇上稀罕的南国鲜果，学生愿意溢价购买。",
+      "stall_size": [
+        2,
+        1
+      ]
     },
     {
       "id": "grape",
@@ -166,7 +178,11 @@
       "buy_price": 20,
       "base_sell_price": 25,
       "max_stack": 99,
-      "description": "颗颗饱满晶莹，摆摊招牌高档货。"
+      "description": "颗颗饱满晶莹，摆摊招牌高档货。",
+      "stall_size": [
+        2,
+        1
+      ]
     },
     {
       "id": "cabbage",
@@ -176,7 +192,11 @@
       "buy_price": 8,
       "base_sell_price": 10,
       "max_stack": 99,
-      "description": "家家户户餐桌常备的菜篮子必需品。"
+      "description": "家家户户餐桌常备的菜篮子必需品。",
+      "stall_size": [
+        2,
+        2
+      ]
     },
     {
       "id": "tomato",
@@ -186,7 +206,11 @@
       "buy_price": 10,
       "base_sell_price": 13,
       "max_stack": 99,
-      "description": "生吃炒菜两相宜的新鲜西红柿。"
+      "description": "生吃炒菜两相宜的新鲜西红柿。",
+      "stall_size": [
+        1,
+        1
+      ]
     },
     {
       "id": "cucumber",
@@ -196,7 +220,11 @@
       "buy_price": 9,
       "base_sell_price": 11,
       "max_stack": 99,
-      "description": "沾酱生吃清脆解渴。"
+      "description": "沾酱生吃清脆解渴。",
+      "stall_size": [
+        2,
+        1
+      ]
     },
     {
       "id": "potato",
@@ -206,7 +234,11 @@
       "buy_price": 10,
       "base_sell_price": 12,
       "max_stack": 99,
-      "description": "炖菜做丝都绵软香甜的沙地土豆。"
+      "description": "炖菜做丝都绵软香甜的沙地土豆。",
+      "stall_size": [
+        1,
+        1
+      ]
     }
   ]
 }

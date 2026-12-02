@@ -1,38 +1,33 @@
 class_name BlanketStall2D
 extends Node2D
-## Coarse-cloth ground blanket stall that renders individual stocked produce items in real time.
+## Coarse-cloth ground blanket stall rendering placed 2D items cleanly (no price/qty text tags).
 
 const BLANKET_TEX := preload("res://assets/sprites_2d/town/prop_stall_blanket.png")
-
-const QUADRANT_CENTERS: Array[Vector2] = [
-	Vector2(-48.0, -24.0),
-	Vector2(48.0, -24.0),
-	Vector2(-48.0, 22.0),
-	Vector2(48.0, 22.0),
-]
-
-const PILE_OFFSETS: Array[Vector2] = [
-	Vector2(-15.0, -7.0),
-	Vector2(0.0, -9.0),
-	Vector2(15.0, -7.0),
-	Vector2(-11.0, 6.0),
-	Vector2(4.0, 7.0),
-	Vector2(17.0, 5.0),
-]
 
 var displayed_counts: Dictionary = {}
 var float_anchor: Marker2D = null
 
 var _blanket_sprite: Sprite2D = null
 var _goods_container: Node2D = null
-var _banner_panel: PanelContainer = null
-var _banner_label: Label = null
 var _interact_area: Area2D = null
 var _icon_cache: Dictionary = {}
+var _shadow_tex: Texture2D = null
 
 
 func _ready() -> void:
+	_build_shadow_tex()
 	_build_nodes()
+
+
+func _build_shadow_tex() -> void:
+	var img := Image.create(32, 16, false, Image.FORMAT_RGBA8)
+	for y in range(16):
+		for x in range(32):
+			var nx := (float(x) - 15.5) / 14.5
+			var ny := (float(y) - 7.5) / 6.5
+			var a := clampf((1.0 - (nx * nx + ny * ny)) * 0.34, 0.0, 0.34)
+			img.set_pixel(x, y, Color(0.16, 0.11, 0.07, a))
+	_shadow_tex = ImageTexture.create_from_image(img)
 
 
 func _build_nodes() -> void:
@@ -47,38 +42,9 @@ func _build_nodes() -> void:
 	_goods_container.z_index = -1
 	add_child(_goods_container)
 
-	_banner_panel = PanelContainer.new()
-	_banner_panel.name = "BannerPanel"
-	_banner_panel.z_index = 14
-	var st := StyleBoxFlat.new()
-	st.bg_color = Color(0.722, 0.231, 0.165, 0.94)
-	st.border_width_left = 2
-	st.border_width_top = 2
-	st.border_width_right = 2
-	st.border_width_bottom = 2
-	st.border_color = Color(0.961, 0.933, 0.878, 0.95)
-	st.corner_radius_top_left = 4
-	st.corner_radius_top_right = 4
-	st.corner_radius_bottom_left = 4
-	st.corner_radius_bottom_right = 4
-	st.content_margin_left = 10
-	st.content_margin_right = 10
-	st.content_margin_top = 3
-	st.content_margin_bottom = 3
-	_banner_panel.add_theme_stylebox_override("panel", st)
-
-	_banner_label = Label.new()
-	_banner_label.text = "「地摊已铺 · 暂休」"
-	_banner_label.add_theme_color_override("font_color", Color(0.99, 0.96, 0.89, 1.0))
-	_banner_label.add_theme_font_size_override("font_size", 12)
-	_banner_panel.add_child(_banner_label)
-	add_child(_banner_panel)
-	_banner_panel.reset_size()
-	_banner_panel.position = Vector2(-_banner_panel.size.x * 0.5, -104.0)
-
 	float_anchor = Marker2D.new()
 	float_anchor.name = "FloatAnchor"
-	float_anchor.position = Vector2(0.0, -86.0)
+	float_anchor.position = Vector2(0.0, -74.0)
 	add_child(float_anchor)
 
 	_interact_area = Area2D.new()
@@ -106,7 +72,17 @@ func _load_item_texture(item_id: String) -> Texture2D:
 	return null
 
 
-func refresh_goods_display(slots: Array[Dictionary], is_open: bool) -> void:
+func _grid_to_local(gx: float, gy: float, cols: int, rows: int) -> Vector2:
+	# Maps normalized 6x4 coordinates onto the trapezoidal usable linen surface of prop_stall_blanket.png (220x142)
+	var u := clampf(gx / float(maxi(1, cols)), 0.0, 1.0)
+	var v := clampf(gy / float(maxi(1, rows)), 0.0, 1.0)
+	var half_w := lerpf(64.0, 86.0, v)
+	var local_x := lerpf(-half_w, half_w, u)
+	var local_y := lerpf(-44.0, 40.0, v)
+	return Vector2(local_x, local_y)
+
+
+func refresh_grid_display(placements: Array[Dictionary], cols: int = 6, rows: int = 4) -> void:
 	if _goods_container == null:
 		return
 	for c in _goods_container.get_children():
@@ -114,63 +90,46 @@ func refresh_goods_display(slots: Array[Dictionary], is_open: bool) -> void:
 		c.queue_free()
 	displayed_counts.clear()
 
-	var total_stock := 0
-	for i in range(mini(slots.size(), QUADRANT_CENTERS.size())):
-		var s: Dictionary = slots[i]
-		var item_id := str(s.get("item_id", ""))
-		var qty := int(s.get("qty", 0))
-		var unit_price := int(s.get("unit_price", 0))
-		if item_id.is_empty() or qty <= 0:
+	# Sort back-to-front so lower-row items naturally overlap upper-row items
+	var sorted := placements.duplicate()
+	sorted.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ay := float(a.get("y", 0)) + float(a.get("h", 1)) * 0.5
+		var by := float(b.get("y", 0)) + float(b.get("h", 1)) * 0.5
+		return ay < by
+	)
+
+	for p in sorted:
+		var item_id := str(p.get("item_id", ""))
+		if item_id.is_empty():
+			continue
+		displayed_counts[item_id] = int(displayed_counts.get(item_id, 0)) + 1
+
+		var tex := _load_item_texture(item_id)
+		if tex == null:
 			continue
 
-		total_stock += qty
-		var visual_n := mini(qty, 6)
-		displayed_counts[item_id] = visual_n
+		var px := float(p.get("x", 0))
+		var py := float(p.get("y", 0))
+		var pw := maxf(1.0, float(p.get("w", 1)))
+		var ph := maxf(1.0, float(p.get("h", 1)))
+		var center := _grid_to_local(px + pw * 0.5, py + ph * 0.5, cols, rows)
 
-		var center: Vector2 = QUADRANT_CENTERS[i]
-		var tex := _load_item_texture(item_id)
-		if tex != null:
-			for k in range(visual_n):
-				var sp := Sprite2D.new()
-				sp.texture = tex
-				sp.scale = Vector2(0.24, 0.24)
-				sp.position = center + PILE_OFFSETS[k]
-				_goods_container.add_child(sp)
+		# Target footprint size on the 220x142 blanket
+		var cell_w := 24.0
+		var cell_h := 20.0
+		var target_px := Vector2(pw * cell_w * 0.92, ph * cell_h * 0.95)
+		var tex_sz := tex.get_size()
+		var scale_factor := minf(target_px.x / maxf(1.0, tex_sz.x), target_px.y / maxf(1.0, tex_sz.y))
 
-		# Small cream price & quantity paper tag at bottom of each quadrant
-		var tag := PanelContainer.new()
-		var tst := StyleBoxFlat.new()
-		tst.bg_color = Color(0.976, 0.949, 0.890, 0.94)
-		tst.border_width_left = 1
-		tst.border_width_top = 1
-		tst.border_width_right = 1
-		tst.border_width_bottom = 1
-		tst.border_color = Color(0.28, 0.20, 0.14, 0.9)
-		tst.corner_radius_top_left = 3
-		tst.corner_radius_top_right = 3
-		tst.corner_radius_bottom_left = 3
-		tst.corner_radius_bottom_right = 3
-		tst.content_margin_left = 4
-		tst.content_margin_right = 4
-		tst.content_margin_top = 1
-		tst.content_margin_bottom = 1
-		tag.add_theme_stylebox_override("panel", tst)
+		if _shadow_tex != null:
+			var sh := Sprite2D.new()
+			sh.texture = _shadow_tex
+			sh.position = center + Vector2(0.0, target_px.y * 0.24)
+			sh.scale = Vector2(maxf(0.55, target_px.x / 28.0), maxf(0.45, target_px.y / 24.0))
+			_goods_container.add_child(sh)
 
-		var lbl := Label.new()
-		lbl.text = "¥%d ×%d" % [unit_price, qty]
-		lbl.add_theme_color_override("font_color", Color(0.22, 0.14, 0.10, 1.0))
-		lbl.add_theme_font_size_override("font_size", 10)
-		tag.add_child(lbl)
-		_goods_container.add_child(tag)
-		tag.reset_size()
-		tag.position = center + Vector2(-tag.size.x * 0.5, 11.0)
-
-	if _banner_label and _banner_panel:
-		if is_open and total_stock > 0:
-			_banner_label.text = "「地摊营业中」"
-		elif is_open:
-			_banner_label.text = "「营业中 · 待补货」"
-		else:
-			_banner_label.text = "「地摊已铺 · 暂休」"
-		_banner_panel.reset_size()
-		_banner_panel.position = Vector2(-_banner_panel.size.x * 0.5, -104.0)
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.position = center
+		sp.scale = Vector2(scale_factor, scale_factor)
+		_goods_container.add_child(sp)

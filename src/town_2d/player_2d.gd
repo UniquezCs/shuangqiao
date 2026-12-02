@@ -47,7 +47,7 @@ func _physics_process(_delta: float) -> void:
 	if input_vec.length() > 0.05:
 		is_sitting = false
 		velocity = input_vec.normalized() * move_speed
-		if absf(input_vec.x) > absf(input_vec.y) * 1.15:
+		if absf(input_vec.x) > 0.05:
 			facing_dir = "right" if input_vec.x > 0.0 else "left"
 		else:
 			facing_dir = "down" if input_vec.y > 0.0 else "up"

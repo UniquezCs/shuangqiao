@@ -12,6 +12,7 @@ func _ready() -> void:
 	_test_inventory_and_hotbar()
 	_test_farm_growth_and_fertilizer()
 	_test_stall_and_pricing()
+	_test_stall_spatial_grid()
 	_test_clock_ambient_and_shadows()
 	_test_economy_and_npc_eval()
 	_test_session_persistence()
@@ -64,6 +65,44 @@ func _test_stall_and_pricing() -> void:
 	var sale2 := stall.sell_from_slot(0, 2)
 	assert(int(sale2["revenue"]) == 30)
 	assert(stall.get_visual_state() == "dirty")
+
+
+func _test_stall_spatial_grid() -> void:
+	var stall := StallModel.new(4)
+	assert(stall.grid_cols == 6 and stall.grid_rows == 4)
+	var cab := stall.place_item("cabbage", 0, 0, 2, 2, 12)
+	assert(not cab.is_empty())
+	# Overlap & out-of-bounds checks
+	assert(not stall.can_place_at(1, 1, 1, 1))
+	assert(not stall.can_place_at(5, 0, 2, 1))
+	assert(stall.can_place_at(2, 0, 2, 1))
+	var ban := stall.place_item("banana", 2, 0, 2, 1, 22)
+	assert(not ban.is_empty())
+	var ban_uid := int(ban.get("uid", -1))
+	# Rotate banana 2x1 -> 1x2 at (4, 1)
+	assert(stall.move_placement(ban_uid, 4, 1, 1, 2))
+	assert(stall.get_placement_at(4, 2).get("uid", -1) == ban_uid)
+	assert(stall.total_stock() == 2)
+	var entries := stall.get_stocked_entries()
+	assert(entries.size() == 2)
+
+	# Sale removes 1 placement and returns revenue
+	var sold := stall.sell_placement_by_item("banana", ban_uid)
+	assert(int(sold.get("revenue", 0)) == 22)
+	assert(stall.total_stock() == 1)
+
+	# Save & load roundtrip preserves placements
+	var saved := stall.to_dict()
+	var restored := StallModel.new(4)
+	restored.from_dict(saved)
+	assert(restored.total_stock() == 1)
+	assert(restored.get_placement_at(0, 1).get("item_id", "") == "cabbage")
+
+	# Pack up returns remaining items to inventory
+	var inv := InventoryModel.new(16, Callable(DataRegistry, "get_item"))
+	assert(restored.pack_up_to_inventory(inv) == 1)
+	assert(inv.count_item("cabbage") == 1)
+	assert(restored.total_stock() == 0)
 
 
 func _test_clock_ambient_and_shadows() -> void:

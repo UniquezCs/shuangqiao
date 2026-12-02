@@ -1,82 +1,18 @@
-[gd_scene load_steps=40 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://src/town_2d/town_2d_controller.gd" id="1_ctrl"]
 [ext_resource type="Script" path="res://src/town_2d/player_2d.gd" id="2_player_gd"]
-[ext_resource type="Texture2D" path="res://assets/sprites_2d/town/town_ground_base.png" id="3_ground"]
-[ext_resource type="Shader" path="res://assets/shaders/water_ripple_2d.gdshader" id="4_water_sh"]
-[ext_resource type="Shader" path="res://assets/shaders/willow_sway_2d.gdshader" id="5_willow_sh"]
-[ext_resource type="Texture2D" path="res://assets/sprites_2d/town/prop_stone_bridge.png" id="6_bridge"]
-[ext_resource type="Texture2D" path="res://assets/sprites_2d/town/bldg_supply_coop.png" id="7_coop"]
-[ext_resource type="Texture2D" path="res://assets/sprites_2d/town/bldg_grocery_shop.png" id="8_grocery"]
-[ext_resource type="Texture2D" path="res://assets/sprites_2d/town/bldg_lottery_kiosk.png" id="9_lottery"]
-[ext_resource type="Script" path="res://src/town_2d/blanket_stall_2d.gd" id="10_blanket_gd"]
-[ext_resource type="Texture2D" path="res://assets/sprites_2d/town/prop_vintage_bicycle.png" id="11_bike"]
-[ext_resource type="Texture2D" path="res://assets/sprites_2d/town/prop_crate_basket.png" id="12_crate"]
-[ext_resource type="Texture2D" path="res://assets/sprites_2d/town/prop_streetlamp.png" id="13_lamp"]
-[ext_resource type="Texture2D" path="res://assets/sprites_2d/town/prop_willow_tree.png" id="14_willow"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites_2d/player/player_sprite_frames.tres" id="15_player_sf"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites_2d/npcs/grandma_sprite_frames.tres" id="16_grandma_sf"]
-[ext_resource type="SpriteFrames" path="res://assets/sprites_2d/npcs/student_sprite_frames.tres" id="17_student_sf"]
-[ext_resource type="Script" path="res://src/town_2d/npc_2d.gd" id="18_npc_gd"]
+[ext_resource type="Shader" path="res://assets/shaders/water_ripple_2d.gdshader" id="3_water_sh"]
+[ext_resource type="Script" path="res://src/town_2d/blanket_stall_2d.gd" id="4_blanket_gd"]
+[ext_resource type="SpriteFrames" path="res://assets/sprites_2d/player/player_sprite_frames.tres" id="5_player_sf"]
 
 [sub_resource type="ShaderMaterial" id="Mat_water"]
-shader = ExtResource("4_water_sh")
+shader = ExtResource("3_water_sh")
 shader_parameter/water_deep = Color(0.18, 0.42, 0.44, 0.42)
 shader_parameter/water_shallow = Color(0.32, 0.58, 0.56, 0.25)
 shader_parameter/ripple_color = Color(0.92, 0.96, 0.9, 0.45)
 shader_parameter/time_speed = 0.75
 shader_parameter/dusk_mix = 0.0
-
-[sub_resource type="ShaderMaterial" id="Mat_willow"]
-shader = ExtResource("5_willow_sh")
-shader_parameter/sway_strength = 0.009
-shader_parameter/sway_speed = 1.45
-shader_parameter/phase_offset = 0.0
-
-[sub_resource type="RectangleShape2D" id="Rect_border_h"]
-size = Vector2(2240, 48)
-
-[sub_resource type="RectangleShape2D" id="Rect_border_v"]
-size = Vector2(48, 1260)
-
-[sub_resource type="RectangleShape2D" id="Rect_canal_w"]
-size = Vector2(692, 230)
-
-[sub_resource type="RectangleShape2D" id="Rect_canal_m"]
-size = Vector2(604, 230)
-
-[sub_resource type="RectangleShape2D" id="Rect_canal_e"]
-size = Vector2(672, 230)
-
-[sub_resource type="RectangleShape2D" id="Rect_coop"]
-size = Vector2(390, 95)
-
-[sub_resource type="CircleShape2D" id="Circ_interact_bldg"]
-radius = 72.0
-
-[sub_resource type="RectangleShape2D" id="Rect_grocery"]
-size = Vector2(280, 95)
-
-[sub_resource type="RectangleShape2D" id="Rect_lottery"]
-size = Vector2(268, 95)
-
-[sub_resource type="RectangleShape2D" id="Rect_cart"]
-size = Vector2(130, 44)
-
-[sub_resource type="CircleShape2D" id="Circ_interact_prop"]
-radius = 64.0
-
-[sub_resource type="RectangleShape2D" id="Rect_bike"]
-size = Vector2(94, 30)
-
-[sub_resource type="RectangleShape2D" id="Rect_crate"]
-size = Vector2(82, 32)
-
-[sub_resource type="CircleShape2D" id="Circ_lamp"]
-radius = 14.0
-
-[sub_resource type="CircleShape2D" id="Circ_willow"]
-radius = 24.0
 
 [sub_resource type="CircleShape2D" id="Circ_npc"]
 radius = 16.0
@@ -119,364 +55,41 @@ corner_radius_top_right = 12
 corner_radius_bottom_right = 12
 corner_radius_bottom_left = 12
 
-[sub_resource type="StyleBoxFlat" id="Style_stall_banner"]
-content_margin_left = 10.0
-content_margin_top = 4.0
-content_margin_right = 10.0
-content_margin_bottom = 4.0
-bg_color = Color(0.722, 0.231, 0.165, 0.94)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.961, 0.933, 0.878, 0.95)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_right = 4
-corner_radius_bottom_left = 4
-
 [node name="Town2DDemo" type="Node2D"]
 script = ExtResource("1_ctrl")
 
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
 color = Color(1, 0.985, 0.95, 1)
 
-[node name="GroundBase" type="Sprite2D" parent="."]
-z_index = -10
-texture = ExtResource("3_ground")
-centered = false
-
 [node name="WaterOverlay" type="ColorRect" parent="."]
 z_index = -9
 material = SubResource("Mat_water")
-offset_top = 828.0
-offset_right = 2240.0
-offset_bottom = 1060.0
+offset_top = 2600.0
+offset_right = 7040.0
+offset_bottom = 2870.0
 mouse_filter = 2
 
-[node name="BridgeWest" type="Sprite2D" parent="."]
-z_index = -5
-position = Vector2(760, 898)
-scale = Vector2(1.12, 1.08)
-texture = ExtResource("6_bridge")
-
-[node name="BridgeEast" type="Sprite2D" parent="."]
-z_index = -5
-position = Vector2(1500, 898)
-scale = Vector2(1.12, 1.08)
-texture = ExtResource("6_bridge")
-
 [node name="CanalAndWorldColliders" type="StaticBody2D" parent="."]
-
-[node name="NorthBorder" type="CollisionShape2D" parent="CanalAndWorldColliders"]
-position = Vector2(1120, 14)
-shape = SubResource("Rect_border_h")
-
-[node name="SouthBorder" type="CollisionShape2D" parent="CanalAndWorldColliders"]
-position = Vector2(1120, 1246)
-shape = SubResource("Rect_border_h")
-
-[node name="WestBorder" type="CollisionShape2D" parent="CanalAndWorldColliders"]
-position = Vector2(14, 630)
-shape = SubResource("Rect_border_v")
-
-[node name="EastBorder" type="CollisionShape2D" parent="CanalAndWorldColliders"]
-position = Vector2(2226, 630)
-shape = SubResource("Rect_border_v")
-
-[node name="CanalWest" type="CollisionShape2D" parent="CanalAndWorldColliders"]
-position = Vector2(346, 940)
-shape = SubResource("Rect_canal_w")
-
-[node name="CanalMid" type="CollisionShape2D" parent="CanalAndWorldColliders"]
-position = Vector2(1130, 940)
-shape = SubResource("Rect_canal_m")
-
-[node name="CanalEast" type="CollisionShape2D" parent="CanalAndWorldColliders"]
-position = Vector2(1904, 940)
-shape = SubResource("Rect_canal_e")
 
 [node name="YSortWorld" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="SupplyCoop" type="StaticBody2D" parent="YSortWorld" groups=["shop_glow_anchor"]]
-position = Vector2(450, 336)
-metadata/glow_pos = Vector2(0, -82)
-metadata/glow_scale = Vector2(4.2, 2.2)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/SupplyCoop"]
-scale = Vector2(0.72, 0.72)
-texture = ExtResource("7_coop")
-offset = Vector2(0, -222)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/SupplyCoop"]
-position = Vector2(0, -45)
-shape = SubResource("Rect_coop")
-
-[node name="InteractArea" type="Area2D" parent="YSortWorld/SupplyCoop" groups=["interact_trigger"]]
-position = Vector2(0, 22)
-metadata/interact_id = "coop"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/SupplyCoop/InteractArea"]
-shape = SubResource("Circ_interact_bldg")
-
-[node name="GroceryShop" type="StaticBody2D" parent="YSortWorld" groups=["shop_glow_anchor"]]
-position = Vector2(1070, 342)
-metadata/glow_pos = Vector2(-12, -84)
-metadata/glow_scale = Vector2(3.3, 2.1)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/GroceryShop"]
-scale = Vector2(0.56, 0.56)
-texture = ExtResource("8_grocery")
-offset = Vector2(0, -295.5)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/GroceryShop"]
-position = Vector2(0, -45)
-shape = SubResource("Rect_grocery")
-
-[node name="InteractArea" type="Area2D" parent="YSortWorld/GroceryShop" groups=["interact_trigger"]]
-position = Vector2(0, 22)
-metadata/interact_id = "grocery"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/GroceryShop/InteractArea"]
-shape = SubResource("Circ_interact_bldg")
-
-[node name="LotteryKiosk" type="StaticBody2D" parent="YSortWorld" groups=["shop_glow_anchor"]]
-position = Vector2(1660, 336)
-metadata/glow_pos = Vector2(10, -80)
-metadata/glow_scale = Vector2(3.1, 2.0)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/LotteryKiosk"]
-scale = Vector2(0.62, 0.62)
-texture = ExtResource("9_lottery")
-offset = Vector2(0, -257.5)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/LotteryKiosk"]
-position = Vector2(0, -45)
-shape = SubResource("Rect_lottery")
-
-[node name="InteractArea" type="Area2D" parent="YSortWorld/LotteryKiosk" groups=["interact_trigger"]]
-position = Vector2(0, 22)
-metadata/interact_id = "lottery"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/LotteryKiosk/InteractArea"]
-shape = SubResource("Circ_interact_bldg")
-
 [node name="BlanketStall" type="Node2D" parent="YSortWorld"]
 visible = false
-position = Vector2(1115, 591)
-script = ExtResource("10_blanket_gd")
-
-[node name="VintageBicycle" type="StaticBody2D" parent="YSortWorld" groups=["cast_shadow"]]
-position = Vector2(835, 420)
-metadata/shadow_scale = Vector2(1.8, 0.85)
-metadata/shadow_offset = Vector2(0, -6)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/VintageBicycle"]
-scale = Vector2(0.82, 0.82)
-texture = ExtResource("11_bike")
-offset = Vector2(0, -60)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/VintageBicycle"]
-position = Vector2(0, -16)
-shape = SubResource("Rect_bike")
-
-[node name="CrateBasketWest" type="StaticBody2D" parent="YSortWorld" groups=["cast_shadow"]]
-position = Vector2(675, 415)
-metadata/shadow_scale = Vector2(1.5, 1.0)
-metadata/shadow_offset = Vector2(0, -6)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/CrateBasketWest"]
-scale = Vector2(0.76, 0.76)
-texture = ExtResource("12_crate")
-offset = Vector2(0, -42)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/CrateBasketWest"]
-position = Vector2(0, -16)
-shape = SubResource("Rect_crate")
-
-[node name="CrateBasketEast" type="StaticBody2D" parent="YSortWorld" groups=["cast_shadow"]]
-position = Vector2(1415, 578)
-metadata/shadow_scale = Vector2(1.5, 1.0)
-metadata/shadow_offset = Vector2(0, -6)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/CrateBasketEast"]
-scale = Vector2(-0.74, 0.74)
-texture = ExtResource("12_crate")
-offset = Vector2(0, -42)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/CrateBasketEast"]
-position = Vector2(0, -16)
-shape = SubResource("Rect_crate")
-
-[node name="Streetlamp1" type="StaticBody2D" parent="YSortWorld" groups=["cast_shadow", "streetlamp_glow_anchor"]]
-position = Vector2(650, 725)
-metadata/shadow_scale = Vector2(0.9, 0.7)
-metadata/shadow_offset = Vector2(0, -4)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/Streetlamp1"]
-scale = Vector2(0.88, 0.88)
-texture = ExtResource("13_lamp")
-offset = Vector2(0, -112)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/Streetlamp1"]
-position = Vector2(0, -8)
-shape = SubResource("Circ_lamp")
-
-[node name="Streetlamp2" type="StaticBody2D" parent="YSortWorld" groups=["cast_shadow", "streetlamp_glow_anchor"]]
-position = Vector2(1140, 725)
-metadata/shadow_scale = Vector2(0.9, 0.7)
-metadata/shadow_offset = Vector2(0, -4)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/Streetlamp2"]
-scale = Vector2(0.88, 0.88)
-texture = ExtResource("13_lamp")
-offset = Vector2(0, -112)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/Streetlamp2"]
-position = Vector2(0, -8)
-shape = SubResource("Circ_lamp")
-
-[node name="Streetlamp3" type="StaticBody2D" parent="YSortWorld" groups=["cast_shadow", "streetlamp_glow_anchor"]]
-position = Vector2(1620, 725)
-metadata/shadow_scale = Vector2(0.9, 0.7)
-metadata/shadow_offset = Vector2(0, -4)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/Streetlamp3"]
-scale = Vector2(0.88, 0.88)
-texture = ExtResource("13_lamp")
-offset = Vector2(0, -112)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/Streetlamp3"]
-position = Vector2(0, -8)
-shape = SubResource("Circ_lamp")
-
-[node name="WillowWest" type="StaticBody2D" parent="YSortWorld" groups=["cast_shadow"]]
-position = Vector2(410, 745)
-metadata/shadow_scale = Vector2(3.0, 1.4)
-metadata/shadow_offset = Vector2(0, -10)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/WillowWest" groups=["willow_sway"]]
-material = SubResource("Mat_willow")
-scale = Vector2(0.92, 0.92)
-texture = ExtResource("14_willow")
-offset = Vector2(0, -165)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/WillowWest"]
-position = Vector2(0, -12)
-shape = SubResource("Circ_willow")
-
-[node name="WillowMid" type="StaticBody2D" parent="YSortWorld" groups=["cast_shadow"]]
-position = Vector2(1135, 1125)
-metadata/shadow_scale = Vector2(3.0, 1.4)
-metadata/shadow_offset = Vector2(0, -10)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/WillowMid" groups=["willow_sway"]]
-material = SubResource("Mat_willow")
-scale = Vector2(0.94, 0.94)
-texture = ExtResource("14_willow")
-offset = Vector2(0, -165)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/WillowMid"]
-position = Vector2(0, -12)
-shape = SubResource("Circ_willow")
-
-[node name="WillowEast" type="StaticBody2D" parent="YSortWorld" groups=["cast_shadow"]]
-position = Vector2(1890, 745)
-metadata/shadow_scale = Vector2(3.0, 1.4)
-metadata/shadow_offset = Vector2(0, -10)
-
-[node name="Sprite2D" type="Sprite2D" parent="YSortWorld/WillowEast" groups=["willow_sway"]]
-material = SubResource("Mat_willow")
-scale = Vector2(0.92, 0.92)
-texture = ExtResource("14_willow")
-offset = Vector2(0, -165)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/WillowEast"]
-position = Vector2(0, -12)
-shape = SubResource("Circ_willow")
-
-[node name="GrandmaNPC" type="CharacterBody2D" parent="YSortWorld" groups=["cast_shadow"]]
-position = Vector2(925, 585)
-collision_layer = 2
-collision_mask = 1
-script = ExtResource("18_npc_gd")
-npc_id = "grandma"
-display_name = "王大娘"
-move_speed = 58.0
-patrol_min_x = 680.0
-patrol_max_x = 1120.0
-home_y = 590.0
-preferred_items = PackedStringArray("apple", "cabbage", "pear", "potato")
-stall_stop_offset = Vector2(-126, 18)
-patience_duration = 12.0
-price_tolerance = 1.15
-haggle_chance = 0.60
-metadata/shadow_scale = Vector2(0.82, 0.65)
-metadata/shadow_offset = Vector2(0, -4)
-
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="YSortWorld/GrandmaNPC"]
-scale = Vector2(0.5, 0.5)
-sprite_frames = ExtResource("16_grandma_sf")
-animation = &"idle_down"
-autoplay = "idle_down"
-offset = Vector2(0, -112)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/GrandmaNPC"]
-position = Vector2(0, -8)
-shape = SubResource("Circ_npc")
-
-[node name="InteractArea" type="Area2D" parent="YSortWorld/GrandmaNPC" groups=["interact_trigger"]]
-metadata/interact_id = "grandma"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/GrandmaNPC/InteractArea"]
-shape = SubResource("Circ_interact_prop")
-
-[node name="StudentNPC" type="CharacterBody2D" parent="YSortWorld" groups=["cast_shadow"]]
-position = Vector2(1485, 625)
-collision_layer = 2
-collision_mask = 1
-script = ExtResource("18_npc_gd")
-npc_id = "student"
-display_name = "小芸"
-move_speed = 76.0
-patrol_min_x = 1360.0
-patrol_max_x = 1760.0
-home_y = 620.0
-preferred_items = PackedStringArray("apple", "banana", "grape", "pear")
-stall_stop_offset = Vector2(126, 20)
-patience_duration = 12.0
-price_tolerance = 1.25
-haggle_chance = 0.35
-metadata/shadow_scale = Vector2(0.76, 0.62)
-metadata/shadow_offset = Vector2(0, -4)
-
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="YSortWorld/StudentNPC"]
-scale = Vector2(0.5, 0.5)
-sprite_frames = ExtResource("17_student_sf")
-animation = &"idle_down"
-autoplay = "idle_down"
-offset = Vector2(0, -112)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/StudentNPC"]
-position = Vector2(0, -8)
-shape = SubResource("Circ_npc")
-
-[node name="InteractArea" type="Area2D" parent="YSortWorld/StudentNPC" groups=["interact_trigger"]]
-metadata/interact_id = "student"
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/StudentNPC/InteractArea"]
-shape = SubResource("Circ_interact_prop")
+position = Vector2(3530, 2410)
+script = ExtResource("4_blanket_gd")
 
 [node name="Player2D" type="CharacterBody2D" parent="YSortWorld" groups=["cast_shadow"]]
-position = Vector2(1115, 555)
+position = Vector2(3280, 2402)
+collision_layer = 4
+collision_mask = 1
 script = ExtResource("2_player_gd")
 metadata/shadow_scale = Vector2(0.84, 0.68)
 metadata/shadow_offset = Vector2(0, -4)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="YSortWorld/Player2D"]
 scale = Vector2(0.5, 0.5)
-sprite_frames = ExtResource("15_player_sf")
+sprite_frames = ExtResource("5_player_sf")
 animation = &"idle_down"
 offset = Vector2(0, -112)
 
@@ -494,18 +107,18 @@ offset = Vector2(0, -35)
 zoom = Vector2(0.72, 0.72)
 limit_left = 0
 limit_top = 0
-limit_right = 2240
-limit_bottom = 1260
+limit_right = 7040
+limit_bottom = 4096
 position_smoothing_enabled = true
 position_smoothing_speed = 7.0
 
 [node name="PollenParticles" type="CPUParticles2D" parent="."]
 z_index = 10
-position = Vector2(1120, 480)
-amount = 36
-lifetime = 6.5
+position = Vector2(3520, 2000)
+amount = 96
+lifetime = 7.0
 emission_shape = 3
-emission_rect_extents = Vector2(1050, 460)
+emission_rect_extents = Vector2(3400, 1900)
 direction = Vector2(0.6, 0.25)
 spread = 28.0
 gravity = Vector2(4, 3)
@@ -518,15 +131,15 @@ color = Color(1, 0.94, 0.76, 0.55)
 [node name="UILayer" type="CanvasLayer" parent="."]
 
 [node name="LedgerHUD" type="PanelContainer" parent="UILayer"]
-offset_left = 16.0
-offset_top = 14.0
-offset_right = 445.0
-offset_bottom = 80.0
+offset_left = 14.0
+offset_top = 12.0
+offset_right = 340.0
+offset_bottom = 78.0
 theme_override_styles/panel = SubResource("Style_ledger_panel")
 
 [node name="VBox" type="VBoxContainer" parent="UILayer/LedgerHUD"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/separation = 3
 
 [node name="TimeRow" type="HBoxContainer" parent="UILayer/LedgerHUD/VBox"]
 layout_mode = 2
@@ -534,42 +147,42 @@ layout_mode = 2
 [node name="StampBadge" type="Label" parent="UILayer/LedgerHUD/VBox/TimeRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.722, 0.231, 0.165, 1)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 11
 text = "【双桥镇】"
 
 [node name="TimeLabel" type="Label" parent="UILayer/LedgerHUD/VBox/TimeRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.231, 0.165, 0.118, 1)
-theme_override_font_sizes/font_size = 14
-text = "1998年 · 初秋 · 午后"
+theme_override_font_sizes/font_size = 12
+text = "1998·秋 午后"
 
 [node name="MoneyRow" type="HBoxContainer" parent="UILayer/LedgerHUD/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 8
 
 [node name="PlaceLabel" type="Label" parent="UILayer/LedgerHUD/VBox/MoneyRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.36, 0.28, 0.22, 1)
-theme_override_font_sizes/font_size = 13
-text = "老街集市"
+theme_override_font_sizes/font_size = 11
+text = "老街"
 
 [node name="CashLabel" type="Label" parent="UILayer/LedgerHUD/VBox/MoneyRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.18, 0.42, 0.24, 1)
-theme_override_font_sizes/font_size = 14
-text = "现金 ¥60"
+theme_override_font_sizes/font_size = 12
+text = "¥60"
 
 [node name="RevenueLabel" type="Label" parent="UILayer/LedgerHUD/VBox/MoneyRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.34, 0.12, 1)
-theme_override_font_sizes/font_size = 13
-text = "今日营收 ¥0"
+theme_override_font_sizes/font_size = 11
+text = "营收 ¥0"
 
 [node name="StallStatusLabel" type="Label" parent="UILayer/LedgerHUD/VBox/MoneyRow"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.48, 0.38, 0.3, 1)
-theme_override_font_sizes/font_size = 13
-text = "未出摊"
+theme_override_font_sizes/font_size = 11
+text = "未摆摊"
 
 [node name="InteractPrompt" type="PanelContainer" parent="UILayer"]
 visible = false
@@ -634,25 +247,3 @@ theme_override_colors/font_color = Color(0.2, 0.145, 0.105, 1)
 theme_override_font_sizes/font_size = 16
 text = "对话正文"
 autowrap_mode = 3
-
-[node name="ControlsPill" type="PanelContainer" parent="UILayer"]
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -540.0
-offset_top = -48.0
-offset_right = -18.0
-offset_bottom = -16.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_styles/panel = SubResource("Style_pill_dark")
-
-[node name="Label" type="Label" parent="UILayer/ControlsPill"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.95, 0.91, 0.83, 1)
-theme_override_font_sizes/font_size = 13
-text = "WASD 移动/起身 · B 背包 · F 铺毯摆摊 · E 确认交易/进货 · T 午后/傍晚"
-horizontal_alignment = 1
-vertical_alignment = 1

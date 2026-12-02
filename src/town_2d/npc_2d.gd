@@ -1,58 +1,125 @@
 class_name Npc2D
 extends CharacterBody2D
-## Autonomous street-strolling & blanket-stall customer NPC with 12s trade confirmation & haggling.
+## Door-to-door pedestrian & blanket-stall customer NPC with true 4-direction walk animations,
+## automatic smooth detour steering around a blocking player, and inline E/F trade ring.
 
 signal trade_offer_started(npc: Npc2D, offer: Dictionary)
 signal trade_offer_timed_out(npc: Npc2D, offer: Dictionary)
 signal trade_clicked(npc: Npc2D)
+signal trip_finished(npc: Npc2D)
 
 enum State {
-	PATROL_WALK,
-	PATROL_PAUSE,
+	EMERGING,
+	WALKING_ROUTE,
 	APPROACH_STALL,
 	BROWSING,
 	WAITING_CONFIRM,
 	TALKING,
+	ENTERING_DEST,
 }
 
 @export var npc_id: String = "grandma"
+@export var archetype: String = "grandma"
 @export var display_name: String = "王大娘"
-@export var move_speed: float = 58.0
-@export var patrol_min_x: float = 680.0
-@export var patrol_max_x: float = 1120.0
-@export var home_y: float = 590.0
+@export var move_speed: float = 64.0
 @export var preferred_items: PackedStringArray = PackedStringArray(["apple", "pear"])
 @export var stall_stop_offset: Vector2 = Vector2(-108, 22)
 @export var patience_duration: float = 12.0
 @export var price_tolerance: float = 1.15
 @export var haggle_chance: float = 0.55
+@export var base_desire: float = 14.0
+@export var desire_threshold: float = 65.0
+@export var desire_decay_per_sec: float = 2.4
+@export var post_trade_cooldown: float = 20.0
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 
-var state: State = State.PATROL_WALK
-var _patrol_dir: float = 1.0
+var state: State = State.EMERGING
+var buy_desire: float = 14.0
+var origin_bldg_id: String = ""
+var dest_bldg_id: String = ""
+var route_waypoints: PackedVector2Array = PackedVector2Array()
+
+var _route_idx: int = 0
+var _last_h_dir: float = 1.0
 var _state_timer: float = 0.0
-var _shop_cooldown: float = 2.0
+var _shop_cooldown: float = 4.0
+var _interest_check_timer: float = 3.5
 var _approach_timeout: float = 0.0
+var _stuck_timer: float = 0.0
+var _stuck_anchor: Vector2 = Vector2.ZERO
+var _avoid_side: float = 0.0
+var _player_ref: Node2D = null
 var _stall_active_on_ground: bool = false
-var _stall_anchor: Vector2 = Vector2(1115.0, 591.0)
+var _stall_anchor: Vector2 = Vector2.ZERO
 var _active_offer: Dictionary = {}
 var _patience_left: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
-var _overhead_box: VBoxContainer = null
+var _overhead_box: HBoxContainer = null
 var _bubble_btn: Button = null
-var _patience_bar: ProgressBar = null
-var _bar_fill_style: StyleBoxFlat = null
+var _bubble_normal_style: StyleBoxFlat = null
+var _patience_ring: CircularPatienceRing = null
 var _bubble_timer: float = 0.0
+
+
+class CircularPatienceRing:
+	extends Control
+	var ratio: float = 1.0
+	var ring_color: Color = Color(0.24, 0.64, 0.36, 1.0)
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(24.0, 24.0)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var center := size * 0.5
+		var r := minf(size.x, size.y) * 0.5 - 2.5
+		draw_circle(center, r + 1.5, Color(0.16, 0.11, 0.08, 0.84))
+		draw_arc(center, r, 0.0, TAU, 32, Color(0.95, 0.90, 0.82, 0.24), 3.0, true)
+		var sweep := TAU * clampf(ratio, 0.0, 1.0)
+		if sweep > 0.02:
+			draw_arc(center, r, -PI * 0.5, -PI * 0.5 + sweep, 32, ring_color, 3.2, true)
 
 
 func _ready() -> void:
 	_rng.randomize()
-	_patrol_dir = 1.0 if npc_id == "grandma" else -1.0
-	_state_timer = _rng.randf_range(2.2, 4.0)
+	buy_desire = _rng.randf_range(8.0, 20.0)
+	_shop_cooldown = _rng.randf_range(3.0, 7.0)
+	_interest_check_timer = _rng.randf_range(2.5, 4.5)
 	_build_overhead_ui()
-	_play_anim("walk_right" if _patrol_dir > 0.0 else "walk_left")
+	_stuck_anchor = global_position
+
+
+func set_player_ref(p_player: Node2D) -> void:
+	_player_ref = p_player
+
+
+func start_trip(waypoints: PackedVector2Array, p_origin_id: String, p_dest_id: String, start_midway: bool = false) -> void:
+	route_waypoints = waypoints
+	origin_bldg_id = p_origin_id
+	dest_bldg_id = p_dest_id
+	if route_waypoints.is_empty():
+		return
+
+	if start_midway and route_waypoints.size() >= 3:
+		var mid_idx := _rng.randi_range(1, route_waypoints.size() - 2)
+		var p_a := route_waypoints[mid_idx]
+		var p_b := route_waypoints[mid_idx + 1]
+		global_position = p_a.lerp(p_b, _rng.randf_range(0.15, 0.75))
+		_route_idx = mid_idx + 1
+		modulate.a = 1.0
+		state = State.WALKING_ROUTE
+		_play_walk_anim(p_b - p_a)
+	else:
+		global_position = route_waypoints[0]
+		_route_idx = 1 if route_waypoints.size() > 1 else 0
+		modulate.a = 0.0
+		state = State.EMERGING
+		_state_timer = 0.42
+		_play_walk_anim(Vector2(0.0, 1.0))
+	_stuck_anchor = global_position
+	_stuck_timer = 0.0
 
 
 func set_stall_active(active: bool, pos: Vector2) -> void:
@@ -68,10 +135,8 @@ func set_talking(active: bool) -> void:
 		state = State.TALKING
 		velocity = Vector2.ZERO
 		_play_anim("idle_down")
-	else:
-		if state == State.TALKING:
-			state = State.PATROL_PAUSE
-			_state_timer = 1.2
+	elif state == State.TALKING:
+		_resume_route()
 
 
 func has_pending_trade() -> bool:
@@ -95,17 +160,53 @@ func boost_patience_floor(min_sec: float = 3.0) -> void:
 func cancel_pending_trade() -> void:
 	_clear_pending_offer()
 	if state == State.APPROACH_STALL or state == State.BROWSING or state == State.WAITING_CONFIRM:
-		_enter_pause()
+		_resume_route()
 
 
 func resolve_trade(accepted: bool, remark: String) -> void:
 	_clear_pending_offer()
-	_shop_cooldown = 7.5
+	buy_desire = base_desire * 0.4
+	_shop_cooldown = _rng.randf_range(post_trade_cooldown - 2.0, post_trade_cooldown + 4.0)
 	if not remark.is_empty():
 		show_bubble(remark, 2.8)
-	_enter_pause()
-	if not accepted:
-		_patrol_dir = -1.0 if global_position.x <= _stall_anchor.x else 1.0
+	_resume_route()
+	if not accepted and route_waypoints.is_empty():
+		_last_h_dir = -1.0 if global_position.x <= _stall_anchor.x else 1.0
+
+
+func on_hear_shout(origin: Vector2, max_radius: float = 520.0) -> Dictionary:
+	if state == State.WAITING_CONFIRM or state == State.TALKING or state == State.BROWSING or state == State.ENTERING_DEST:
+		return {"heard": false, "desire": buy_desire, "approaching": false}
+	var dist := global_position.distance_to(origin)
+	if dist > max_radius:
+		return {"heard": false, "desire": buy_desire, "approaching": false}
+
+	var falloff := clampf(1.0 - 0.35 * (dist / maxf(1.0, max_radius)), 0.55, 1.0)
+	var pref_bonus := 14.0 if _has_preferred_item_stocked() else 0.0
+	buy_desire = clampf(buy_desire + (36.0 + pref_bonus) * falloff, 0.0, 100.0)
+	_shop_cooldown = minf(_shop_cooldown, 1.8)
+
+	var stall_ready: bool = _stall_active_on_ground and GameSession.stall.is_open and not GameSession.stall.get_stocked_entries().is_empty()
+	if stall_ready and buy_desire >= desire_threshold:
+		state = State.APPROACH_STALL
+		_approach_timeout = 13.0
+		_shop_cooldown = 0.0
+		show_bubble("听着新鲜，过去瞧瞧~" if archetype == "grandma" else "吆喝得真起劲，我看看去！", 2.2)
+		return {"heard": true, "desire": buy_desire, "approaching": true}
+
+	if global_position.x != origin.x:
+		_last_h_dir = 1.0 if origin.x > global_position.x else -1.0
+	show_bubble("嗯？声音挺响亮……", 1.6)
+	return {"heard": true, "desire": buy_desire, "approaching": false}
+
+
+func _has_preferred_item_stocked() -> bool:
+	var stocked := GameSession.stall.get_stocked_entries()
+	for pref in preferred_items:
+		for entry in stocked:
+			if str(entry.get("item_id", "")) == str(pref):
+				return true
+	return false
 
 
 func force_start_offer_now(force_haggle: bool = false, prefer_item: String = "") -> bool:
@@ -120,6 +221,8 @@ func force_start_offer_now(force_haggle: bool = false, prefer_item: String = "")
 func show_bubble(text: String, duration: float = 2.4) -> void:
 	if _bubble_btn == null or _overhead_box == null:
 		return
+	if _bubble_normal_style:
+		_bubble_normal_style.border_color = Color(0.231, 0.165, 0.118, 1.0)
 	_bubble_btn.text = text
 	_bubble_btn.visible = true
 	_overhead_box.visible = true
@@ -127,15 +230,67 @@ func show_bubble(text: String, duration: float = 2.4) -> void:
 	_reposition_overhead_ui()
 
 
+func _evaluate_passive_interest(delta: float, stall_ready: bool) -> bool:
+	if not stall_ready or _shop_cooldown > 0.0:
+		return false
+	_interest_check_timer -= delta
+	if _interest_check_timer > 0.0:
+		return false
+	_interest_check_timer = _rng.randf_range(3.2, 5.0)
+
+	var dist := global_position.distance_to(_stall_anchor)
+	if dist > 340.0:
+		return false
+	var gain := _rng.randf_range(4.0, 8.0) if _has_preferred_item_stocked() else _rng.randf_range(1.0, 3.0)
+	buy_desire = clampf(buy_desire + gain, 0.0, 100.0)
+	if buy_desire >= desire_threshold:
+		return true
+	if dist <= 240.0 and _rng.randf() < 0.08:
+		return true
+	return false
+
+
+func _apply_player_avoidance(desired_dir: Vector2) -> Vector2:
+	if _player_ref == null or not is_instance_valid(_player_ref):
+		_avoid_side = 0.0
+		return desired_dir
+	var to_player := _player_ref.global_position - global_position
+	var dist := to_player.length()
+	if dist > 112.0:
+		_avoid_side = 0.0
+		return desired_dir
+	if dist >= 88.0:
+		return desired_dir
+
+	var p_dir := to_player / maxf(1.0, dist)
+	# Only steer if the player is roughly ahead or very close
+	if p_dir.dot(desired_dir) <= -0.25 and dist > 48.0:
+		return desired_dir
+
+	var perp_pos := Vector2(-desired_dir.y, desired_dir.x)
+	if is_zero_approx(_avoid_side):
+		_avoid_side = 1.0 if perp_pos.dot(to_player) <= 0.0 else -1.0
+	var perp := perp_pos * _avoid_side
+
+	var avoid_weight := clampf((88.0 - dist) / 48.0, 0.25, 1.0)
+	var radial := -p_dir * clampf((54.0 - dist) / 36.0, 0.0, 0.95)
+	var steered := desired_dir * (1.0 - 0.55 * avoid_weight) + perp * (1.18 * avoid_weight) + radial
+	return steered.normalized() if steered.length_squared() > 0.001 else perp
+
+
 func _physics_process(delta: float) -> void:
 	if _shop_cooldown > 0.0:
 		_shop_cooldown = maxf(0.0, _shop_cooldown - delta)
+
+	if state == State.WALKING_ROUTE:
+		if buy_desire > base_desire:
+			buy_desire = maxf(base_desire, buy_desire - desire_decay_per_sec * delta)
 
 	if state != State.WAITING_CONFIRM and _bubble_timer > 0.0:
 		_bubble_timer -= delta
 		if _bubble_timer <= 0.0 and _overhead_box:
 			_bubble_btn.visible = false
-			if not _patience_bar.visible:
+			if not _patience_ring.visible:
 				_overhead_box.visible = false
 
 	_reposition_overhead_ui()
@@ -148,48 +303,63 @@ func _physics_process(delta: float) -> void:
 	var stall_ready: bool = _stall_active_on_ground and GameSession.stall.is_open and not GameSession.stall.get_stocked_entries().is_empty()
 
 	match state:
-		State.PATROL_WALK:
-			if stall_ready and _shop_cooldown <= 0.0:
-				state = State.APPROACH_STALL
-				_approach_timeout = 10.0
-				return
-
-			var target_y_delta: float = clampf((home_y - global_position.y) * 1.4, -18.0, 18.0)
-			velocity = Vector2(_patrol_dir * move_speed, target_y_delta)
-			move_and_slide()
-
-			if global_position.x <= patrol_min_x:
-				global_position.x = patrol_min_x
-				_patrol_dir = 1.0
-				_enter_pause()
-			elif global_position.x >= patrol_max_x:
-				global_position.x = patrol_max_x
-				_patrol_dir = -1.0
-				_enter_pause()
-			elif get_slide_collision_count() > 0:
-				_patrol_dir = -_patrol_dir
-				_enter_pause()
-			else:
-				_play_anim("walk_right" if _patrol_dir >= 0.0 else "walk_left")
-				_state_timer -= delta
-				if _state_timer <= 0.0:
-					_enter_pause()
-
-		State.PATROL_PAUSE:
-			velocity = Vector2.ZERO
-			_play_anim("idle_down")
-			if stall_ready and _shop_cooldown <= 0.0:
-				state = State.APPROACH_STALL
-				_approach_timeout = 10.0
-				return
+		State.EMERGING:
 			_state_timer -= delta
+			modulate.a = clampf(1.0 - (_state_timer / 0.42), 0.0, 1.0)
+			velocity = Vector2(0.0, move_speed * 0.55)
+			move_and_slide()
+			_play_walk_anim(velocity)
 			if _state_timer <= 0.0:
-				state = State.PATROL_WALK
-				_state_timer = _rng.randf_range(2.6, 5.2)
+				modulate.a = 1.0
+				state = State.WALKING_ROUTE
+				_stuck_anchor = global_position
+				_stuck_timer = 0.0
+
+		State.WALKING_ROUTE:
+			if _evaluate_passive_interest(delta, stall_ready):
+				state = State.APPROACH_STALL
+				_approach_timeout = 13.0
+				return
+
+			if route_waypoints.is_empty() or _route_idx >= route_waypoints.size():
+				_begin_entering_dest()
+				return
+
+			var wp: Vector2 = route_waypoints[_route_idx]
+			var to_wp := wp - global_position
+			if to_wp.length() <= 16.0:
+				_route_idx += 1
+				if _route_idx >= route_waypoints.size():
+					_begin_entering_dest()
+				return
+
+			var dir := _apply_player_avoidance(to_wp.normalized())
+			velocity = dir * move_speed
+			move_and_slide()
+			_play_walk_anim(velocity)
+
+			_stuck_timer += delta
+			if _stuck_timer >= 2.5:
+				if global_position.distance_to(_stuck_anchor) < 12.0:
+					_route_idx += 1
+					if _route_idx >= route_waypoints.size():
+						_begin_entering_dest()
+				_stuck_anchor = global_position
+				_stuck_timer = 0.0
+
+		State.ENTERING_DEST:
+			_state_timer -= delta
+			modulate.a = clampf(_state_timer / 0.35, 0.0, 1.0)
+			velocity = Vector2(0.0, -move_speed * 0.45)
+			move_and_slide()
+			_play_walk_anim(velocity)
+			if _state_timer <= 0.0:
+				modulate.a = 0.0
+				trip_finished.emit(self)
 
 		State.APPROACH_STALL:
 			if not stall_ready:
-				_enter_pause()
+				_resume_route()
 				return
 			_approach_timeout -= delta
 			var dest: Vector2 = _stall_anchor + stall_stop_offset
@@ -202,27 +372,24 @@ func _physics_process(delta: float) -> void:
 				show_bubble("挑挑看新鲜货~", 1.2)
 				return
 
-			var dir: Vector2 = to_dest.normalized()
+			var dir := _apply_player_avoidance(to_dest.normalized())
 			velocity = dir * (move_speed * 1.15)
 			move_and_slide()
-			if absf(velocity.x) > 4.0:
-				_play_anim("walk_right" if velocity.x >= 0.0 else "walk_left")
-			else:
-				_play_anim("walk_right" if dest.x >= global_position.x else "walk_left")
+			_play_walk_anim(velocity)
 
 		State.BROWSING:
 			velocity = Vector2.ZERO
 			_play_anim("idle_down")
 			if not stall_ready:
-				_enter_pause()
+				_resume_route()
 				return
 			_state_timer -= delta
 			if _state_timer <= 0.0:
 				var offer := _try_build_offer(false, "")
 				if offer.is_empty():
-					_shop_cooldown = 7.0
-					show_bubble("价格有点小贵，再逛逛~", 2.4)
-					_enter_pause()
+					_shop_cooldown = 8.0
+					show_bubble("价格有点小贵，再逛逛~", 2.2)
+					_resume_route()
 				else:
 					_enter_waiting_confirm(offer)
 
@@ -237,11 +404,24 @@ func _physics_process(delta: float) -> void:
 			if _patience_left <= 0.0:
 				var expired := _active_offer.duplicate()
 				_clear_pending_offer()
-				_shop_cooldown = 7.5
-				show_bubble("老板人呢？不等了，去别家看看~", 2.8)
-				_enter_pause()
-				_patrol_dir = -1.0 if global_position.x <= _stall_anchor.x else 1.0
+				buy_desire = base_desire * 0.4
+				_shop_cooldown = _rng.randf_range(post_trade_cooldown - 2.0, post_trade_cooldown + 4.0)
+				show_bubble("老板人呢？不等了，忙别的去~", 2.6)
+				_resume_route()
 				trade_offer_timed_out.emit(self, expired)
+
+
+func _begin_entering_dest() -> void:
+	state = State.ENTERING_DEST
+	_state_timer = 0.35
+	velocity = Vector2.ZERO
+
+
+func _resume_route() -> void:
+	state = State.WALKING_ROUTE
+	modulate.a = 1.0
+	_stuck_anchor = global_position
+	_stuck_timer = 0.0
 
 
 func _try_build_offer(force_haggle: bool, prefer_item: String) -> Dictionary:
@@ -306,13 +486,18 @@ func _enter_waiting_confirm(offer: Dictionary) -> void:
 	velocity = Vector2.ZERO
 	_play_anim("idle_down")
 	var item_name := str(offer.get("item_name", ""))
+	var listed_price := int(offer.get("listed_price", 0))
 	var offer_price := int(offer.get("offer_price", 0))
 	if bool(offer.get("is_haggle", false)):
-		_bubble_btn.text = "%s ¥%d 拿一份行不？[E]" % [item_name, offer_price]
+		_bubble_btn.text = "%s 还价¥%d (原¥%d) E/F" % [item_name, offer_price, listed_price]
+		if _bubble_normal_style:
+			_bubble_normal_style.border_color = Color(0.722, 0.231, 0.165, 1.0)
 	else:
-		_bubble_btn.text = "买份%s ¥%d [E确认]" % [item_name, offer_price]
+		_bubble_btn.text = "%s ¥%d E/F" % [item_name, offer_price]
+		if _bubble_normal_style:
+			_bubble_normal_style.border_color = Color(0.18, 0.48, 0.26, 1.0)
 	_bubble_btn.visible = true
-	_patience_bar.visible = true
+	_patience_ring.visible = true
 	_overhead_box.visible = true
 	_update_patience_visual()
 	_reposition_overhead_ui()
@@ -322,8 +507,8 @@ func _enter_waiting_confirm(offer: Dictionary) -> void:
 func _clear_pending_offer() -> void:
 	_active_offer.clear()
 	_patience_left = 0.0
-	if _patience_bar:
-		_patience_bar.visible = false
+	if _patience_ring:
+		_patience_ring.visible = false
 	if _bubble_btn and _bubble_timer <= 0.0:
 		_bubble_btn.visible = false
 	if _overhead_box and _bubble_timer <= 0.0:
@@ -331,16 +516,17 @@ func _clear_pending_offer() -> void:
 
 
 func _update_patience_visual() -> void:
-	if _patience_bar == null or _bar_fill_style == null:
+	if _patience_ring == null:
 		return
 	var ratio := clampf(_patience_left / maxf(0.1, patience_duration), 0.0, 1.0)
-	_patience_bar.value = ratio * 100.0
+	_patience_ring.ratio = ratio
 	if ratio > 0.5:
-		_bar_fill_style.bg_color = Color(0.24, 0.64, 0.36, 1.0)
+		_patience_ring.ring_color = Color(0.24, 0.68, 0.36, 1.0)
 	elif ratio > 0.25:
-		_bar_fill_style.bg_color = Color(0.88, 0.60, 0.16, 1.0)
+		_patience_ring.ring_color = Color(0.92, 0.62, 0.16, 1.0)
 	else:
-		_bar_fill_style.bg_color = Color(0.82, 0.24, 0.18, 1.0)
+		_patience_ring.ring_color = Color(0.86, 0.24, 0.18, 1.0)
+	_patience_ring.queue_redraw()
 
 
 func _reposition_overhead_ui() -> void:
@@ -349,11 +535,17 @@ func _reposition_overhead_ui() -> void:
 		_overhead_box.position = Vector2(-_overhead_box.size.x * 0.5, -148.0)
 
 
-func _enter_pause() -> void:
-	state = State.PATROL_PAUSE
-	velocity = Vector2.ZERO
-	_state_timer = _rng.randf_range(1.4, 2.6)
-	_play_anim("idle_down")
+func _play_walk_anim(vel: Vector2) -> void:
+	if absf(vel.x) > 4.0:
+		_last_h_dir = 1.0 if vel.x >= 0.0 else -1.0
+	var anim := ""
+	if absf(vel.y) > absf(vel.x) * 1.1 and absf(vel.y) > 4.0:
+		anim = "walk_down" if vel.y > 0.0 else "walk_up"
+		if sprite and sprite.sprite_frames and not sprite.sprite_frames.has_animation(anim):
+			anim = "walk_right" if _last_h_dir >= 0.0 else "walk_left"
+	else:
+		anim = "walk_right" if _last_h_dir >= 0.0 else "walk_left"
+	_play_anim(anim)
 
 
 func _play_anim(anim_name: String) -> void:
@@ -366,16 +558,16 @@ func _play_anim(anim_name: String) -> void:
 
 
 func _build_overhead_ui() -> void:
-	_overhead_box = VBoxContainer.new()
+	_overhead_box = HBoxContainer.new()
 	_overhead_box.visible = false
 	_overhead_box.z_index = 28
 	_overhead_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_overhead_box.add_theme_constant_override("separation", 3)
+	_overhead_box.add_theme_constant_override("separation", 5)
 
 	_bubble_btn = Button.new()
 	_bubble_btn.focus_mode = Control.FOCUS_NONE
 	_bubble_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_bubble_btn.add_theme_font_size_override("font_size", 12)
+	_bubble_btn.add_theme_font_size_override("font_size", 11)
 	_bubble_btn.add_theme_color_override("font_color", Color(0.2, 0.14, 0.1, 1.0))
 	_bubble_btn.add_theme_color_override("font_hover_color", Color(0.722, 0.231, 0.165, 1.0))
 
@@ -390,10 +582,11 @@ func _build_overhead_ui() -> void:
 	style.corner_radius_top_right = 6
 	style.corner_radius_bottom_left = 6
 	style.corner_radius_bottom_right = 6
-	style.content_margin_left = 9
-	style.content_margin_right = 9
+	style.content_margin_left = 8
+	style.content_margin_right = 8
 	style.content_margin_top = 3
 	style.content_margin_bottom = 3
+	_bubble_normal_style = style
 	var hover := style.duplicate() as StyleBoxFlat
 	hover.bg_color = Color(1.0, 0.96, 0.84, 1.0)
 	_bubble_btn.add_theme_stylebox_override("normal", style)
@@ -405,34 +598,9 @@ func _build_overhead_ui() -> void:
 	)
 	_overhead_box.add_child(_bubble_btn)
 
-	_patience_bar = ProgressBar.new()
-	_patience_bar.visible = false
-	_patience_bar.show_percentage = false
-	_patience_bar.custom_minimum_size = Vector2(110.0, 8.0)
-	_patience_bar.max_value = 100.0
-	_patience_bar.value = 100.0
-	_patience_bar.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-
-	var bar_bg := StyleBoxFlat.new()
-	bar_bg.bg_color = Color(0.20, 0.15, 0.12, 0.85)
-	bar_bg.border_width_left = 1
-	bar_bg.border_width_top = 1
-	bar_bg.border_width_right = 1
-	bar_bg.border_width_bottom = 1
-	bar_bg.border_color = Color(0.95, 0.90, 0.82, 0.85)
-	bar_bg.corner_radius_top_left = 3
-	bar_bg.corner_radius_top_right = 3
-	bar_bg.corner_radius_bottom_left = 3
-	bar_bg.corner_radius_bottom_right = 3
-	_patience_bar.add_theme_stylebox_override("background", bar_bg)
-
-	_bar_fill_style = StyleBoxFlat.new()
-	_bar_fill_style.bg_color = Color(0.24, 0.64, 0.36, 1.0)
-	_bar_fill_style.corner_radius_top_left = 2
-	_bar_fill_style.corner_radius_top_right = 2
-	_bar_fill_style.corner_radius_bottom_left = 2
-	_bar_fill_style.corner_radius_bottom_right = 2
-	_patience_bar.add_theme_stylebox_override("fill", _bar_fill_style)
-	_overhead_box.add_child(_patience_bar)
+	_patience_ring = CircularPatienceRing.new()
+	_patience_ring.visible = false
+	_patience_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_overhead_box.add_child(_patience_ring)
 
 	add_child(_overhead_box)
