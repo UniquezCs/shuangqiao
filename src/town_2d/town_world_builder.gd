@@ -4,6 +4,7 @@ extends RefCounted
 
 const TownLayoutData := preload("res://src/town_2d/town_layout_data.gd")
 const TownGroundLayer := preload("res://src/town_2d/town_ground_layer.gd")
+const TownLayoutStore := preload("res://src/town_2d/town_layout_store.gd")
 const BRIDGE_TEX := preload("res://assets/sprites_2d/town/prop_stone_bridge.png")
 
 
@@ -13,6 +14,12 @@ static func build(scene_root: Node2D, ysort_world: Node2D, colliders_root: Stati
 		var path := str(TownLayoutData.TEX_PATHS[k])
 		if ResourceLoader.exists(path):
 			tex_cache[k] = load(path) as Texture2D
+
+	var prop_cache: Dictionary = {}
+	for pk in TownLayoutData.PROP_TEX_PATHS.keys():
+		var ppath := str(TownLayoutData.PROP_TEX_PATHS[pk])
+		if ResourceLoader.exists(ppath):
+			prop_cache[pk] = load(ppath) as Texture2D
 
 	# 1. Remove legacy static 2240x1260 ground / bridges / colliders if still present
 	for legacy_name in ["GroundBase", "BridgeWest", "BridgeEast"]:
@@ -51,31 +58,42 @@ static func build(scene_root: Node2D, ysort_world: Node2D, colliders_root: Stati
 		if water_rect:
 			scene_root.move_child(sp, water_rect.get_index() + 1)
 
-	# 5. Rebuild world perimeter + 4-segment canal colliders (leaving bridges open!)
+	# 5. Rebuild world perimeter, dynamic canal colliders, and per-bridge stone railing colliders
 	if colliders_root:
 		for c in colliders_root.get_children():
 			colliders_root.remove_child(c)
 			c.queue_free()
 		var w := TownLayoutData.WORLD_SIZE.x
-		var h := TownLayoutData.WORLD_SIZE.y
-		_add_rect_col(colliders_root, Vector2(w * 0.5, 24.0), Vector2(w, 48.0))
-		_add_rect_col(colliders_root, Vector2(w * 0.5, h - 24.0), Vector2(w, 48.0))
-		_add_rect_col(colliders_root, Vector2(24.0, h * 0.5), Vector2(48.0, h))
-		_add_rect_col(colliders_root, Vector2(w - 24.0, h * 0.5), Vector2(48.0, h))
+		var lim := TownLayoutData.CAMERA_LIMIT_RECT
+		var thick := 80.0
+		_add_rect_col(colliders_root, Vector2(lim.position.x + lim.size.x * 0.5, lim.position.y - thick * 0.5), Vector2(lim.size.x + thick * 2.0, thick))
+		_add_rect_col(colliders_root, Vector2(lim.position.x + lim.size.x * 0.5, lim.end.y + thick * 0.5), Vector2(lim.size.x + thick * 2.0, thick))
+		_add_rect_col(colliders_root, Vector2(lim.position.x - thick * 0.5, lim.position.y + lim.size.y * 0.5), Vector2(thick, lim.size.y + thick * 2.0))
+		_add_rect_col(colliders_root, Vector2(lim.end.x + thick * 0.5, lim.position.y + lim.size.y * 0.5), Vector2(thick, lim.size.y + thick * 2.0))
 
-		# 4 Canal segments across the 3 bridges (bridges at x=1960, 3530, 5060 with +/-76 half-width)
+		# Sort bridges left-to-right so canal segments cleanly flank each bridge's inner walkway deck
+		var sorted_bridges := TownLayoutData.BRIDGES.duplicate()
+		sorted_bridges.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["x"]) < float(b["x"]))
+
 		var canal_y := (TownLayoutData.CANAL_WALL_Y + TownLayoutData.CANAL_GRASS_TOP) * 0.5
-		var canal_h := TownLayoutData.CANAL_GRASS_TOP - TownLayoutData.CANAL_WALL_Y - 12.0
-		var spans := [
-			[0.0, 1882.0],
-			[2038.0, 3452.0],
-			[3608.0, 4982.0],
-			[5138.0, w],
-		]
-		for span in spans:
-			var x0 := float(span[0])
-			var x1 := float(span[1])
-			_add_rect_col(colliders_root, Vector2((x0 + x1) * 0.5, canal_y), Vector2(x1 - x0, canal_h))
+		var canal_h := TownLayoutData.CANAL_GRASS_TOP - TownLayoutData.CANAL_WALL_Y - 8.0
+		var cursor_x := 0.0
+		for br in sorted_bridges:
+			var wr: Rect2 = br["walk_rect"]
+			var br_x := float(br["x"])
+			var br_y := float(br["y"])
+			var br_sc: Vector2 = br["scale"]
+			if wr.position.x > cursor_x:
+				_add_rect_col(colliders_root, Vector2((cursor_x + wr.position.x) * 0.5, canal_y), Vector2(wr.position.x - cursor_x, canal_h))
+			cursor_x = maxf(cursor_x, wr.end.x)
+
+			# Explicit left & right stone balustrade colliders matching the visual sprite rails (x=8..42, 120..154 of 162px width)
+			var rail_w := maxf(24.0, 36.0 * br_sc.x)
+			var rail_h := maxf(wr.size.y - 14.0, 330.0 * br_sc.y - 16.0)
+			_add_rect_col(colliders_root, Vector2(wr.position.x - rail_w * 0.5, br_y), Vector2(rail_w, rail_h))
+			_add_rect_col(colliders_root, Vector2(wr.end.x + rail_w * 0.5, br_y), Vector2(rail_w, rail_h))
+		if cursor_x < w:
+			_add_rect_col(colliders_root, Vector2((cursor_x + w) * 0.5, canal_y), Vector2(w - cursor_x, canal_h))
 
 	# 6. Populate all ~56 diverse 1990s buildings under YSortWorld/Buildings
 	var buildings_container := ysort_world.get_node_or_null("Buildings") as Node2D
@@ -86,75 +104,47 @@ static func build(scene_root: Node2D, ysort_world: Node2D, colliders_root: Stati
 	buildings_container.y_sort_enabled = true
 	ysort_world.add_child(buildings_container)
 
-	var placed_list: Array[Dictionary] = []
 	for spec in TownLayoutData.get_buildings():
 		var tex_key := str(spec.get("tex_key", "courtyard_house"))
-		var tex: Texture2D = tex_cache.get(tex_key, null)
-		if tex == null:
-			tex = tex_cache.get("grocery", null)
+		var tex: Texture2D = tex_cache.get(tex_key, tex_cache.get("grocery", null))
 		if tex == null:
 			continue
+		buildings_container.add_child(TownLayoutStore.spawn_building_node(spec, tex))
 
-		var target_w := float(spec.get("target_w", 280.0))
-		var sc := target_w / maxf(1.0, float(tex.get_width()))
-		var vis_h := float(tex.get_height()) * sc
-		var pos: Vector2 = spec["pos"]
+	# 6b. Populate scattered environmental props under YSortWorld/Props
+	var props_container := ysort_world.get_node_or_null("Props") as Node2D
+	if props_container != null:
+		props_container.queue_free()
+	props_container = Node2D.new()
+	props_container.name = "Props"
+	props_container.y_sort_enabled = true
+	ysort_world.add_child(props_container)
 
-		var body := StaticBody2D.new()
-		body.name = str(spec["id"])
-		body.position = pos
-		body.add_to_group("cast_shadow")
-		body.set_meta("shadow_scale", Vector2(clampf(target_w / 100.0, 2.2, 5.2), 1.6))
-		body.set_meta("shadow_offset", Vector2(0.0, 2.0))
+	var props_list := TownLayoutData.get_scattered_props()
+	for idx in range(props_list.size()):
+		var p_spec := props_list[idx]
+		var p_type := str(p_spec.get("type", ""))
+		var p_tex: Texture2D = prop_cache.get(p_type, null)
+		if p_tex == null:
+			continue
+		props_container.add_child(TownLayoutStore.spawn_prop_node(p_spec, "Prop_%s_%d" % [p_type, idx], p_tex))
 
-		var spr := Sprite2D.new()
-		spr.texture = tex
-		spr.scale = Vector2(sc, sc)
-		spr.offset = Vector2(0.0, -float(tex.get_height()) * 0.5)
-		body.add_child(spr)
-
-		var col := CollisionShape2D.new()
-		var rect_sh := RectangleShape2D.new()
-		var col_h := clampf(vis_h * 0.34, 72.0, 128.0)
-		rect_sh.size = Vector2(maxf(40.0, target_w - 10.0), col_h)
-		col.shape = rect_sh
-		col.position = Vector2(0.0, -col_h * 0.5 - 4.0)
-		body.add_child(col)
-
-		var interact_id := str(spec.get("interact_id", ""))
-		if not interact_id.is_empty():
-			body.add_to_group("shop_glow_anchor")
-			body.set_meta("glow_pos", Vector2(0.0, -vis_h * 0.25))
-			body.set_meta("glow_scale", Vector2(clampf(target_w / 120.0, 2.0, 3.8), 1.8))
-
-			var area := Area2D.new()
-			area.name = "InteractArea"
-			area.position = Vector2(0.0, 20.0)
-			area.add_to_group("interact_trigger")
-			area.set_meta("interact_id", interact_id)
-			area.set_meta("interact_title", str(spec.get("label", interact_id)))
-			var acol := CollisionShape2D.new()
-			var acirc := CircleShape2D.new()
-			acirc.radius = 68.0
-			acol.shape = acirc
-			area.add_child(acol)
-			body.add_child(area)
-
-		buildings_container.add_child(body)
-		placed_list.append(spec)
+	# 6c. Apply permanent layout overrides (active in all builds)
+	TownLayoutStore.apply_to_world(buildings_container, props_container, tex_cache, prop_cache)
 
 	# 7. Position Player2D at Central Crossroads & update Camera2D world limits
 	if player:
 		player.global_position = TownLayoutData.PLAYER_START_POS
 		var cam := player.get_node_or_null("Camera2D") as Camera2D
 		if cam:
-			cam.limit_left = 0
-			cam.limit_top = 0
-			cam.limit_right = int(TownLayoutData.WORLD_SIZE.x)
-			cam.limit_bottom = int(TownLayoutData.WORLD_SIZE.y)
+			var lim := TownLayoutData.CAMERA_LIMIT_RECT
+			cam.limit_left = int(lim.position.x)
+			cam.limit_top = int(lim.position.y)
+			cam.limit_right = int(lim.end.x)
+			cam.limit_bottom = int(lim.end.y)
 			cam.reset_smoothing()
 
-	return {"building_count": placed_list.size()}
+	return {"building_count": buildings_container.get_child_count(), "prop_count": props_container.get_child_count()}
 
 
 static func _add_rect_col(parent_body: StaticBody2D, center_pos: Vector2, size_vec: Vector2) -> void:

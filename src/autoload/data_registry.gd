@@ -8,6 +8,9 @@ var _stage_sprites: Dictionary = {}
 var _customers: Array[Dictionary] = []
 var _customer_by_id: Dictionary = {}
 var _world_cfg: Dictionary = {}
+var _rumors_cfg: Dictionary = {}
+var _day_scripts: Dictionary = {}
+var _quests_cfg: Dictionary = {}
 var _tex_cache: Dictionary = {}
 
 
@@ -55,6 +58,9 @@ func reload_all() -> void:
 					_customer_by_id[cid] = d
 
 	_world_cfg = _read_json("res://data/world.json")
+	_rumors_cfg = _read_json("res://data/rumors.json") if FileAccess.file_exists("res://data/rumors.json") else {}
+	_day_scripts = _read_json("res://data/dialogues/day_scripts.json") if FileAccess.file_exists("res://data/dialogues/day_scripts.json") else {}
+	_quests_cfg = _read_json("res://data/quests/phase1_quests.json") if FileAccess.file_exists("res://data/quests/phase1_quests.json") else {}
 
 
 func _read_json(path: String) -> Dictionary:
@@ -101,6 +107,18 @@ func get_customer(customer_id: String) -> Dictionary:
 
 func get_world_config() -> Dictionary:
 	return _world_cfg.duplicate(true)
+
+
+func get_rumors_config() -> Dictionary:
+	return _rumors_cfg.duplicate(true)
+
+
+func get_day_scripts() -> Dictionary:
+	return _day_scripts.duplicate(true)
+
+
+func get_quests_config() -> Dictionary:
+	return _quests_cfg.duplicate(true)
 
 
 func get_portrait_path(key: String) -> String:

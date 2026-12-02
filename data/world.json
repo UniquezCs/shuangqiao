@@ -4,7 +4,7 @@
   "clock": {
     "start_minute": 360,
     "end_minute": 1320,
-    "day_duration_seconds": 180.0,
+    "day_duration_seconds": 900.0,
     "phases": [
       {
         "id": "morning",
@@ -59,18 +59,46 @@
     "grape_seed",
     "fertilizer"
   ],
+  "wholesale_catalog": [
+    "apple",
+    "pear",
+    "banana",
+    "grape",
+    "cabbage",
+    "tomato",
+    "cucumber",
+    "potato"
+  ],
+  "goods_catalog": [
+    "breakfast_bun",
+    "study_book",
+    "cassette_tape"
+  ],
+  "stamina": {
+    "max": 100,
+    "till": 6,
+    "water": 4,
+    "harvest": 3,
+    "forage": 12,
+    "sprint_per_sec": 3.5
+  },
+  "bill": {
+    "due_day": 5,
+    "amount": 60,
+    "title": "父亲抓药费"
+  },
   "upgrades": [
     {
       "id": "backpack_lv2",
       "name": "加厚帆布背篓",
       "price": 60,
-      "description": "背包格位从 16 格扩展到 24 格，一次能装更多鲜果。"
+      "description": "背包格位从 18 格扩展到 24 格，一次能装更多鲜果。"
     },
     {
       "id": "stall_lv2",
       "name": "加宽手推双层车",
       "price": 80,
-      "description": "摆摊货位从 4 格扩展到 6 格，同时售卖更多品类。"
+      "description": "摆摊铺面从 6×4 扩展到 8×4，同时陈列更多鲜果时蔬。"
     }
   ],
   "lottery": {
@@ -110,6 +138,9 @@
   },
   "portraits": {
     "player": "",
-    "chengguan": ""
+    "father": "res://assets/sprites_2d/portraits/portrait_father.png",
+    "sister": "res://assets/sprites_2d/portraits/portrait_sister.png",
+    "inspector": "res://assets/sprites_2d/portraits/portrait_inspector.png",
+    "grandma": "res://assets/sprites_2d/portraits/portrait_grandma.png"
   }
 }

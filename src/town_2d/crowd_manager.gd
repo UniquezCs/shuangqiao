@@ -7,48 +7,6 @@ signal npc_spawned(npc: Npc2D)
 signal npc_despawned(npc: Npc2D)
 
 const TownLayoutData := preload("res://src/town_2d/town_layout_data.gd")
-const Npc2DScript := preload("res://src/town_2d/npc_2d.gd")
-
-const ARCHETYPES := {
-	"grandma": {
-		"frames": "res://assets/sprites_2d/npcs/grandma_sprite_frames.tres",
-		"names": ["王大娘", "李阿婆", "张奶奶", "陈婶"],
-		"speed": [54.0, 66.0],
-		"prefs": ["apple", "cabbage", "pear", "potato"],
-		"tolerance": 1.15,
-		"haggle": 0.60,
-		"shadow": Vector2(0.82, 0.65),
-	},
-	"student": {
-		"frames": "res://assets/sprites_2d/npcs/student_sprite_frames.tres",
-		"names": ["小芸", "阿明", "小红", "小军"],
-		"speed": [74.0, 88.0],
-		"prefs": ["apple", "banana", "grape", "pear"],
-		"tolerance": 1.25,
-		"haggle": 0.35,
-		"shadow": Vector2(0.76, 0.62),
-	},
-	"worker": {
-		"frames": "res://assets/sprites_2d/npcs/worker_sprite_frames.tres",
-		"names": ["赵师傅", "周叔", "老吴", "刘工"],
-		"speed": [66.0, 78.0],
-		"prefs": ["cabbage", "apple", "pear", "banana"],
-		"tolerance": 1.12,
-		"haggle": 0.50,
-		"shadow": Vector2(0.84, 0.68),
-	},
-	"youth": {
-		"frames": "res://assets/sprites_2d/npcs/youth_sprite_frames.tres",
-		"names": ["林姐", "小梅", "阿芳", "小燕"],
-		"speed": [68.0, 82.0],
-		"prefs": ["banana", "grape", "apple", "pear"],
-		"tolerance": 1.22,
-		"haggle": 0.42,
-		"shadow": Vector2(0.78, 0.64),
-	},
-}
-
-const ARCHETYPE_KEYS: Array[String] = ["grandma", "student", "worker", "youth"]
 
 @export var target_crowd_size: int = 18
 @export var max_crowd_size: int = 24
@@ -56,6 +14,9 @@ const ARCHETYPE_KEYS: Array[String] = ["grandma", "student", "worker", "youth"]
 var _ysort_world: Node2D = null
 var _player: Node2D = null
 var _active_npcs: Array[Npc2D] = []
+var _archetypes: Dictionary = {}
+var _archetype_keys: Array[String] = []
+var _archetype_list: Array[Dictionary] = []
 var _frames_cache: Dictionary = {}
 var _shadow_tex: Texture2D = null
 var _spawn_timer: float = 0.8
@@ -69,9 +30,22 @@ func setup(p_ysort: Node2D, p_player: Node2D) -> void:
 	_rng.randomize()
 	_ysort_world = p_ysort
 	_player = p_player
+	_load_archetypes()
 	_build_shadow_tex()
 	_preload_frames()
 	_warm_start_crowd()
+
+
+func _load_archetypes() -> void:
+	_archetypes.clear()
+	_archetype_keys.clear()
+	_archetype_list = DataRegistry.get_customers()
+	for cfg in _archetype_list:
+		var cid := str(cfg.get("id", ""))
+		if cid.is_empty():
+			continue
+		_archetypes[cid] = cfg
+		_archetype_keys.append(cid)
 
 
 func _build_shadow_tex() -> void:
@@ -86,11 +60,13 @@ func _build_shadow_tex() -> void:
 
 
 func _preload_frames() -> void:
-	for k in ARCHETYPE_KEYS:
-		var path := str(ARCHETYPES[k]["frames"])
-		if ResourceLoader.exists(path):
-			_frames_cache[k] = load(path) as SpriteFrames
-	# Fallback to existing grandma/student if any new sheet is still missing
+	_frames_cache.clear()
+	for k in _archetype_keys:
+		var cfg := _archetypes[k] as Dictionary
+		var sf := DataRegistry.load_sprite_frames(str(cfg.get("sprite_frames", "")))
+		if sf != null:
+			_frames_cache[k] = sf
+	# Fallback to grandma/student if any new archetype is still awaiting custom frames
 	if not _frames_cache.has("worker") and _frames_cache.has("grandma"):
 		_frames_cache["worker"] = _frames_cache["grandma"]
 	if not _frames_cache.has("youth") and _frames_cache.has("student"):
@@ -122,16 +98,20 @@ func get_active_npcs() -> Array[Npc2D]:
 func _process(delta: float) -> void:
 	if _ysort_world == null:
 		return
+	var traffic_mult := GameSession.rumor.get_zone_traffic_multiplier(GameSession.clock.day, GameSession.current_zone_id)
+	var desired_count := clampi(int(round(float(target_crowd_size) * traffic_mult)), 12, 28)
+	max_crowd_size = maxi(24, desired_count + 4)
 	var active := get_active_npcs()
-	if active.size() < target_crowd_size:
+	if active.size() < desired_count:
 		_spawn_timer -= delta
 		if _spawn_timer <= 0.0:
-			_spawn_timer = _rng.randf_range(0.9, 1.8)
+			var interval := 0.9 / maxf(0.6, traffic_mult)
+			_spawn_timer = _rng.randf_range(interval, interval * 1.8)
 			spawn_pedestrian(false)
 
 
 func spawn_pedestrian(start_midway: bool = false) -> Npc2D:
-	if _ysort_world == null or get_active_npcs().size() >= max_crowd_size:
+	if _ysort_world == null or get_active_npcs().size() >= max_crowd_size or _archetype_list.is_empty():
 		return null
 
 	var focus_pos := _player.global_position if _player else TownLayoutData.PLAYER_START_POS
@@ -140,14 +120,15 @@ func spawn_pedestrian(start_midway: bool = false) -> Npc2D:
 	if waypoints.size() < 2:
 		return null
 
-	var arch_key: String = ARCHETYPE_KEYS[_rng.randi_range(0, ARCHETYPE_KEYS.size() - 1)]
+	var picked := GameSession.npc_flow.pick_customer_archetype(_archetype_list, _rng)
+	var arch_key := str(picked.get("id", _archetype_keys[0]))
 	var orig_cat := str(trip.get("origin_category", ""))
-	if orig_cat == "school" and _rng.randf() < 0.7:
+	if orig_cat == "school" and _archetypes.has("student") and _rng.randf() < 0.7:
 		arch_key = "student"
-	elif orig_cat == "factory" and _rng.randf() < 0.7:
+	elif orig_cat == "factory" and _archetypes.has("worker") and _rng.randf() < 0.7:
 		arch_key = "worker"
 
-	var cfg: Dictionary = ARCHETYPES[arch_key]
+	var cfg: Dictionary = _archetypes.get(arch_key, picked)
 	var sf: SpriteFrames = _frames_cache.get(arch_key, null)
 	if sf == null:
 		return null
@@ -156,14 +137,17 @@ func spawn_pedestrian(start_midway: bool = false) -> Npc2D:
 	var npc := Npc2D.new()
 	npc.name = "CrowdNPC_%s_%d" % [arch_key, _counter]
 	npc.npc_id = arch_key if _counter <= 2 else "%s_%d" % [arch_key, _counter]
-	npc.archetype = arch_key
-	var names: Array = cfg["names"]
-	npc.display_name = str(names[_rng.randi_range(0, names.size() - 1)])
-	var sp_range: Array = cfg["speed"]
-	npc.move_speed = _rng.randf_range(float(sp_range[0]), float(sp_range[1]))
-	npc.preferred_items = PackedStringArray(cfg["prefs"])
-	npc.price_tolerance = float(cfg["tolerance"])
-	npc.haggle_chance = float(cfg["haggle"])
+
+	var names_raw: Variant = cfg.get("names", [])
+	var chosen_name := str(cfg.get("display_name", "街坊"))
+	if names_raw is Array and not (names_raw as Array).is_empty():
+		var name_arr := names_raw as Array
+		chosen_name = str(name_arr[_rng.randi_range(0, name_arr.size() - 1)])
+
+	var speed_min := float(cfg.get("speed_min", 60.0))
+	var speed_max := float(cfg.get("speed_max", 76.0))
+	var chosen_speed := _rng.randf_range(speed_min, maxf(speed_min, speed_max))
+	npc.configure_archetype(cfg, chosen_name, chosen_speed)
 	npc.collision_layer = 2
 	npc.collision_mask = 1
 
@@ -175,7 +159,11 @@ func spawn_pedestrian(start_midway: bool = false) -> Npc2D:
 	shadow.texture = _shadow_tex
 	shadow.z_index = -1
 	shadow.position = Vector2(0.0, -4.0)
-	shadow.scale = cfg["shadow"]
+	var sh_raw: Variant = cfg.get("shadow_scale", [0.80, 0.64])
+	if sh_raw is Array and (sh_raw as Array).size() >= 2:
+		shadow.scale = Vector2(float(sh_raw[0]), float(sh_raw[1]))
+	else:
+		shadow.scale = Vector2(0.80, 0.64)
 	npc.add_child(shadow)
 
 	var anim := AnimatedSprite2D.new()

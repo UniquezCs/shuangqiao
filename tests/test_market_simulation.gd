@@ -1,5 +1,5 @@
 extends Node2D
-## Pure domain & session market simulation tests (stall pricing, customer offer evaluation,
+## Pure domain & session market simulation tests (spatial stall pricing, customer offer evaluation,
 ## shop purchases & upgrades, welfare lottery, daily ledger summary, and JSON save/load roundtrip).
 
 
@@ -11,17 +11,36 @@ func _ready() -> void:
 
 func _run_tests() -> void:
 	GameSession.new_game(false)
-	assert(ResourceLoader.exists("res://scenes/town_2d_demo.tscn"))
+	assert(ResourceLoader.exists("res://scenes/main.tscn"))
+	assert(ResourceLoader.exists("res://scenes/maps/town_market.tscn"))
 	assert(str(DataRegistry.get_item("apple").get("icon", "")) == "res://assets/sprites_2d/items/apple.png")
+
+	# Verify all 4 customer archetypes carry valid SpriteFrames paths in customers.json
+	for cid in ["grandma", "student", "worker", "youth"]:
+		var cust := DataRegistry.get_customer(cid)
+		assert(not cust.is_empty(), "Missing customer archetype %s" % cid)
+		var sf_path := str(cust.get("sprite_frames", ""))
+		assert(not sf_path.is_empty() and ResourceLoader.exists(sf_path), "Missing sprite_frames for %s" % cid)
+
+	# Verify non-produce items cannot be placed on blanket stall
+	var hoe_slot := _find_slot_with("hoe")
+	var seed_slot := _find_slot_with("apple_seed")
+	assert(hoe_slot >= 0 and seed_slot >= 0)
+	assert(GameSession.place_inventory_item_on_stall_grid(hoe_slot, 0, 0, 1, 1).is_empty())
+	assert(GameSession.place_inventory_item_on_stall_grid(seed_slot, 0, 0, 1, 1).is_empty())
 
 	var eval_rng := RandomNumberGenerator.new()
 	eval_rng.seed = 42
 
-	# 1. Customer offer evaluation within fair price + stall sale accounting
+	# 1. Customer offer evaluation within fair price + spatial stall sale accounting
 	var apple_slot := _find_slot_with("apple")
 	assert(apple_slot >= 0)
-	assert(GameSession.move_inventory_to_stall(apple_slot, 2, 14)) # move 2 apples @ 14
-	GameSession.stall.open_stall(Vector2(700.0, 565.0))
+	var p1 := GameSession.place_inventory_item_on_stall_grid(apple_slot, 0, 0, 1, 1, 14)
+	assert(not p1.is_empty())
+	apple_slot = _find_slot_with("apple")
+	var p2 := GameSession.place_inventory_item_on_stall_grid(apple_slot, 1, 0, 1, 1, 14)
+	assert(not p2.is_empty())
+	GameSession.stall.open_stall(Vector2(3280.0, 2402.0))
 
 	var grandma_cfg := DataRegistry.get_customer("grandma")
 	assert(not grandma_cfg.is_empty())
@@ -33,7 +52,7 @@ func _run_tests() -> void:
 	)
 	assert(str(offer.get("decision", "")) == "buy")
 	var entry: Dictionary = offer.get("entry", {})
-	var sold := GameSession.stall.sell_from_slot(int(entry.get("slot_idx", -1)), 1)
+	var sold := GameSession.stall.sell_placement_by_item(str(entry.get("item_id", "")), int(entry.get("uid", -1)))
 	assert(str(sold.get("item_id", "")) == "apple")
 	var rev := int(sold.get("revenue", 0))
 	assert(rev == 14)
@@ -48,8 +67,8 @@ func _run_tests() -> void:
 	GameSession.pack_up_stall()
 	apple_slot = _find_slot_with("apple")
 	assert(apple_slot >= 0)
-	assert(GameSession.move_inventory_to_stall(apple_slot, 1, 99))
-	GameSession.stall.open_stall(Vector2(700.0, 565.0))
+	assert(not GameSession.place_inventory_item_on_stall_grid(apple_slot, 0, 0, 1, 1, 99).is_empty())
+	GameSession.stall.open_stall(Vector2(3280.0, 2402.0))
 	var student_cfg := DataRegistry.get_customer("student")
 	assert(not student_cfg.is_empty())
 	var refuse_offer := GameSession.npc_flow.evaluate_stall_offer(
@@ -69,7 +88,7 @@ func _run_tests() -> void:
 	assert(bool(GameSession.buy_upgrade("backpack_lv2").get("ok", false)))
 	assert(GameSession.inventory.capacity == 24)
 	assert(bool(GameSession.buy_upgrade("stall_lv2").get("ok", false)))
-	assert(GameSession.stall.max_slots == 6)
+	assert(GameSession.stall.grid_cols == 8 and GameSession.stall.grid_rows == 4)
 
 	# 4. Welfare lottery & begging ledger
 	var lot_rng := RandomNumberGenerator.new()
@@ -89,7 +108,7 @@ func _run_tests() -> void:
 	assert(GameSession.clock.day == 3)
 	assert(GameSession.cash == saved_cash)
 	assert(GameSession.inventory.capacity == 24)
-	assert(GameSession.stall.max_slots == 6)
+	assert(GameSession.stall.grid_cols == 8)
 	var summary := GameSession.sleep_and_advance_day()
 	assert(int(summary.get("day", 0)) == 3)
 	assert(GameSession.clock.day == 4)

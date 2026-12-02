@@ -1,0 +1,215 @@
+extends "res://tests/e2e/e2e_harness.gd"
+## Phase 1 Core Vertical Slice E2E Suite (4-zone flow, 15m live clock, stamina, farming, foraging, weather/rumors, 3-choice haggle, Day 5 bill branches, Day 7 report card, audio/portrait assets).
+
+
+func _ready() -> void:
+	init_suite("test_phase1_slice")
+	call_deferred("_run_all")
+
+
+func _boot_story_main() -> Dictionary:
+	GameSession.start_story_new_game()
+	var packed := ResourceLoader.load("res://scenes/main.tscn") as PackedScene
+	var main := packed.instantiate()
+	add_child(main)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var ui := main.get_node_or_null("UILayer") as Node
+	return {"main": main, "ui": ui}
+
+
+func _teardown_story(ctx: Dictionary) -> void:
+	var main := ctx.get("main", null) as Node
+	if main != null and is_instance_valid(main):
+		remove_child(main)
+		main.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _run_all() -> void:
+	# P1-01: Assets, Story Intro & House Family Scene
+	begin_case("P1-01", "Story New Game starts in House with 3-slide IntroOverlay & all Phase 1 portraits/maps/audio")
+	var asset_paths := [
+		"res://assets/sprites_2d/maps/map_house_interior.png",
+		"res://assets/sprites_2d/maps/map_home_yard.png",
+		"res://assets/sprites_2d/maps/map_mountain.png",
+		"res://assets/sprites_2d/portraits/portrait_father.png",
+		"res://assets/sprites_2d/portraits/portrait_sister.png",
+		"res://assets/sprites_2d/portraits/portrait_inspector.png",
+		"res://assets/sprites_2d/portraits/portrait_grandma.png",
+		"res://assets/sprites_2d/items/chestnut.png",
+		"res://assets/sprites_2d/items/study_book.png",
+		"res://assets/sprites_2d/items/cassette_tape.png",
+		"res://assets/sprites_2d/items/breakfast_bun.png",
+		"res://assets/sprites_2d/farm/soil_tilled.png",
+		"res://assets/sprites_2d/farm/soil_wet.png",
+		"res://assets/sprites_2d/farm/crop_sprout.png",
+		"res://assets/sprites_2d/farm/crop_growing.png",
+		"res://assets/sprites_2d/farm/crop_mature_veg.png",
+		"res://assets/sprites_2d/farm/chestnut_bush.png",
+	]
+	for ap in asset_paths:
+		var img := load_disk_image(ap)
+		expect_true(img != null and img.get_width() >= 64, "Asset exists and loads: %s" % ap)
+
+	var ctx := await _boot_story_main()
+	var main := ctx["main"] as Node
+	var ui := ctx["ui"] as Node
+	expect_eq(GameSession.current_map_id, "house", "Story game begins indoors at House")
+	expect_true(ui != null and bool(ui.call("is_intro_open")), "IntroOverlay opens on Day 1 start")
+	for _i in range(3):
+		await send_key(KEY_E, 1)
+	expect_false(bool(ui.call("is_intro_open")), "3 intro slides advance and close cleanly")
+	var house_ctrl := main.call("get_active_map") as Node
+	expect_true(house_ctrl != null and house_ctrl.get_node_or_null("YSortWorld/FatherNPC") != null, "Father sprite present")
+	expect_true(house_ctrl != null and house_ctrl.get_node_or_null("YSortWorld/SisterNPC") != null, "Sister sprite present")
+	var hud_t := ui.get_node_or_null("LedgerHUD/VBox/TimeRow/TimeLabel") as Label
+	expect_true(hud_t != null and hud_t.text.contains("第1天") and hud_t.text.contains("1998·秋"), "HUD shows 第1天 · 1998·秋")
+	end_case()
+
+	# P1-02: 4-Zone Connected Transitions Round-Trip
+	begin_case("P1-02", "4-Zone transitions work cleanly: house -> home_yard -> mountain -> home_yard -> town_market -> home_yard -> house")
+	main.call("_on_scene_change_requested", "home_yard", "from_house")
+	await get_tree().process_frame
+	expect_eq(GameSession.current_map_id, "home_yard", "Transitioned to home_yard")
+	expect_true(main.call("get_active_map").get_node_or_null("FarmPlots") != null, "HomeYard has FarmPlots")
+
+	main.call("_on_scene_change_requested", "mountain", "from_yard")
+	await get_tree().process_frame
+	expect_eq(GameSession.current_map_id, "mountain", "Transitioned to mountain")
+	expect_true(main.call("get_active_map").get_node_or_null("YSortWorld/Bush_spot_1") != null, "Mountain has chestnut bushes")
+
+	main.call("_on_scene_change_requested", "home_yard", "from_mountain")
+	await get_tree().process_frame
+	expect_eq(GameSession.current_map_id, "home_yard", "Returned to home_yard from mountain")
+
+	main.call("_on_scene_change_requested", "town_market", "from_home")
+	await get_tree().process_frame
+	expect_eq(GameSession.current_map_id, "town_market", "Entered town_market from home")
+	var town_ctrl := main.call("get_active_map") as Node
+	expect_true(town_ctrl.get_node_or_null("HomePortal") != null, "TownMarket has HomePortal outside Buildings")
+
+	main.call("_on_scene_change_requested", "home_yard", "from_town")
+	await get_tree().process_frame
+	main.call("_on_scene_change_requested", "house", "from_yard")
+	await get_tree().process_frame
+	expect_eq(GameSession.current_map_id, "house", "Returned indoors cleanly")
+	await _teardown_story(ctx)
+	end_case()
+
+	# P1-03: Smart [E] Farming, Stamina, Consumable Eat & Mountain Foraging
+	begin_case("P1-03", "Smart farming till->plant->water->harvest, stamina + breakfast_bun restore, and mountain chestnut daily limit")
+	GameSession.start_story_new_game()
+	var s0 := GameSession.stamina.current
+	var r_till := GameSession.farm_smart_interact(Vector2i(0, 0))
+	expect_true(bool(r_till.get("ok", false)) and GameSession.stamina.current < s0, "Smart till succeeds and spends stamina")
+	var r_plant := GameSession.farm_smart_interact(Vector2i(0, 0), "cabbage")
+	expect_true(bool(r_plant.get("ok", false)), "Smart plant cabbage succeeds")
+	var r_water := GameSession.farm_smart_interact(Vector2i(0, 0))
+	expect_true(bool(r_water.get("ok", false)), "Smart water succeeds")
+	GameSession.farm.advance_day()
+	var r_harv := GameSession.farm_smart_interact(Vector2i(0, 0))
+	expect_true(bool(r_harv.get("ok", false)) and GameSession.inventory.count_item("cabbage") >= 2, "Harvest yields cabbage")
+
+	GameSession.inventory.add_item("breakfast_bun", 1)
+	var bun_slot := find_inventory_slot("breakfast_bun")
+	var before_eat := GameSession.stamina.current
+	var eat_res := GameSession.eat_consumable_slot(bun_slot)
+	expect_true(bool(eat_res.get("ok", false)) and GameSession.stamina.current > before_eat, "Eating breakfast_bun restores stamina")
+
+	var f1 := GameSession.forage_spot("spot_1", "chestnut", 1, 2)
+	var f2 := GameSession.forage_spot("spot_1", "chestnut", 1, 2)
+	expect_true(bool(f1.get("ok", false)) and GameSession.inventory.count_item("chestnut") >= 1, "First chestnut forage succeeds")
+	expect_false(bool(f2.get("ok", false)), "Same spot cannot be foraged twice in same day")
+	end_case()
+
+	# P1-04: 15-Minute Live Clock, Day 4 Rain Auto-Water & Price Surge, Inspector Rain Line, Day 6 School Event
+	begin_case("P1-04", "Clock=900s, Day 4 rain auto-waters/boosts veg/stops Inspector fining, Day 6 school bonus")
+	GameSession.new_game(false)
+	expect_true(absf(GameSession.clock.day_duration_seconds - 900.0) < 0.1, "Day duration configured to 900s (15 min)")
+	var c0 := GameSession.clock.minute_of_day
+	GameSession.clock.tick(15.0)
+	expect_true(GameSession.clock.minute_of_day > c0 + 10.0, "Live clock advances on tick()")
+
+	GameSession.clock.day = 4
+	expect_true(GameSession.is_rainy_today(), "Day 4 is rainy")
+	GameSession.farm.till(Vector2i(1, 0))
+	GameSession.farm.plant(Vector2i(1, 0), "cabbage")
+	GameSession.auto_water_planted_plots()
+	expect_true(bool(GameSession.farm.get_plot(Vector2i(1, 0)).get("watered", false)), "Rain auto-waters planted crops")
+	expect_true(GameSession.rumor.get_price_multiplier(4, "cabbage", "street") >= 1.39, "Day 4 rain boosts cabbage price by +40%")
+
+	var mctx := await boot_main(true)
+	var market := mctx["market"] as Node
+	var insp: Variant = market.call("get_inspector")
+	if insp != null:
+		insp.call("set_stall_state", true, TownLayoutData.PLAYER_START_POS)
+		expect_false(bool(insp.call("can_see_illegal_stall")), "Inspector does not chase/fine on Day 4 rainy weather")
+	await teardown_main(mctx)
+
+	GameSession.clock.day = 6
+	expect_true(GameSession.rumor.get_zone_traffic_multiplier(6, "school") > 1.5, "Day 6 school event surges traffic")
+	expect_true(GameSession.rumor.get_price_multiplier(6, "chestnut", "school") >= 1.24, "Day 6 boosts chestnut/fruit price at school")
+	end_case()
+
+	# P1-05: 3-Choice Regular Haggle Popup, Shop Chalkboard & Goods, Sister Gift
+	begin_case("P1-05", "Regular haggle 3 choices + Shop rumor board/goods + Sister gift")
+	GameSession.start_story_new_game()
+	var g_offer := GameSession.npc_flow.build_stall_trade_offer(
+		{"id": "grandma", "preferred_items": ["apple"], "price_tolerance": 1.15, "haggle_chance": 1.0},
+		[{"uid": 1, "item_id": "apple", "unit_price": 12}],
+		Callable(DataRegistry, "get_item"),
+		null,
+		true,
+		"apple"
+	)
+	expect_true(bool(g_offer.get("is_regular_haggle", false)), "Grandma haggle sets is_regular_haggle=true")
+	var r_meet := GameSession.npc_flow.resolve_regular_haggle(g_offer, "meet")
+	expect_true(bool(r_meet.get("accepted", false)) and int(r_meet.get("rep_delta", 0)) == 1, "Meet choice accepts & gives +1 goodwill")
+	var r_bonus := GameSession.npc_flow.resolve_regular_haggle(g_offer, "bonus")
+	expect_true(bool(r_bonus.get("accepted", false)) and int(r_bonus.get("rep_delta", 0)) == 2, "Bonus choice accepts & gives +2 goodwill")
+
+	GameSession.add_cash(60)
+	var buy_book := GameSession.buy_shop_item("study_book", 1)
+	expect_true(bool(buy_book.get("ok", false)) and GameSession.inventory.count_item("study_book") == 1, "Can buy study_book at Coop")
+	var gift_res := GameSession.give_sister_gift("study_book")
+	expect_true(bool(gift_res.get("ok", false)) and (GameSession.family_flags.get("sister_gifts", []) as Array).has("study_book"), "Sister gift recorded")
+	end_case()
+
+	# P1-06: Day 5 ¥60 Bill Both Branches, Debt Repayment, Day 7 Slice Report, Save/Load v2
+	begin_case("P1-06", "Day 5 ¥60 bill paid/debt branches, Day 7 slice report card & Save/Load v2")
+	# Branch A: Paid on Day 5
+	GameSession.start_story_new_game()
+	GameSession.cash = 85
+	GameSession.clock.day = 5
+	var sum_paid := GameSession.sleep_and_advance_day()
+	expect_eq(str((sum_paid.get("bill_outcome", {}) as Dictionary).get("branch", "")), "paid", "Day 5 with >=¥60 resolves as paid")
+	expect_eq(GameSession.bill.status, "paid", "Bill status marked paid")
+	expect_eq(GameSession.cash, 25, "¥60 deducted accurately")
+
+	# Branch B: Debt covered by neighbor, then repaid
+	GameSession.start_story_new_game()
+	GameSession.cash = 18
+	GameSession.clock.day = 5
+	var sum_debt := GameSession.sleep_and_advance_day()
+	expect_eq(str((sum_debt.get("bill_outcome", {}) as Dictionary).get("branch", "")), "debt_helped", "Day 5 with <¥60 resolves as neighbor debt")
+	expect_eq(GameSession.bill.favor_debt, 42, "Shortfall ¥42 recorded as favor debt")
+	GameSession.add_cash(50)
+	var rep := GameSession.repay_favor_debt()
+	expect_true(bool(rep.get("ok", false)) and GameSession.bill.favor_debt == 0, "Favor debt repaid completely")
+
+	# Day 7 Slice Report & Save/Load v2
+	GameSession.clock.day = 7
+	GameSession.economy.record_sale("apple", 2, 24)
+	var sum7 := GameSession.sleep_and_advance_day()
+	expect_true(sum7.has("slice_report"), "Day 7 emits slice_report")
+	var test_save := "user://test_p1_v2.json"
+	expect_true(GameSession.save_game(test_save), "Save v2 succeeds")
+	GameSession.cash = 0
+	expect_true(GameSession.load_game(test_save), "Load v2 restores state")
+	expect_true(GameSession.economy.lifetime_revenue >= 24, "Loaded economy stats intact")
+	end_case()
+
+	finish_suite()

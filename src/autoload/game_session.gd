@@ -7,6 +7,9 @@ const StallModel := preload("res://src/domain/stall_model.gd")
 const ClockModel := preload("res://src/domain/clock_model.gd")
 const EconomyService := preload("res://src/domain/economy_service.gd")
 const NpcFlowModel := preload("res://src/domain/npc_flow_model.gd")
+const StaminaModel := preload("res://src/domain/stamina_model.gd")
+const RumorService := preload("res://src/domain/rumor_service.gd")
+const BillModel := preload("res://src/domain/bill_model.gd")
 
 var inventory: InventoryModel
 var farm: FarmModel
@@ -14,13 +17,20 @@ var stall: StallModel
 var clock: ClockModel
 var economy: EconomyService
 var npc_flow: NpcFlowModel
+var stamina: StaminaModel
+var rumor: RumorService
+var bill: BillModel
 
 var cash: int = 20
-var current_map_id: String = "house"
+var current_map_id: String = "town_market"
 var current_spawn_id: String = "default"
+var current_zone_id: String = "street"
 var is_begging: bool = false
 var foraged_spots_today: Dictionary = {}
 var owned_upgrades: Dictionary = {}
+var family_flags: Dictionary = {"father_bond": 0, "sister_gifts": [], "last_bill_outcome": {}}
+var intro_pending: bool = false
+var _last_emitted_stamina_int: int = 100
 
 
 func _ready() -> void:
@@ -29,35 +39,55 @@ func _ready() -> void:
 
 
 func _init_models() -> void:
-	inventory = InventoryModel.new(16, Callable(DataRegistry, "get_item"))
+	var world_cfg := DataRegistry.get_world_config()
+	inventory = InventoryModel.new(18, Callable(DataRegistry, "get_item"))
 	farm = FarmModel.new(Callable(DataRegistry, "get_crop"))
-	stall = StallModel.new(4)
+	stall = StallModel.new(6, 4)
 	clock = ClockModel.new()
-	clock.configure(DataRegistry.get_world_config().get("clock", {}))
+	clock.configure(world_cfg.get("clock", {}))
 	economy = EconomyService.new()
 	npc_flow = NpcFlowModel.new()
+	stamina = StaminaModel.new()
+	stamina.configure(world_cfg.get("stamina", {}))
+	rumor = RumorService.new()
+	rumor.configure(DataRegistry.get_rumors_config())
+	bill = BillModel.new()
+	bill.configure(world_cfg.get("bill", {}))
 
 
 func new_game(save_immediately: bool = false) -> void:
 	_init_models()
 	var world_cfg := DataRegistry.get_world_config()
 	cash = int(world_cfg.get("starting_cash", 20))
-	current_map_id = "house"
+	current_map_id = "town_market"
 	current_spawn_id = "default"
+	current_zone_id = "street"
 	is_begging = false
 	foraged_spots_today.clear()
 	owned_upgrades.clear()
+	family_flags = {"father_bond": 0, "sister_gifts": [], "last_bill_outcome": {}}
+	intro_pending = false
+	_last_emitted_stamina_int = int(round(stamina.current))
 
 	inventory.add_item("hoe", 1)
 	inventory.add_item("watering_can", 1)
 	inventory.add_item("sickle", 1)
 	inventory.add_item("apple_seed", 4)
 	inventory.add_item("cabbage_seed", 4)
-	inventory.add_item("apple", 2)
+	inventory.add_item("apple", 4)
+	inventory.add_item("pear", 2)
+	inventory.add_item("cabbage", 2)
 
 	emit_all_signals()
 	if save_immediately:
 		save_game()
+
+
+func start_story_new_game() -> void:
+	new_game(false)
+	current_map_id = "house"
+	current_spawn_id = "bed"
+	intro_pending = true
 
 
 func emit_all_signals() -> void:
@@ -67,6 +97,10 @@ func emit_all_signals() -> void:
 	EventBus.farm_changed.emit()
 	EventBus.stall_changed.emit()
 	EventBus.clock_changed.emit(clock.get_time_string(), clock.get_phase_label())
+	EventBus.stamina_changed.emit(stamina.current, stamina.max_stamina)
+	EventBus.rumor_updated.emit(get_current_rumor())
+	EventBus.bill_updated.emit(bill.to_dict())
+	EventBus.weather_changed.emit(get_current_weather())
 
 
 func add_cash(amount: int) -> void:
@@ -121,7 +155,7 @@ func buy_upgrade(upgrade_id: String) -> Dictionary:
 				inventory.set_capacity(24)
 				EventBus.inventory_changed.emit()
 			elif upgrade_id == "stall_lv2":
-				stall.set_max_slots(6)
+				stall.set_grid_size(8, 4)
 				EventBus.stall_changed.emit()
 			return {"ok": true, "name": str(d.get("name", upgrade_id))}
 	return {"ok": false, "reason": "未知升级项"}
@@ -141,40 +175,19 @@ func play_lottery(rng: RandomNumberGenerator = null) -> Dictionary:
 	return {"ok": true, "name": str(result.get("name", "")), "prize": prize, "cost": price}
 
 
-func move_inventory_to_stall(inv_slot_idx: int, qty: int, unit_price: int) -> bool:
-	var slot := inventory.get_slot(inv_slot_idx)
-	var item_id := str(slot.get("item_id", ""))
-	var avail := int(slot.get("qty", 0))
-	if item_id.is_empty() or avail <= 0 or qty <= 0:
-		return false
-	var take := mini(qty, avail)
-	var stocked := stall.stock_item(item_id, take, unit_price)
-	if stocked <= 0:
-		return false
-	inventory.remove_from_slot(inv_slot_idx, stocked)
-	EventBus.inventory_changed.emit()
-	EventBus.stall_changed.emit()
-	return true
-
-
-func return_stall_slot_to_inventory(stall_slot_idx: int) -> bool:
-	var removed := stall.unstock_slot(stall_slot_idx)
-	var id := str(removed.get("item_id", ""))
-	var q := int(removed.get("qty", 0))
-	if id.is_empty() or q <= 0:
-		return false
-	var added := inventory.add_item(id, q)
-	if added < q:
-		stall.stock_item(id, q - added, maxi(1, int(DataRegistry.get_item(id).get("base_sell_price", 10))))
-	EventBus.inventory_changed.emit()
-	EventBus.stall_changed.emit()
-	return true
-
-
 func pack_up_stall() -> void:
 	stall.pack_up_to_inventory(inventory)
 	EventBus.inventory_changed.emit()
 	EventBus.stall_changed.emit()
+
+
+func is_item_sellable_on_stall(item_id: String) -> bool:
+	if item_id.is_empty():
+		return false
+	var info := DataRegistry.get_item(item_id)
+	if info.is_empty():
+		return false
+	return str(info.get("category", "")) == "produce"
 
 
 func get_item_stall_size(item_id: String) -> Vector2i:
@@ -197,7 +210,7 @@ func place_inventory_item_on_stall_grid(inv_slot_idx: int, x: int, y: int, w: in
 	var slot := inventory.get_slot(inv_slot_idx)
 	var item_id := str(slot.get("item_id", ""))
 	var avail := int(slot.get("qty", 0))
-	if item_id.is_empty() or avail <= 0:
+	if item_id.is_empty() or avail <= 0 or not is_item_sellable_on_stall(item_id):
 		return {}
 	if not stall.can_place_at(x, y, w, h):
 		return {}
@@ -209,6 +222,29 @@ func place_inventory_item_on_stall_grid(inv_slot_idx: int, x: int, y: int, w: in
 	EventBus.inventory_changed.emit()
 	EventBus.stall_changed.emit()
 	return placed
+
+
+func auto_place_inventory_item_on_stall(inv_slot_idx: int, prefer_rotated: bool = false) -> Dictionary:
+	var slot := inventory.get_slot(inv_slot_idx)
+	var item_id := str(slot.get("item_id", ""))
+	var avail := int(slot.get("qty", 0))
+	if item_id.is_empty() or avail <= 0:
+		return {"ok": false, "reason": "格子为空"}
+	if not is_item_sellable_on_stall(item_id):
+		return {"ok": false, "reason": "工具或种子不可直接摆摊"}
+	var sz := get_item_stall_size(item_id)
+	var w := sz.y if prefer_rotated else sz.x
+	var h := sz.x if prefer_rotated else sz.y
+	var unit_price := get_stall_item_price(item_id)
+	var placed := stall.auto_place_item(item_id, w, h, unit_price)
+	if placed.is_empty() and w != h:
+		placed = stall.auto_place_item(item_id, h, w, unit_price)
+	if placed.is_empty():
+		return {"ok": false, "reason": "摊布已放满，请先整理或收起部分货物"}
+	inventory.remove_from_slot(inv_slot_idx, 1)
+	EventBus.inventory_changed.emit()
+	EventBus.stall_changed.emit()
+	return {"ok": true, "placement": placed}
 
 
 func return_stall_placement_to_inventory(uid: int) -> bool:
@@ -237,15 +273,233 @@ func sleep_and_advance_day() -> Dictionary:
 		pack_up_stall()
 	is_begging = false
 	var finished_day := clock.day
+	var bill_res := {}
+	if finished_day == bill.due_day and bill.status == "pending":
+		bill_res = bill.resolve_due_day(finished_day, cash)
+		var paid := int(bill_res.get("paid_cash", 0))
+		if paid > 0:
+			spend_cash(paid)
+		family_flags["last_bill_outcome"] = bill_res.duplicate()
+		if str(bill_res.get("branch", "")) == "paid":
+			family_flags["father_bond"] = int(family_flags.get("father_bond", 0)) + 2
+
 	var summary := economy.build_daily_summary(finished_day, cash)
+	if not bill_res.is_empty():
+		summary["bill_outcome"] = bill_res
 	farm.advance_day()
 	clock.next_day()
 	foraged_spots_today.clear()
 	economy.reset_daily_ledger()
+	stamina.reset_morning(0.0)
+	_last_emitted_stamina_int = int(round(stamina.current))
+	if is_rainy_today():
+		auto_water_planted_plots()
+	if finished_day == 7:
+		summary["slice_report"] = economy.build_slice_report(finished_day, cash, bill.to_dict(), family_flags)
 	save_game()
 	emit_all_signals()
 	EventBus.daily_summary_requested.emit(summary)
+	if finished_day == 7 and summary.has("slice_report"):
+		EventBus.report_card_requested.emit(summary["slice_report"] as Dictionary)
 	return summary
+
+
+func get_stamina_cost(action_key: String) -> float:
+	var cfg: Variant = DataRegistry.get_world_config().get("stamina", {})
+	if cfg is Dictionary:
+		return maxf(0.0, float((cfg as Dictionary).get(action_key, 0.0)))
+	return 0.0
+
+
+func consume_stamina(amount: float) -> bool:
+	if not stamina.consume(amount):
+		return false
+	_last_emitted_stamina_int = int(round(stamina.current))
+	EventBus.stamina_changed.emit(stamina.current, stamina.max_stamina)
+	return true
+
+
+func drain_sprint_stamina(delta: float) -> bool:
+	var rate := get_stamina_cost("sprint_per_sec")
+	if rate <= 0.0:
+		rate = 3.5
+	var ok := stamina.drain(rate, delta)
+	var cur_int := int(round(stamina.current))
+	if cur_int != _last_emitted_stamina_int or not ok:
+		_last_emitted_stamina_int = cur_int
+		EventBus.stamina_changed.emit(stamina.current, stamina.max_stamina)
+	return ok
+
+
+func eat_consumable_slot(slot_idx: int) -> Dictionary:
+	var slot := inventory.get_slot(slot_idx)
+	var item_id := str(slot.get("item_id", ""))
+	if item_id.is_empty() or int(slot.get("qty", 0)) <= 0:
+		return {"ok": false}
+	var info := DataRegistry.get_item(item_id)
+	var restore_amt := float(info.get("restore_stamina", 0.0))
+	if restore_amt <= 0.0:
+		return {"ok": false, "reason": "该物品不可直接食用"}
+	if not inventory.remove_from_slot(slot_idx, 1):
+		return {"ok": false}
+	stamina.restore(restore_amt)
+	_last_emitted_stamina_int = int(round(stamina.current))
+	EventBus.inventory_changed.emit()
+	EventBus.stamina_changed.emit(stamina.current, stamina.max_stamina)
+	return {"ok": true, "restored": restore_amt, "name": str(info.get("name", item_id))}
+
+
+func get_current_weather() -> String:
+	return rumor.get_weather(clock.day)
+
+
+func is_rainy_today() -> bool:
+	return rumor.is_rainy(clock.day)
+
+
+func get_current_rumor() -> Dictionary:
+	return rumor.get_day_state(clock.day)
+
+
+func get_item_market_price(item_id: String) -> int:
+	var info := DataRegistry.get_item(item_id)
+	var base := maxi(1, int(info.get("base_sell_price", 10)))
+	var mult := rumor.get_price_multiplier(clock.day, item_id, current_zone_id)
+	return maxi(1, int(round(float(base) * mult)))
+
+
+func auto_water_planted_plots() -> void:
+	for k in farm.plots.keys():
+		var p := farm.plots[k] as Dictionary
+		var st := str(p.get("state", ""))
+		if st == FarmModel.STATE_SEEDED or st == FarmModel.STATE_GROWING:
+			p["watered"] = true
+	EventBus.farm_changed.emit()
+
+
+func get_available_seed_options() -> Array[Dictionary]:
+	var seen := {}
+	var out: Array[Dictionary] = []
+	for i in range(inventory.capacity):
+		var s := inventory.get_slot(i)
+		var iid := str(s.get("item_id", ""))
+		if iid.is_empty() or int(s.get("qty", 0)) <= 0 or seen.has(iid):
+			continue
+		var info := DataRegistry.get_item(iid)
+		if str(info.get("category", "")) == "seed" and not str(info.get("crop_id", "")).is_empty():
+			seen[iid] = true
+			out.append({
+				"slot_idx": i,
+				"item_id": iid,
+				"crop_id": str(info.get("crop_id", "")),
+				"name": str(info.get("name", iid)),
+				"qty": inventory.count_item(iid),
+			})
+	return out
+
+
+func farm_smart_interact(cell: Vector2i, chosen_crop_id: String = "") -> Dictionary:
+	var plot := farm.get_plot(cell)
+	var st := str(plot.get("state", FarmModel.STATE_EMPTY))
+	if st == FarmModel.STATE_EMPTY:
+		var cost := get_stamina_cost("till")
+		if not consume_stamina(cost):
+			return {"ok": false, "action": "till", "reason": "体力不足，先吃点豆浆油条或回屋休息！"}
+		if farm.till(cell):
+			EventBus.farm_changed.emit()
+			return {"ok": true, "action": "till", "sfx": "till", "msg": "翻好土垄"}
+	elif st == FarmModel.STATE_TILLED:
+		var seeds := get_available_seed_options()
+		if seeds.is_empty():
+			return {"ok": false, "action": "plant", "reason": "竹筐里没有种子/果苗了，去供销社买一些吧！"}
+		var crop_id := chosen_crop_id
+		var seed_item_id := ""
+		if crop_id.is_empty():
+			if seeds.size() > 1:
+				return {"ok": false, "needs_seed_choice": true, "options": seeds, "cell": cell}
+			crop_id = str(seeds[0]["crop_id"])
+			seed_item_id = str(seeds[0]["item_id"])
+		else:
+			for opt in seeds:
+				if str(opt["crop_id"]) == crop_id:
+					seed_item_id = str(opt["item_id"])
+					break
+		if seed_item_id.is_empty() or inventory.count_item(seed_item_id) <= 0:
+			return {"ok": false, "action": "plant", "reason": "所需种子不足！"}
+		if farm.plant(cell, crop_id):
+			inventory.remove_item(seed_item_id, 1)
+			if is_rainy_today():
+				farm.water(cell)
+			EventBus.inventory_changed.emit()
+			EventBus.farm_changed.emit()
+			return {"ok": true, "action": "plant", "sfx": "till", "crop_id": crop_id, "msg": "已播下种子"}
+	elif (st == FarmModel.STATE_SEEDED or st == FarmModel.STATE_GROWING) and not bool(plot.get("watered", false)):
+		var cost := get_stamina_cost("water")
+		if not consume_stamina(cost):
+			return {"ok": false, "action": "water", "reason": "体力不足，喝碗豆浆再来浇水！"}
+		if farm.water(cell):
+			EventBus.farm_changed.emit()
+			return {"ok": true, "action": "water", "sfx": "water", "msg": "浇足水了，明天继续长"}
+	elif st == FarmModel.STATE_MATURE:
+		var cost := get_stamina_cost("harvest")
+		if not consume_stamina(cost):
+			return {"ok": false, "action": "harvest", "reason": "体力不足，先歇一歇再收获！"}
+		var harvested := farm.harvest(cell)
+		if not harvested.is_empty():
+			var iid := str(harvested["item_id"])
+			var qty := int(harvested["qty"])
+			inventory.add_item(iid, qty)
+			EventBus.inventory_changed.emit()
+			EventBus.farm_changed.emit()
+			var nm := str(DataRegistry.get_item(iid).get("name", iid))
+			return {"ok": true, "action": "harvest", "sfx": "till", "item_id": iid, "qty": qty, "msg": "收获 %s ×%d！" % [nm, qty]}
+	return {"ok": false, "action": "noop", "reason": "今天已经浇过水啦，明早成熟或长高~"}
+
+
+func forage_spot(spot_id: String, item_id: String, min_qty: int = 1, max_qty: int = 2, rng: RandomNumberGenerator = null) -> Dictionary:
+	if bool(foraged_spots_today.get(spot_id, false)):
+		return {"ok": false, "reason": "这片林子今天已经采光啦，明早再来"}
+	var cost := get_stamina_cost("forage")
+	if is_rainy_today():
+		cost += 4.0
+	if not consume_stamina(cost):
+		return {"ok": false, "reason": "体力不够上山摸索了，吃碗早点吧！"}
+	var qty := rng.randi_range(min_qty, max_qty) if rng != null else randi_range(min_qty, max_qty)
+	var added := inventory.add_item(item_id, qty)
+	if added <= 0:
+		stamina.restore(cost)
+		EventBus.stamina_changed.emit(stamina.current, stamina.max_stamina)
+		return {"ok": false, "reason": "竹筐装满啦！"}
+	foraged_spots_today[spot_id] = true
+	EventBus.inventory_changed.emit()
+	var nm := str(DataRegistry.get_item(item_id).get("name", item_id))
+	return {"ok": true, "item_id": item_id, "qty": added, "name": nm}
+
+
+func give_sister_gift(item_id: String) -> Dictionary:
+	if inventory.count_item(item_id) <= 0:
+		return {"ok": false}
+	var gifts: Array = family_flags.get("sister_gifts", []) as Array
+	if gifts.has(item_id):
+		return {"ok": false, "reason": "小芸已经收过这件礼物啦"}
+	inventory.remove_item(item_id, 1)
+	gifts.append(item_id)
+	family_flags["sister_gifts"] = gifts
+	EventBus.inventory_changed.emit()
+	return {"ok": true, "item_id": item_id}
+
+
+func repay_favor_debt() -> Dictionary:
+	if bill.favor_debt <= 0:
+		return {"ok": false, "reason": "目前没有人情欠款"}
+	if cash <= 0:
+		return {"ok": false, "reason": "手头还没有现钱"}
+	var paid := bill.repay_debt(mini(cash, bill.favor_debt))
+	if paid <= 0:
+		return {"ok": false}
+	spend_cash(paid)
+	EventBus.bill_updated.emit(bill.to_dict())
+	return {"ok": true, "paid": paid, "remaining": bill.favor_debt}
 
 
 func get_save_path(custom_path: String = "") -> String:
@@ -260,17 +514,20 @@ func has_save(custom_path: String = "") -> bool:
 
 func save_game(custom_path: String = "") -> bool:
 	var payload := {
-		"version": 1,
+		"version": 2,
 		"cash": cash,
 		"current_map_id": current_map_id,
 		"current_spawn_id": current_spawn_id,
 		"foraged_spots_today": foraged_spots_today.duplicate(),
 		"owned_upgrades": owned_upgrades.duplicate(),
+		"family_flags": family_flags.duplicate(true),
 		"inventory": inventory.to_dict(),
 		"farm": farm.to_dict(),
 		"stall": stall.to_dict(),
 		"clock": clock.to_dict(),
 		"economy": economy.to_dict(),
+		"stamina": stamina.to_dict(),
+		"bill": bill.to_dict(),
 	}
 	var file := FileAccess.open(get_save_path(custom_path), FileAccess.WRITE)
 	if file == null:
@@ -291,11 +548,14 @@ func load_game(custom_path: String = "") -> bool:
 	var data := parsed as Dictionary
 	_init_models()
 	cash = int(data.get("cash", 20))
-	current_map_id = str(data.get("current_map_id", "house"))
+	current_map_id = str(data.get("current_map_id", "town_market"))
 	current_spawn_id = str(data.get("current_spawn_id", "default"))
 	is_begging = false
 	foraged_spots_today = (data.get("foraged_spots_today", {}) as Dictionary).duplicate()
 	owned_upgrades = (data.get("owned_upgrades", {}) as Dictionary).duplicate()
+	if data.get("family_flags") is Dictionary:
+		family_flags = (data["family_flags"] as Dictionary).duplicate(true)
+	intro_pending = false
 	if data.get("inventory") is Dictionary:
 		inventory.from_dict(data["inventory"] as Dictionary)
 	if data.get("farm") is Dictionary:
@@ -306,5 +566,14 @@ func load_game(custom_path: String = "") -> bool:
 		clock.from_dict(data["clock"] as Dictionary)
 	if data.get("economy") is Dictionary:
 		economy.from_dict(data["economy"] as Dictionary)
+	if data.get("stamina") is Dictionary:
+		stamina.from_dict(data["stamina"] as Dictionary)
+	if data.get("bill") is Dictionary:
+		bill.from_dict(data["bill"] as Dictionary)
+	if bool(owned_upgrades.get("backpack_lv2", false)):
+		inventory.set_capacity(24)
+	if bool(owned_upgrades.get("stall_lv2", false)):
+		stall.set_grid_size(8, 4)
+	_last_emitted_stamina_int = int(round(stamina.current))
 	emit_all_signals()
 	return true

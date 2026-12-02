@@ -9,6 +9,11 @@ if [[ ! -x "$GODOT_BIN" ]]; then
   exit 1
 fi
 
+if [[ ! -d "$PROJECT_DIR/.godot/imported" ]] || [[ -z "$(ls -A "$PROJECT_DIR/.godot/imported" 2>/dev/null || true)" ]]; then
+  echo "=== Importing project resources for headless run ==="
+  "$GODOT_BIN" --headless --path "$PROJECT_DIR" --import >/dev/null 2>&1 || true
+fi
+
 TESTS=("$@")
 if [[ ${#TESTS[@]} -eq 0 ]]; then
   while IFS= read -r f; do

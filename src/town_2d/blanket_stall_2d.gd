@@ -10,6 +10,7 @@ var float_anchor: Marker2D = null
 var _blanket_sprite: Sprite2D = null
 var _goods_container: Node2D = null
 var _interact_area: Area2D = null
+var _interact_col: CollisionShape2D = null
 var _icon_cache: Dictionary = {}
 var _shadow_tex: Texture2D = null
 
@@ -17,6 +18,8 @@ var _shadow_tex: Texture2D = null
 func _ready() -> void:
 	_build_shadow_tex()
 	_build_nodes()
+	visibility_changed.connect(_sync_interact_area)
+	_sync_interact_area()
 
 
 func _build_shadow_tex() -> void:
@@ -34,6 +37,7 @@ func _build_nodes() -> void:
 	_blanket_sprite = Sprite2D.new()
 	_blanket_sprite.name = "BlanketSprite"
 	_blanket_sprite.texture = BLANKET_TEX
+	_blanket_sprite.scale = Vector2(0.5, 0.5)
 	_blanket_sprite.z_index = -2
 	add_child(_blanket_sprite)
 
@@ -56,8 +60,18 @@ func _build_nodes() -> void:
 	var circ := CircleShape2D.new()
 	circ.radius = 96.0
 	col.shape = circ
+	_interact_col = col
 	_interact_area.add_child(col)
 	add_child(_interact_area)
+
+
+func _sync_interact_area() -> void:
+	var active := is_visible_in_tree()
+	if _interact_area:
+		_interact_area.monitoring = active
+		_interact_area.monitorable = active
+	if _interact_col:
+		_interact_col.disabled = not active
 
 
 func _load_item_texture(item_id: String) -> Texture2D:
@@ -73,12 +87,11 @@ func _load_item_texture(item_id: String) -> Texture2D:
 
 
 func _grid_to_local(gx: float, gy: float, cols: int, rows: int) -> Vector2:
-	# Maps normalized 6x4 coordinates onto the trapezoidal usable linen surface of prop_stall_blanket.png (220x142)
+	# Maps normalized 6x4 coordinates onto the rectangular usable linen surface of prop_stall_blanket.png (336x160 @ 0.5x = 168x80)
 	var u := clampf(gx / float(maxi(1, cols)), 0.0, 1.0)
 	var v := clampf(gy / float(maxi(1, rows)), 0.0, 1.0)
-	var half_w := lerpf(64.0, 86.0, v)
-	var local_x := lerpf(-half_w, half_w, u)
-	var local_y := lerpf(-44.0, 40.0, v)
+	var local_x := lerpf(-74.0, 74.0, u)
+	var local_y := lerpf(-32.0, 32.0, v)
 	return Vector2(local_x, local_y)
 
 
@@ -114,9 +127,9 @@ func refresh_grid_display(placements: Array[Dictionary], cols: int = 6, rows: in
 		var ph := maxf(1.0, float(p.get("h", 1)))
 		var center := _grid_to_local(px + pw * 0.5, py + ph * 0.5, cols, rows)
 
-		# Target footprint size on the 220x142 blanket
+		# Target footprint size on the 168x80 rectangular world blanket
 		var cell_w := 24.0
-		var cell_h := 20.0
+		var cell_h := 16.0
 		var target_px := Vector2(pw * cell_w * 0.92, ph * cell_h * 0.95)
 		var tex_sz := tex.get_size()
 		var scale_factor := minf(target_px.x / maxf(1.0, tex_sz.x), target_px.y / maxf(1.0, tex_sz.y))

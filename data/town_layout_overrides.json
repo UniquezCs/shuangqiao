@@ -1,0 +1,36 @@
+{
+  "buildings": {
+    "added": [],
+    "deleted": [],
+    "modified": {
+      "b_grocery": {
+        "w": 255.2,
+        "x": 3767.7,
+        "y": 2416.9
+      },
+      "b_noodle": {
+        "w": 255.2,
+        "x": 4000.9,
+        "y": 2413.5
+      },
+      "b_r4_c_barber": {
+        "w": 231.1,
+        "x": 4260.1,
+        "y": 2402.4
+      },
+      "b_r4_c_dept": {
+        "w": 284.1,
+        "x": 4525.8,
+        "y": 2409.1
+      }
+    }
+  },
+  "props": {
+    "added": [],
+    "deleted": [
+      "Prop_osmanthus_tree_97"
+    ],
+    "modified": {}
+  },
+  "version": 2
+}

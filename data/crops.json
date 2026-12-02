@@ -66,10 +66,11 @@
     }
   },
   "stage_sprites": {
-    "tilled": "",
-    "seeded_dry": "",
-    "seeded_wet": "",
-    "growing_dry": "",
-    "growing_wet": ""
+    "tilled": "res://assets/sprites_2d/farm/soil_tilled.png",
+    "seeded_dry": "res://assets/sprites_2d/farm/soil_tilled.png",
+    "seeded_wet": "res://assets/sprites_2d/farm/soil_wet.png",
+    "growing_dry": "res://assets/sprites_2d/farm/crop_sprout.png",
+    "growing_wet": "res://assets/sprites_2d/farm/crop_growing.png",
+    "mature_veg": "res://assets/sprites_2d/farm/crop_mature_veg.png"
   }
 }

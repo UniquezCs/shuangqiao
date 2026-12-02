@@ -36,6 +36,7 @@ enum State {
 
 var state: State = State.EMERGING
 var buy_desire: float = 14.0
+var archetype_config: Dictionary = {}
 var origin_bldg_id: String = ""
 var dest_bldg_id: String = ""
 var route_waypoints: PackedVector2Array = PackedVector2Array()
@@ -56,30 +57,14 @@ var _active_offer: Dictionary = {}
 var _patience_left: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
-var _overhead_box: HBoxContainer = null
+var _overhead_box: PanelContainer = null
 var _bubble_btn: Button = null
 var _bubble_normal_style: StyleBoxFlat = null
-var _patience_ring: CircularPatienceRing = null
+var _patience_bar: ProgressBar = null
+var _patience_fill_style: StyleBoxFlat = null
+var _offer_base_text: String = ""
+var _last_countdown_sec: int = -1
 var _bubble_timer: float = 0.0
-
-
-class CircularPatienceRing:
-	extends Control
-	var ratio: float = 1.0
-	var ring_color: Color = Color(0.24, 0.64, 0.36, 1.0)
-
-	func _init() -> void:
-		custom_minimum_size = Vector2(24.0, 24.0)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-
-	func _draw() -> void:
-		var center := size * 0.5
-		var r := minf(size.x, size.y) * 0.5 - 2.5
-		draw_circle(center, r + 1.5, Color(0.16, 0.11, 0.08, 0.84))
-		draw_arc(center, r, 0.0, TAU, 32, Color(0.95, 0.90, 0.82, 0.24), 3.0, true)
-		var sweep := TAU * clampf(ratio, 0.0, 1.0)
-		if sweep > 0.02:
-			draw_arc(center, r, -PI * 0.5, -PI * 0.5 + sweep, 32, ring_color, 3.2, true)
 
 
 func _ready() -> void:
@@ -93,6 +78,21 @@ func _ready() -> void:
 
 func set_player_ref(p_player: Node2D) -> void:
 	_player_ref = p_player
+
+
+func configure_archetype(cfg: Dictionary, chosen_name: String, chosen_speed: float) -> void:
+	archetype_config = cfg.duplicate(true)
+	archetype = str(cfg.get("id", archetype))
+	display_name = chosen_name
+	move_speed = chosen_speed
+	var prefs_raw: Variant = cfg.get("preferred_items", [])
+	if prefs_raw is Array:
+		var prefs_arr: Array[String] = []
+		for p in prefs_raw:
+			prefs_arr.append(str(p))
+		preferred_items = PackedStringArray(prefs_arr)
+	price_tolerance = float(cfg.get("price_tolerance", price_tolerance))
+	haggle_chance = float(cfg.get("haggle_chance", haggle_chance))
 
 
 func start_trip(waypoints: PackedVector2Array, p_origin_id: String, p_dest_id: String, start_midway: bool = false) -> void:
@@ -211,7 +211,7 @@ func _has_preferred_item_stocked() -> bool:
 
 func force_start_offer_now(force_haggle: bool = false, prefer_item: String = "") -> bool:
 	_stall_active_on_ground = true
-	var offer := _try_build_offer(force_haggle, prefer_item)
+	var offer := _try_build_offer(force_haggle, prefer_item, force_haggle)
 	if offer.is_empty():
 		return false
 	_enter_waiting_confirm(offer)
@@ -223,8 +223,12 @@ func show_bubble(text: String, duration: float = 2.4) -> void:
 		return
 	if _bubble_normal_style:
 		_bubble_normal_style.border_color = Color(0.231, 0.165, 0.118, 1.0)
+	_offer_base_text = ""
+	_last_countdown_sec = -1
 	_bubble_btn.text = text
 	_bubble_btn.visible = true
+	if _patience_bar:
+		_patience_bar.visible = false
 	_overhead_box.visible = true
 	_bubble_timer = duration
 	_reposition_overhead_ui()
@@ -290,7 +294,7 @@ func _physics_process(delta: float) -> void:
 		_bubble_timer -= delta
 		if _bubble_timer <= 0.0 and _overhead_box:
 			_bubble_btn.visible = false
-			if not _patience_ring.visible:
+			if _patience_bar == null or not _patience_bar.visible:
 				_overhead_box.visible = false
 
 	_reposition_overhead_ui()
@@ -385,7 +389,7 @@ func _physics_process(delta: float) -> void:
 				return
 			_state_timer -= delta
 			if _state_timer <= 0.0:
-				var offer := _try_build_offer(false, "")
+				var offer := _try_build_offer(false, "", true)
 				if offer.is_empty():
 					_shop_cooldown = 8.0
 					show_bubble("价格有点小贵，再逛逛~", 2.2)
@@ -424,80 +428,71 @@ func _resume_route() -> void:
 	_stuck_timer = 0.0
 
 
-func _try_build_offer(force_haggle: bool, prefer_item: String) -> Dictionary:
+func _try_build_offer(force_haggle: bool, prefer_item: String, allow_regular_popup: bool = false) -> Dictionary:
 	var stocked := GameSession.stall.get_stocked_entries()
 	if stocked.is_empty():
 		return {}
 
-	var chosen: Dictionary = {}
-	if not prefer_item.is_empty():
-		for entry in stocked:
-			if str(entry["item_id"]) == prefer_item:
-				chosen = entry
-				break
-	if chosen.is_empty():
+	var cfg := archetype_config
+	if cfg.is_empty():
+		var prefs: Array[String] = []
 		for pref in preferred_items:
-			for entry in stocked:
-				if str(entry["item_id"]) == str(pref):
-					chosen = entry
-					break
-			if not chosen.is_empty():
-				break
-	if chosen.is_empty():
-		chosen = stocked[0]
+			prefs.append(str(pref))
+		cfg = {
+			"id": archetype,
+			"preferred_items": prefs,
+			"price_tolerance": price_tolerance,
+			"haggle_chance": haggle_chance,
+		}
 
-	var item_id := str(chosen["item_id"])
-	var slot_idx := int(chosen["slot_idx"])
-	var listed_price := int(chosen["unit_price"])
-	var info := DataRegistry.get_item(item_id)
-	var item_name := str(info.get("name", item_id))
-	var base_sell := maxi(1, int(info.get("base_sell_price", 10)))
-	var max_accept := int(round(float(base_sell) * 1.45))
-
-	if not force_haggle and listed_price > max_accept:
-		return {}
-
-	var is_haggle := force_haggle or (
-		listed_price > 1 and (
-			listed_price > int(round(float(base_sell) * price_tolerance))
-			or _rng.randf() < haggle_chance
-		)
+	var first_item := prefer_item if not prefer_item.is_empty() else str(stocked[0].get("item_id", ""))
+	var p_mult := GameSession.rumor.get_price_multiplier(GameSession.clock.day, first_item, GameSession.current_zone_id)
+	var offer := GameSession.npc_flow.build_stall_trade_offer(
+		cfg,
+		stocked,
+		Callable(DataRegistry, "get_item"),
+		_rng,
+		force_haggle,
+		prefer_item,
+		p_mult,
+		GameSession.current_zone_id
 	)
-	var offer_price := listed_price
-	if is_haggle:
-		var trim := mini(listed_price - 1, _rng.randi_range(1, 3))
-		offer_price = maxi(1, listed_price - trim)
+	if not offer.is_empty() and not allow_regular_popup:
+		offer["is_regular_haggle"] = false
+	return offer
 
-	return {
-		"slot_idx": slot_idx,
-		"item_id": item_id,
-		"item_name": item_name,
-		"listed_price": listed_price,
-		"offer_price": offer_price,
-		"is_haggle": is_haggle,
-		"qty": 1,
-	}
+
+func resolve_regular_haggle_choice(choice_id: String) -> Dictionary:
+	if not has_pending_trade():
+		return {"accepted": false, "final_price": 0, "reply": ""}
+	return GameSession.npc_flow.resolve_regular_haggle(_active_offer, choice_id, _rng)
 
 
 func _enter_waiting_confirm(offer: Dictionary) -> void:
 	_active_offer = offer
 	_patience_left = patience_duration
+	_last_countdown_sec = -1
 	state = State.WAITING_CONFIRM
 	velocity = Vector2.ZERO
 	_play_anim("idle_down")
 	var item_name := str(offer.get("item_name", ""))
 	var listed_price := int(offer.get("listed_price", 0))
 	var offer_price := int(offer.get("offer_price", 0))
-	if bool(offer.get("is_haggle", false)):
-		_bubble_btn.text = "%s 还价¥%d (原¥%d) E/F" % [item_name, offer_price, listed_price]
+	if bool(offer.get("is_regular_haggle", false)):
+		_offer_base_text = "%s 还价¥%d (原¥%d) [E]议价" % [item_name, offer_price, listed_price]
+		if _bubble_normal_style:
+			_bubble_normal_style.border_color = Color(0.722, 0.231, 0.165, 1.0)
+	elif bool(offer.get("is_haggle", false)):
+		_offer_base_text = "%s 还价¥%d (原¥%d) E/F" % [item_name, offer_price, listed_price]
 		if _bubble_normal_style:
 			_bubble_normal_style.border_color = Color(0.722, 0.231, 0.165, 1.0)
 	else:
-		_bubble_btn.text = "%s ¥%d E/F" % [item_name, offer_price]
+		_offer_base_text = "%s ¥%d E/F" % [item_name, offer_price]
 		if _bubble_normal_style:
 			_bubble_normal_style.border_color = Color(0.18, 0.48, 0.26, 1.0)
 	_bubble_btn.visible = true
-	_patience_ring.visible = true
+	if _patience_bar:
+		_patience_bar.visible = true
 	_overhead_box.visible = true
 	_update_patience_visual()
 	_reposition_overhead_ui()
@@ -507,8 +502,10 @@ func _enter_waiting_confirm(offer: Dictionary) -> void:
 func _clear_pending_offer() -> void:
 	_active_offer.clear()
 	_patience_left = 0.0
-	if _patience_ring:
-		_patience_ring.visible = false
+	_offer_base_text = ""
+	_last_countdown_sec = -1
+	if _patience_bar:
+		_patience_bar.visible = false
 	if _bubble_btn and _bubble_timer <= 0.0:
 		_bubble_btn.visible = false
 	if _overhead_box and _bubble_timer <= 0.0:
@@ -516,17 +513,22 @@ func _clear_pending_offer() -> void:
 
 
 func _update_patience_visual() -> void:
-	if _patience_ring == null:
+	var sec := ceili(_patience_left)
+	if not _offer_base_text.is_empty() and _bubble_btn and sec != _last_countdown_sec:
+		_last_countdown_sec = sec
+		_bubble_btn.text = "%s · %ds" % [_offer_base_text, sec]
+		_reposition_overhead_ui()
+	if _patience_bar == null:
 		return
 	var ratio := clampf(_patience_left / maxf(0.1, patience_duration), 0.0, 1.0)
-	_patience_ring.ratio = ratio
-	if ratio > 0.5:
-		_patience_ring.ring_color = Color(0.24, 0.68, 0.36, 1.0)
-	elif ratio > 0.25:
-		_patience_ring.ring_color = Color(0.92, 0.62, 0.16, 1.0)
-	else:
-		_patience_ring.ring_color = Color(0.86, 0.24, 0.18, 1.0)
-	_patience_ring.queue_redraw()
+	_patience_bar.value = ratio
+	if _patience_fill_style:
+		if ratio > 0.5:
+			_patience_fill_style.bg_color = Color(0.24, 0.68, 0.36, 1.0)
+		elif ratio > 0.25:
+			_patience_fill_style.bg_color = Color(0.92, 0.62, 0.16, 1.0)
+		else:
+			_patience_fill_style.bg_color = Color(0.86, 0.24, 0.18, 1.0)
 
 
 func _reposition_overhead_ui() -> void:
@@ -558,21 +560,13 @@ func _play_anim(anim_name: String) -> void:
 
 
 func _build_overhead_ui() -> void:
-	_overhead_box = HBoxContainer.new()
+	_overhead_box = PanelContainer.new()
+	_overhead_box.name = "FusedTradeBubble"
 	_overhead_box.visible = false
 	_overhead_box.z_index = 28
-	_overhead_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	_overhead_box.add_theme_constant_override("separation", 5)
-
-	_bubble_btn = Button.new()
-	_bubble_btn.focus_mode = Control.FOCUS_NONE
-	_bubble_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_bubble_btn.add_theme_font_size_override("font_size", 11)
-	_bubble_btn.add_theme_color_override("font_color", Color(0.2, 0.14, 0.1, 1.0))
-	_bubble_btn.add_theme_color_override("font_hover_color", Color(0.722, 0.231, 0.165, 1.0))
 
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.973, 0.949, 0.894, 0.96)
+	style.bg_color = Color(0.973, 0.949, 0.894, 0.97)
 	style.border_width_left = 2
 	style.border_width_top = 2
 	style.border_width_right = 2
@@ -584,23 +578,55 @@ func _build_overhead_ui() -> void:
 	style.corner_radius_bottom_right = 6
 	style.content_margin_left = 8
 	style.content_margin_right = 8
-	style.content_margin_top = 3
-	style.content_margin_bottom = 3
+	style.content_margin_top = 4
+	style.content_margin_bottom = 4
 	_bubble_normal_style = style
-	var hover := style.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(1.0, 0.96, 0.84, 1.0)
-	_bubble_btn.add_theme_stylebox_override("normal", style)
-	_bubble_btn.add_theme_stylebox_override("hover", hover)
-	_bubble_btn.add_theme_stylebox_override("pressed", hover)
+	_overhead_box.add_theme_stylebox_override("panel", style)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 3)
+	_overhead_box.add_child(vbox)
+
+	_bubble_btn = Button.new()
+	_bubble_btn.flat = true
+	_bubble_btn.focus_mode = Control.FOCUS_NONE
+	_bubble_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_bubble_btn.add_theme_font_size_override("font_size", 11)
+	_bubble_btn.add_theme_color_override("font_color", Color(0.2, 0.14, 0.1, 1.0))
+	_bubble_btn.add_theme_color_override("font_hover_color", Color(0.722, 0.231, 0.165, 1.0))
+	var empty_st := StyleBoxEmpty.new()
+	_bubble_btn.add_theme_stylebox_override("normal", empty_st)
+	_bubble_btn.add_theme_stylebox_override("hover", empty_st)
+	_bubble_btn.add_theme_stylebox_override("pressed", empty_st)
 	_bubble_btn.pressed.connect(func() -> void:
 		if has_pending_trade():
 			trade_clicked.emit(self)
 	)
-	_overhead_box.add_child(_bubble_btn)
+	vbox.add_child(_bubble_btn)
 
-	_patience_ring = CircularPatienceRing.new()
-	_patience_ring.visible = false
-	_patience_ring.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_overhead_box.add_child(_patience_ring)
+	_patience_bar = ProgressBar.new()
+	_patience_bar.name = "IntegratedPatienceBar"
+	_patience_bar.visible = false
+	_patience_bar.show_percentage = false
+	_patience_bar.min_value = 0.0
+	_patience_bar.max_value = 1.0
+	_patience_bar.value = 1.0
+	_patience_bar.custom_minimum_size = Vector2(0.0, 4.0)
+	_patience_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg_st := StyleBoxFlat.new()
+	bg_st.bg_color = Color(0.84, 0.78, 0.68, 0.85)
+	bg_st.corner_radius_top_left = 2
+	bg_st.corner_radius_top_right = 2
+	bg_st.corner_radius_bottom_left = 2
+	bg_st.corner_radius_bottom_right = 2
+	_patience_fill_style = StyleBoxFlat.new()
+	_patience_fill_style.bg_color = Color(0.24, 0.68, 0.36, 1.0)
+	_patience_fill_style.corner_radius_top_left = 2
+	_patience_fill_style.corner_radius_top_right = 2
+	_patience_fill_style.corner_radius_bottom_left = 2
+	_patience_fill_style.corner_radius_bottom_right = 2
+	_patience_bar.add_theme_stylebox_override("background", bg_st)
+	_patience_bar.add_theme_stylebox_override("fill", _patience_fill_style)
+	vbox.add_child(_patience_bar)
 
 	add_child(_overhead_box)

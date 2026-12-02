@@ -6,19 +6,19 @@
 
 ---
 
-## Phase 0：仓库瘦身、契约冻结与当前手绘 Demo 验收（基线期）
+## Phase 0：仓库瘦身、正式工程化升级与基线验收（基线期）
 
 - **阶段目标**：
-  - 彻底清除旧版像素玩法与 3D 资产，以 `scenes/town_2d_demo.tscn` 2D 手绘 Demo 为唯一基线推入新仓库 `https://github.com/UniquezCs/shuangqiao.git`。
+  - 彻底清除旧版像素玩法与 3D 资产，升级原 `town_2d_demo` 原型为正式工程结构（`scenes/main.tscn` + `scenes/maps/town_market.tscn` + `scenes/ui/game_ui.tscn` + `scenes/actors/player.tscn` + `scenes/props/blanket_stall.tscn`），推入仓库 `https://github.com/UniquezCs/shuangqiao.git`。
   - 冻结 5 线目录所有权、数据 ID 与审核门禁契约（`docs/contracts.md`）。
-  - **人工验收当前尚未验收的手绘 Demo**，确认操作手感、碰撞、地摊摆货/12 秒确认成交、昼夜华灯与视觉基线无硬伤后再启动 Phase 1。
-- **当前 Demo 待验收清单**：
+  - **人工验收当前 2D 手绘城镇主场景**，确认操作手感、碰撞、地摊拖拽摆货/12 秒确认成交、昼夜华灯与视觉基线无硬伤后再启动 Phase 1。
+- **当前主场景待验收清单**：
   1. 人物 WASD/方向键移动与建筑/运河/石桥碰撞边界是否顺滑不卡角；
-  2. 粗布地摊铺设（[blanket_stall_2d.gd](file:///Users/zhangcong/Project/shuangqiao-town-stories/src/town_2d/blanket_stall_2d.gd)）、上架调价面板（`[F]`）、顾客靠近 12 秒交易倒计时与确认成交（`[E]`）；
+  2. 粗布地摊拖拽铺设（[blanket_stall_2d.gd](../src/town_2d/blanket_stall_2d.gd)）、上架调价面板（`[R]` 铺摊/管摊、长按 `[R]` 收摊）、顾客靠近 12 秒交易倒计时与确认成交（`[E]`/`[F]`）；
   3. 供销社/便民副食店批发补货、背包面板（`[B]`）、体彩与对白卡片交互；
   4. `[T]` 切换午后/傍晚华灯水面反光与路灯光晕；
   5. 若验收发现 Bug 或体验瑕疵，主控分派对应线修复后再签收进入 Phase 1。
-- **`[主控人工审核门禁]`**：负责人实机试玩 `scenes/town_2d_demo.tscn` 并签收基线。
+- **`[主控人工审核门禁]`**：负责人实机试玩 `scenes/main.tscn` 并签收基线。
 
 ---
 

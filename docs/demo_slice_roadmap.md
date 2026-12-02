@@ -35,7 +35,7 @@
 为避免过度重构，切片直接复用仓库现有框架（`GameSession`、`EventBus`、`DataRegistry`、4 组领域模型与 `LedgerTheme`），按以下 6 块做增量扩展：
 
 1. **地图与视觉统一（优先跑通 2D 游玩闭环）**
-   - 参考 `scenes/town_2d_demo.tscn` 与 `src/town_2d/town_2d_controller.gd` 的 2D 手绘/气泡标准，将切片主场景打通为可自由切换的 4 个区域：`house_map`（增加父亲、妹妹小书桌、账本交互）↔ `home_yard_map`（门口菜地）↔ `mountain_map`（板栗/野果采集）↔ `town_market_map`（统一桥头与校门口 2 个摆摊点位）。
+   - 复用正式主场景架构 `scenes/main.tscn`（`GameMain`）与 `scenes/maps/town_market.tscn`（`src/town_2d/town_market_controller.gd`）的 2D 手绘/气泡标准，将切片主场景打通为可自由切换的 4 个区域：`house`（增加父亲、妹妹小书桌、账本交互）↔ `home_yard`（门口菜地）↔ `mountain`（板栗/野果采集）↔ `town_market`（统一桥头与校门口 2 个摆摊点位）。
 2. **`GameSession` 与领域模型轻扩展**
    - `src/autoload/game_session.gd`：新增 `stamina`（体力 0~100）、`active_rumor`（当日/次日行情传闻）、`bills`（第 5 天 ¥60 药费及人情债状态）、`family_flags`（妹妹礼物状态、父亲破冰状态），并同步进 `save_game()` / `load_game()`。
    - `src/domain/npc_flow_model.gd`：支持点位客流偏好加成（`bridge` vs `school`）+ 天气/传闻价格倍率 + 3 选 1 砍价气泡触发接口。

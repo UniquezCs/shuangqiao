@@ -11,11 +11,11 @@
 
 | 对话名称 | 角色定位 | 独占修改路径（其他线只读） |
 |---|---|---|
-| `【主控】双桥镇往事 · 架构集成与人工审核` | 架构总控、接线合并、人工审核门禁 | `project.godot`、`src/autoload/*`、`docs/*`、Git 分支合并 |
+| `【主控】双桥镇往事 · 架构集成与人工审核` | 架构总控、接线合并、人工审核门禁 | `project.godot`、`scenes/main.tscn`、`src/main.gd`、`src/autoload/*`、`docs/*`、Git 分支合并 |
 | `【线A·系统数值】双桥镇往事 · 领域模型与单测` | 纯 GDScript 领域逻辑、数据配置与单测 | `src/domain/*`、`tests/*`、`data/world.json`、`data/items.json`、`data/crops.json`、`data/customers.json`、`data/rumors.json`、`data/bills.json` |
 | `【线B·手绘美术】双桥镇往事 · 2D资产与精灵管线` | 2D 手绘贴图、角色帧、图标、道具与打包脚本 | `assets/sprites_2d/*`、`tools/sprites_2d/*` |
-| `【线C·场景交互】双桥镇往事 · 地图搭建与世界演出` | 地图场景、碰撞、Y-Sort、人物移动与世界交互 | `scenes/*`、`src/town_2d/*`、`assets/shaders/*` |
-| `【线D·UI剧情】双桥镇往事 · 账本界面与剧本任务` | 牛皮纸账本 UI 面板、对白 JSON、任务与传闻文案 | `src/ui/*`、`data/dialogues/*`、`data/quests/*` |
+| `【线C·场景交互】双桥镇往事 · 地图搭建与世界演出` | 地图场景、碰撞、Y-Sort、人物移动与世界交互 | `scenes/maps/*`、`scenes/actors/*`、`scenes/props/*`、`src/town_2d/*`、`assets/shaders/*` |
+| `【线D·UI剧情】双桥镇往事 · 账本界面与剧本任务` | 牛皮纸账本 UI 面板、对白 JSON、任务与传闻文案 | `scenes/ui/*`、`src/ui/*`、`data/dialogues/*`、`data/quests/*` |
 | `【线E·音频氛围】双桥镇往事 · 音效配乐与水乡环境音` | 音效 SFX、BGM 与水乡环境白噪音 | `assets/audio/*` |
 
 ### 跨线需求处理规范（提单不越界）
@@ -73,7 +73,7 @@
 - **摆摊点位 ID（Phase 1）**：`bridge`（双桥桥头，偏工人/大娘综合人流）、`school`（镇中校门口，偏学生零食/水果高溢价人流）。
 
 ### 4.4 现有全局信号（`src/autoload/event_bus.gd`）与 Phase 1 预留信号
-- **现有信号**：`cash_changed(new_cash)`、`inventory_changed()`、`hotbar_changed(active_index)`、`farm_changed()`、`stall_changed()`、`clock_changed(time_str, phase_label)`、`scene_change_requested(map_id, spawn_id)`、`toast_requested(message, color)`、`prompt_changed(prompt_text)`、`modal_requested(modal_name)`、`daily_summary_requested(summary)`、`dialogue_requested(speaker_name, portrait_path, text)`。
+- **现有信号**：`cash_changed(new_cash)`、`inventory_changed()`、`hotbar_changed(active_index)`、`farm_changed()`、`stall_changed()`、`clock_changed(time_str, phase_label)`、`scene_change_requested(map_id, spawn_id)`、`toast_requested(message, color)`、`prompt_changed(prompt_text)`、`modal_requested(modal_name)`、`daily_summary_requested(summary)`、`dialogue_requested(speaker_name, portrait_path, text)`、`district_changed(district_name)`、`shout_cooldown_changed(remaining_sec)`、`world_prompt_updated(visible, text, screen_pos)`、`ui_state_changed(active_panel, dialogue_open, blocks_movement)`。
 - **Phase 1 预留信号（由主控在 Phase 1 接线时加入 `event_bus.gd`）**：
   - `stamina_changed(current: int, max_val: int)`
   - `rumor_updated(rumor_dict: Dictionary)`

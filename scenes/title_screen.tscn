@@ -1,0 +1,37 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ui/title_screen.gd" id="1_title"]
+[ext_resource type="Shader" path="res://assets/shaders/water_ripple_2d.gdshader" id="2_water"]
+
+[sub_resource type="ShaderMaterial" id="Mat_water"]
+shader = ExtResource("2_water")
+shader_parameter/water_deep = Color(0.18, 0.42, 0.44, 0.42)
+shader_parameter/water_shallow = Color(0.32, 0.58, 0.56, 0.25)
+shader_parameter/ripple_color = Color(0.92, 0.96, 0.9, 0.45)
+shader_parameter/time_speed = 0.75
+shader_parameter/dusk_mix = 0.0
+
+[node name="TitleScreen" type="Node2D"]
+script = ExtResource("1_title")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(1, 0.985, 0.95, 1)
+
+[node name="WaterOverlay" type="ColorRect" parent="."]
+z_index = -9
+material = SubResource("Mat_water")
+offset_top = 2600.0
+offset_right = 7040.0
+offset_bottom = 2870.0
+mouse_filter = 2
+
+[node name="CanalAndWorldColliders" type="StaticBody2D" parent="."]
+
+[node name="YSortWorld" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="ShowcaseCamera" type="Camera2D" parent="."]
+physics_interpolation_mode = 2
+position_smoothing_enabled = false
+position = Vector2(3420, 2560)
+zoom = Vector2(0.58, 0.58)

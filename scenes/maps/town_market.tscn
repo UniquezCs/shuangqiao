@@ -1,0 +1,56 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/town_2d/town_market_controller.gd" id="1_ctrl"]
+[ext_resource type="Shader" path="res://assets/shaders/water_ripple_2d.gdshader" id="2_water_sh"]
+[ext_resource type="PackedScene" path="res://scenes/props/blanket_stall.tscn" id="3_blanket"]
+[ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="4_player"]
+
+[sub_resource type="ShaderMaterial" id="Mat_water"]
+shader = ExtResource("2_water_sh")
+shader_parameter/water_deep = Color(0.18, 0.42, 0.44, 0.42)
+shader_parameter/water_shallow = Color(0.32, 0.58, 0.56, 0.25)
+shader_parameter/ripple_color = Color(0.92, 0.96, 0.9, 0.45)
+shader_parameter/time_speed = 0.75
+shader_parameter/dusk_mix = 0.0
+
+[node name="TownMarket" type="Node2D"]
+script = ExtResource("1_ctrl")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(1, 0.985, 0.95, 1)
+
+[node name="WaterOverlay" type="ColorRect" parent="."]
+z_index = -9
+material = SubResource("Mat_water")
+offset_top = 2600.0
+offset_right = 7040.0
+offset_bottom = 2870.0
+mouse_filter = 2
+
+[node name="CanalAndWorldColliders" type="StaticBody2D" parent="."]
+
+[node name="YSortWorld" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="BlanketStall" parent="YSortWorld" instance=ExtResource("3_blanket")]
+visible = false
+position = Vector2(3530, 2410)
+
+[node name="Player" parent="YSortWorld" instance=ExtResource("4_player")]
+position = Vector2(3280, 2402)
+
+[node name="PollenParticles" type="CPUParticles2D" parent="."]
+z_index = 10
+position = Vector2(3520, 2000)
+amount = 96
+lifetime = 7.0
+emission_shape = 3
+emission_rect_extents = Vector2(3400, 1900)
+direction = Vector2(0.6, 0.25)
+spread = 28.0
+gravity = Vector2(4, 3)
+initial_velocity_min = 8.0
+initial_velocity_max = 20.0
+scale_amount_min = 2.0
+scale_amount_max = 4.5
+color = Color(1, 0.94, 0.76, 0.55)

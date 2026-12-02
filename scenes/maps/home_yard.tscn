@@ -1,0 +1,22 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/maps/home_yard_controller.gd" id="1_yard"]
+[ext_resource type="Texture2D" path="res://assets/sprites_2d/maps/map_home_yard.png" id="2_bg"]
+[ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="3_player"]
+
+[node name="HomeYard" type="Node2D"]
+script = ExtResource("1_yard")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(1, 0.985, 0.95, 1)
+
+[node name="BackdropSprite" type="Sprite2D" parent="."]
+z_index = -10
+texture = ExtResource("2_bg")
+centered = false
+
+[node name="YSortWorld" type="Node2D" parent="."]
+y_sort_enabled = true
+
+[node name="Player" parent="YSortWorld" instance=ExtResource("3_player")]
+position = Vector2(510, 375)

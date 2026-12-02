@@ -31,9 +31,9 @@
 
 | 角色 | 身份与性格 | 剧情弧光与玩法作用 | 现有工程对应 |
 |---|---|---|---|
-| **小陈（主角）** | 20 出头下岗青年，踏实念旧、脑子活 | 从拉不下脸游击摆摊、被城管追着收摊，成长为双桥便民商街/夜市带头人之一 | `player.tscn` / `player_2d.gd` |
+| **小陈（主角）** | 20 出头下岗青年，踏实念旧、脑子活 | 从拉不下脸游击摆摊、被城管追着收摊，成长为双桥便民商街/夜市带头人之一 | `scenes/actors/player.tscn` / `player_2d.gd` |
 | **陈父（老陈）** | 老厂劳模技工，患慢性旧疾需常服药，倔强要面子 | 前期不赞成儿子“丢面子摆摊”，第 5 天首次抓药破冰后默默修手推车、照看院子鸡窝菜地，实现父子和解 | 家庭内线核心（待实装于 `house_map.tscn`） |
-| **小芸（妹妹）** | 镇中备考高中/中专学生，懂事、嘴硬心软 | 晚灯下刷题、帮写手写价签与算账；给她买参考书、旧磁带、台灯、随身听会直接装饰她的小书桌并触发高情绪反馈 | `town_2d_controller.gd` 中已有镇中心小学小芸雏形 |
+| **小芸（妹妹）** | 镇中备考高中/中专学生，懂事、嘴硬心软 | 晚灯下刷题、帮写手写价签与算账；给她买参考书、旧磁带、台灯、随身听会直接装饰她的小书桌并触发高情绪反馈 | `town_market_controller.gd` 中已有镇中心小学小芸雏形 |
 | **王大娘** | 热心肠老街坊，情报灵通、最会挑菜砍价 | 新手期最稳熟客；能透露早市/街坊风声；玩家付不出药费时愿暗中垫付零钱（记为人情） | `data/customers.json` (`grandma`) |
 | **老周（城管队长）** | 老厂保卫科转岗的市容巡查员，公事公办、刀子嘴豆腐心 | 前期是吹哨追摊的猫鼠博弈对手；下雨天会悄悄给塑料布，中期集市整顿时帮主角和工友争取合规固定摊位名额 | `chengguan_npc.gd` (`市容巡查员`) |
 | **刘师傅（供销社掌柜）** | 守着老供销社半辈子的老掌柜 | 出售种子、农具、化肥与批发货；柜台旁的“行情小黑板”是玩家获取信息差的重要来源；后期经历供销社改制线 | `shop_counter.gd` / `coop` |
@@ -102,10 +102,10 @@
   1. **动态点位切换**：玩家可推车停靠在不同片区（供销社门口=大娘买菜主战场；镇中校门口=学生放学零嘴高溢价；厂门口/桥头=下班工人买实惠大件），吃透客流时段规律。
   2. **熟客/大单砍价气泡**：高单价或整箱采购时头顶冒出砍价气泡，玩家 3 选 1 应对（“实在价让利两块/搭一颗糖稳住回头率/坚持原价赌高耐受”），做对提升好感与口碑。
   3. **吆喝聚客技能**：带短暂冷却的主动技能，按一下放出 90 年代接地气吆喝台词并临时扩大周围路人吸引半径。
-  4. **城管猫鼠博弈**：在非合规区摆摊时，老周巡逻前先传出**哨声预警**与红袖章提示（延续 `chengguan_npc.gd` 6 秒读条机制），按 `F` 及时收摊不扣钱，被抓罚款 ¥15 并强制收摊。
+  4. **城管猫鼠博弈**：在非合规区摆摊时，老周巡逻前先传出**哨声预警**与红袖章提示（延续 6 秒读条机制），长按 `R` 及时收摊不扣钱，被抓罚款 ¥15 并强制收摊。
 
 ### 4.4 四阶段创业进化阶梯
-1. **阶段 1 · 游击手推车**：初始 4 格摊位，可升 6 格双层车 & 24 格加厚帆布背篓（`world.json` 已有 `backpack_lv2` / `stall_lv2`），主要靠躲城管与选点位周转。
+1. **阶段 1 · 游击手推车**：初始 6×4 粗布铺面 & 18 格竹筐，可升 8×4 双层车 & 24 格加厚帆布背篓（`world.json` 已有 `backpack_lv2` / `stall_lv2`），主要靠躲城管与选点位周转。
 2. **阶段 2 · 合规固定摊位**：通过老周审批与缴纳摊位租金解锁，彻底告别被罚款风险，摊位更稳、客流驻留更久。
 3. **阶段 3 · 季节烟火小吃车**：加装煤炉/冰桶模块，现场售卖**夏（老冰棍、酸梅汤）/ 秋（糖炒栗子、烤红薯）/ 冬（热豆浆、卤鸡蛋）/ 春（艾草青团）**，自带飘香范围吸引额外嘴馋路人排队。
 4. **阶段 4 · 临街老铺面**：盘下桥头铺面后，货架大幅扩容，支持自由配货与**雇佣下岗工友看店**，玩家可腾出手跑县城大行情、完善图鉴与推进终章剧情。
@@ -137,7 +137,7 @@
 ## 6. 2D 手绘美术、UI 与音频方向
 
 - **视觉路线**：确定为 **2D 手绘江南水乡风格**（青瓦白墙、红砖供销社、石拱双桥、垂柳运河、暖黄夕照与傍晚华灯），统一以 `assets/sprites_2d/` 为基准（平滑描边、默认平滑过滤、禁止像素化）。
-- **UI 风格**：以 **牛皮纸账本 + 暖木框** 为统一视觉语言（延续 `town_2d_demo.tscn` 账本 HUD 与模态面板风格），所有弹窗（背包、摆摊、供销社、体彩、日结账本、传闻黑板）均保持统一字体与暖纸张色调。
+- **UI 风格**：以 **牛皮纸账本 + 暖木框** 为统一视觉语言（延续 `scenes/ui/game_ui.tscn` 账本 HUD 与模态面板风格），所有弹窗（背包、摆摊、供销社、体彩、日结账本、传闻黑板）均保持统一字体与暖纸张色调。
 - **关键音频方向**：
   - 环境音：清晨鸟鸣、运河水波、午后集市人声鼎沸、傍晚归家蝉鸣/风声；
   - 标志交互音：二八车清脆铃声、城管尖锐哨声（兼作预警提示）、算盘拨珠与硬币落袋声、炭火炒栗子噼啪声、老式磁带咔哒入仓声。
@@ -164,6 +164,6 @@
 |---|---|---|
 | **全局状态与存档** | `src/autoload/game_session.gd`<br>`src/autoload/event_bus.gd`<br>`src/autoload/data_registry.gd` | 已有现金、背包、田地、摊位、昼夜钟、日结存档；后续需扩展体力、传闻/行情状态、账单任务、NPC 好感与人情债、季节/章节标记 |
 | **核心领域模型** | `src/domain/clock_model.gd`<br>`src/domain/economy_service.gd`<br>`src/domain/farm_model.gd`<br>`src/domain/inventory_model.gd`<br>`src/domain/npc_flow_model.gd`<br>`src/domain/stall_model.gd` | 纯逻辑骨架完整且已配单元测试（`tests/test_domain_models.*`、`tests/test_market_simulation.*`）；后续接入体力、点位/行情系数、砍价判定、阶段账单与人情债 |
-| **2D 手绘 Demo 与场景** | `scenes/town_2d_demo.tscn`<br>`src/town_2d/{town_2d_controller,player_2d,npc_2d,blanket_stall_2d}.gd`<br>`assets/sprites_2d/`、`assets/shaders/` | 当前唯一可玩手绘 2D 主街基线（尚未完成人工验收）；Phase 1 起在此基础上拆出正式 4 场景连通（屋内/小院/后山/主街） |
+| **正式主入口与城镇场景** | `scenes/main.tscn`、`src/main.gd`<br>`scenes/maps/town_market.tscn`<br>`scenes/actors/player.tscn`、`scenes/props/blanket_stall.tscn`<br>`src/town_2d/{town_market_controller,player_2d,npc_2d,blanket_stall_2d,crowd_manager,town_world_builder,town_ground_layer,town_layout_data}.gd`<br>`assets/sprites_2d/`、`assets/shaders/` | 正式 2D 手绘主街与主入口骨架已打通；Phase 1 起通过 `GameMain` 扩充 4 场景连通（屋内/小院/后山/主街） |
 | **配置数据** | `data/world.json`<br>`data/items.json`<br>`data/crops.json`<br>`data/customers.json` | 已含 4 时段、8 种作物、4 类顾客、2 项升级、体彩与城管参数；后续新增 `rumors.json`（传闻行情）、`bills.json`（账单）、`dialogues/`、`quests/` |
-| **UI 与音频（待建目录）** | `src/ui/`（待迁入独立账本组件）<br>`assets/audio/`（待线 E 填充） | 当前 Demo 弹窗暂内聚在 `town_2d_controller.gd`，Phase 1 起逐步解耦到 `src/ui/` 并接入音效 |
+| **UI 与音频** | `scenes/ui/game_ui.tscn`、`src/ui/{game_ui_controller,backpack_modal,stall_modal,shop_modal,backpack_grid_view,stall_grid_canvas,retro_town_theme}.gd`<br>`assets/audio/`（待线 E 填充） | 账本 HUD 与背包/摆摊/供销社弹窗已完全解耦至 `src/ui/` 与 `scenes/ui/`，后续按 Phase 1 补全体力条、传闻黑板与音效 |

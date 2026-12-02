@@ -1,0 +1,159 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ui/game_ui_controller.gd" id="1_ui"]
+
+[sub_resource type="StyleBoxFlat" id="Style_ledger_panel"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.961, 0.933, 0.878, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.231, 0.165, 0.118, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.14, 0.09, 0.06, 0.22)
+shadow_size = 4
+shadow_offset = Vector2(2, 3)
+
+[sub_resource type="StyleBoxFlat" id="Style_pill_dark"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.196, 0.145, 0.114, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.84, 0.76, 0.62, 0.7)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="GameUI" type="CanvasLayer"]
+script = ExtResource("1_ui")
+
+[node name="LedgerHUD" type="PanelContainer" parent="."]
+offset_left = 14.0
+offset_top = 12.0
+offset_right = 340.0
+offset_bottom = 78.0
+theme_override_styles/panel = SubResource("Style_ledger_panel")
+
+[node name="VBox" type="VBoxContainer" parent="LedgerHUD"]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="TimeRow" type="HBoxContainer" parent="LedgerHUD/VBox"]
+layout_mode = 2
+
+[node name="StampBadge" type="Label" parent="LedgerHUD/VBox/TimeRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.722, 0.231, 0.165, 1)
+theme_override_font_sizes/font_size = 11
+text = "【双桥镇】"
+
+[node name="TimeLabel" type="Label" parent="LedgerHUD/VBox/TimeRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.231, 0.165, 0.118, 1)
+theme_override_font_sizes/font_size = 12
+text = "1998·秋 清晨"
+
+[node name="MoneyRow" type="HBoxContainer" parent="LedgerHUD/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlaceLabel" type="Label" parent="LedgerHUD/VBox/MoneyRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.36, 0.28, 0.22, 1)
+theme_override_font_sizes/font_size = 11
+text = "双桥老街"
+
+[node name="CashLabel" type="Label" parent="LedgerHUD/VBox/MoneyRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.42, 0.24, 1)
+theme_override_font_sizes/font_size = 12
+text = "¥20"
+
+[node name="RevenueLabel" type="Label" parent="LedgerHUD/VBox/MoneyRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.34, 0.12, 1)
+theme_override_font_sizes/font_size = 11
+text = "营收 ¥0"
+
+[node name="StallStatusLabel" type="Label" parent="LedgerHUD/VBox/MoneyRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.48, 0.38, 0.3, 1)
+theme_override_font_sizes/font_size = 11
+text = "未摆摊"
+
+[node name="InteractPrompt" type="PanelContainer" parent="."]
+visible = false
+offset_right = 210.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("Style_pill_dark")
+
+[node name="PromptLabel" type="Label" parent="InteractPrompt"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.94, 0.85, 1)
+theme_override_font_sizes/font_size = 13
+text = "[E] 查看"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DialogueCard" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -380.0
+offset_top = -172.0
+offset_right = 380.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("Style_ledger_panel")
+
+[node name="Margin" type="MarginContainer" parent="DialogueCard"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="DialogueCard/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="DialogueCard/Margin/VBox"]
+layout_mode = 2
+
+[node name="TagLabel" type="Label" parent="DialogueCard/Margin/VBox/Header"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.722, 0.231, 0.165, 1)
+theme_override_font_sizes/font_size = 16
+text = "街坊·王大娘"
+
+[node name="HintLabel" type="Label" parent="DialogueCard/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.5, 0.42, 0.35, 1)
+theme_override_font_size = 12
+text = "按 E / 空格 关闭"
+horizontal_alignment = 2
+
+[node name="BodyLabel" type="Label" parent="DialogueCard/Margin/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.145, 0.105, 1)
+theme_override_font_sizes/font_size = 16
+text = "对话正文"
+autowrap_mode = 3

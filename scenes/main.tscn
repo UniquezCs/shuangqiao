@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/ui/game_ui.tscn" id="2_ui"]
+
+[node name="Main" type="Node"]
+script = ExtResource("1_main")
+
+[node name="MapContainer" type="Node2D" parent="."]
+
+[node name="UILayer" parent="." instance=ExtResource("2_ui")]

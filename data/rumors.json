@@ -1,0 +1,60 @@
+{
+  "days": {
+    "1": {
+      "weather": "sunny",
+      "headline": "父亲修好了旧木车，先在双桥老街和门前菜地扎稳第一天。",
+      "blackboard_hint": "清晨先照看门前菜地；老街桥头客流稳，放学点去中心小学门口甜果好卖。",
+      "item_multipliers": {},
+      "zone_traffic": {"bridge": 1.15, "school": 1.15, "factory": 1.05},
+      "rain_auto_water": false
+    },
+    "2": {
+      "weather": "sunny",
+      "headline": "后山秋板栗正饱满，中心小学午后放学甜果格外俏。",
+      "blackboard_hint": "今日后山板栗、野果长势好；校门口学生对甜苹果、香蕉、葡萄溢价高。",
+      "item_multipliers": {"chestnut": 1.15, "apple": 1.1, "banana": 1.15},
+      "zone_traffic": {"school": 1.35, "bridge": 1.1, "factory": 1.0},
+      "rain_auto_water": false
+    },
+    "3": {
+      "weather": "sunny",
+      "headline": "风声：气象站预报明晚起连阴雨，后山难走，镇上青菜怕要涨价！",
+      "blackboard_hint": "【明日行情风声】阴雨天买菜少、运菜难，明日青菜（白菜/黄瓜/番茄/土豆）预计上涨 +40%！今日宜早囤货或多种白菜。",
+      "item_multipliers": {"cabbage": 1.05},
+      "zone_traffic": {"bridge": 1.15, "school": 1.1, "factory": 1.1},
+      "rain_auto_water": false
+    },
+    "4": {
+      "weather": "rain",
+      "headline": "秋雨淅沥落下来：门前菜地免浇水，镇上蔬菜行情应声大涨 +40%！",
+      "blackboard_hint": "【秋雨行情兑现】今日白菜、黄瓜、番茄、土豆溢价 +40%！阴雨天城管老周也心软，专心卖货。",
+      "item_multipliers": {"cabbage": 1.4, "cucumber": 1.4, "tomato": 1.4, "potato": 1.4},
+      "zone_traffic": {"bridge": 1.25, "factory": 1.25, "school": 0.95},
+      "rain_auto_water": true
+    },
+    "5": {
+      "weather": "sunny",
+      "headline": "雨过天晴！傍晚回老屋要结清父亲的 ¥60 抓药费。",
+      "blackboard_hint": "今日晴朗适合补采板栗与冲刺老街午市，记得留足现金回家结算 ¥60 抓药费。",
+      "item_multipliers": {"apple": 1.1, "pear": 1.1, "chestnut": 1.15},
+      "zone_traffic": {"bridge": 1.2, "school": 1.2, "factory": 1.15},
+      "rain_auto_water": false
+    },
+    "6": {
+      "weather": "sunny",
+      "headline": "镇中今天举行周五课外活动，小学门口下午人流翻倍，鲜果板栗抢手！",
+      "blackboard_hint": "【镇中活动日】今日校门口客流 1.8×，葡萄、香蕉、苹果、秋板栗均涨价 +25%！",
+      "item_multipliers": {"grape": 1.25, "banana": 1.25, "apple": 1.25, "chestnut": 1.25},
+      "zone_traffic": {"school": 1.8, "bridge": 1.15, "factory": 1.0},
+      "rain_auto_water": false
+    },
+    "7": {
+      "weather": "sunny",
+      "headline": "七日切片收官日！秋高气爽，今晚回家一起吃顿热腾腾的阳春面。",
+      "blackboard_hint": "全镇赶大集：各类果蔬时鲜行情稳中带旺，今晚结算七日成绩单。",
+      "item_multipliers": {"apple": 1.15, "pear": 1.15, "cabbage": 1.15, "chestnut": 1.2},
+      "zone_traffic": {"bridge": 1.3, "school": 1.3, "factory": 1.2},
+      "rain_auto_water": false
+    }
+  }
+}

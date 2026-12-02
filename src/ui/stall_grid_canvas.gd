@@ -8,8 +8,8 @@ signal grid_changed()
 
 const BLANKET_TEX := preload("res://assets/sprites_2d/ui/blanket_grid_cloth.png")
 const CELL_PX: int = 64
-const COLS: int = 6
-const ROWS: int = 4
+const PAD_X: int = 24
+const PAD_Y: int = 16
 
 var selected_uid: int = -1
 var selected_item_id: String = ""
@@ -23,8 +23,24 @@ var _hover_ignore_uid: int = -1
 var _icon_cache: Dictionary = {}
 
 
+func _cols() -> int:
+	return maxi(1, GameSession.stall.grid_cols)
+
+
+func _rows() -> int:
+	return maxi(1, GameSession.stall.grid_rows)
+
+
+func sync_grid_size() -> void:
+	var target := Vector2(_cols() * CELL_PX + PAD_X * 2, _rows() * CELL_PX + PAD_Y * 2)
+	if custom_minimum_size != target:
+		custom_minimum_size = target
+		update_minimum_size()
+	queue_redraw()
+
+
 func _ready() -> void:
-	custom_minimum_size = Vector2(COLS * CELL_PX, ROWS * CELL_PX)
+	custom_minimum_size = Vector2(_cols() * CELL_PX + PAD_X * 2, _rows() * CELL_PX + PAD_Y * 2)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 
@@ -41,7 +57,8 @@ func _get_icon(item_id: String) -> Texture2D:
 
 
 func _cell_from_pos(pos: Vector2) -> Vector2i:
-	return Vector2i(int(floor(pos.x / float(CELL_PX))), int(floor(pos.y / float(CELL_PX))))
+	var local := pos - Vector2(float(PAD_X), float(PAD_Y))
+	return Vector2i(int(floor(local.x / float(CELL_PX))), int(floor(local.y / float(CELL_PX))))
 
 
 func _oriented_size(base_w: int, base_h: int) -> Vector2i:
@@ -65,8 +82,8 @@ func toggle_rotation() -> bool:
 					queue_redraw()
 					return true
 				# Try nudging left/up if rotating near right/bottom edge
-				var nx := mini(px, COLS - h)
-				var ny := mini(py, ROWS - w)
+				var nx := mini(px, _cols() - h)
+				var ny := mini(py, _rows() - w)
 				if nx >= 0 and ny >= 0 and GameSession.stall.move_placement(selected_uid, nx, ny, h, w):
 					EventBus.stall_changed.emit()
 					queue_redraw()
@@ -165,12 +182,15 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 
 	var base_w := maxi(1, int(d.get("w", 1)))
 	var base_h := maxi(1, int(d.get("h", 1)))
+	if src != "stall_grid" and not GameSession.is_item_sellable_on_stall(str(d.get("item_id", ""))):
+		_hover_active = false
+		return false
 	var sz := Vector2i(base_w, base_h) if src == "stall_grid" else _oriented_size(base_w, base_h)
 	var ignore_uid := int(d.get("uid", -1)) if src == "stall_grid" else -1
 
 	var cell := _cell_from_pos(at_position - Vector2((sz.x - 1) * CELL_PX * 0.5, (sz.y - 1) * CELL_PX * 0.5))
-	cell.x = clampi(cell.x, 0, COLS - 1)
-	cell.y = clampi(cell.y, 0, ROWS - 1)
+	cell.x = clampi(cell.x, 0, _cols() - 1)
+	cell.y = clampi(cell.y, 0, _rows() - 1)
 
 	_hover_cell = cell
 	_hover_size = sz
@@ -192,8 +212,8 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 	var base_h := maxi(1, int(d.get("h", 1)))
 	var sz := Vector2i(base_w, base_h) if src == "stall_grid" else _oriented_size(base_w, base_h)
 	var cell := _cell_from_pos(at_position - Vector2((sz.x - 1) * CELL_PX * 0.5, (sz.y - 1) * CELL_PX * 0.5))
-	cell.x = clampi(cell.x, 0, COLS - 1)
-	cell.y = clampi(cell.y, 0, ROWS - 1)
+	cell.x = clampi(cell.x, 0, _cols() - 1)
+	cell.y = clampi(cell.y, 0, _rows() - 1)
 
 	if src == "backpack_card" or src == "backpack_slot":
 		var inv_slot := int(d.get("inv_slot", d.get("slot_idx", -1)))
@@ -212,16 +232,23 @@ func _drop_data(at_position: Vector2, data: Variant) -> void:
 
 
 func _draw() -> void:
-	var board_rect := Rect2(Vector2.ZERO, Vector2(COLS * CELL_PX, ROWS * CELL_PX))
+	var cols := _cols()
+	var rows := _rows()
+	var ox := float(PAD_X)
+	var oy := float(PAD_Y)
+	var grid_w := float(cols * CELL_PX)
+	var grid_h := float(rows * CELL_PX)
+	var board_rect := Rect2(Vector2.ZERO, Vector2(grid_w + ox * 2.0, grid_h + oy * 2.0))
 	draw_texture_rect(BLANKET_TEX, board_rect, false, Color(1.0, 1.0, 1.0, 1.0))
 
-	# Draw crisp 6x4 chalk grid lines aligned flush edge-to-edge on the flat linen cloth
-	for x in range(1, COLS):
-		var lx := float(x * CELL_PX)
-		draw_line(Vector2(lx, 2.0), Vector2(lx, float(ROWS * CELL_PX) - 2.0), Color(0.32, 0.23, 0.16, 0.34), 1.5)
-	for y in range(1, ROWS):
-		var ly := float(y * CELL_PX)
-		draw_line(Vector2(2.0, ly), Vector2(float(COLS * CELL_PX) - 2.0, ly), Color(0.32, 0.23, 0.16, 0.34), 1.5)
+	# Draw crisp chalk grid lines strictly inside the padded 6x4 zone (never crossing frayed rim cutouts)
+	draw_rect(Rect2(Vector2(ox, oy), Vector2(grid_w, grid_h)), Color(0.32, 0.23, 0.16, 0.20), false, 1.5)
+	for x in range(1, cols):
+		var lx := ox + float(x * CELL_PX)
+		draw_line(Vector2(lx, oy + 2.0), Vector2(lx, oy + grid_h - 2.0), Color(0.32, 0.23, 0.16, 0.34), 1.5)
+	for y in range(1, rows):
+		var ly := oy + float(y * CELL_PX)
+		draw_line(Vector2(ox + 2.0, ly), Vector2(ox + grid_w - 2.0, ly), Color(0.32, 0.23, 0.16, 0.34), 1.5)
 
 	# Draw placed items
 	for p in GameSession.stall.placements:
@@ -231,7 +258,10 @@ func _draw() -> void:
 		var py := int(p.get("y", 0))
 		var pw := int(p.get("w", 1))
 		var ph := int(p.get("h", 1))
-		var rect := Rect2(Vector2(px * CELL_PX + 3, py * CELL_PX + 3), Vector2(pw * CELL_PX - 6, ph * CELL_PX - 6))
+		var rect := Rect2(
+			Vector2(ox + float(px * CELL_PX + 3), oy + float(py * CELL_PX + 3)),
+			Vector2(float(pw * CELL_PX - 6), float(ph * CELL_PX - 6))
+		)
 
 		var is_sel := (uid == selected_uid) or (not selected_item_id.is_empty() and item_id == selected_item_id)
 		var fill_col := Color(0.99, 0.94, 0.78, 0.42) if is_sel else Color(0.96, 0.92, 0.84, 0.25)
@@ -252,8 +282,8 @@ func _draw() -> void:
 	# Draw drag hover footprint preview
 	if _hover_active:
 		var hr := Rect2(
-			Vector2(_hover_cell.x * CELL_PX + 2, _hover_cell.y * CELL_PX + 2),
-			Vector2(_hover_size.x * CELL_PX - 4, _hover_size.y * CELL_PX - 4)
+			Vector2(ox + float(_hover_cell.x * CELL_PX + 2), oy + float(_hover_cell.y * CELL_PX + 2)),
+			Vector2(float(_hover_size.x * CELL_PX - 4), float(_hover_size.y * CELL_PX - 4))
 		)
 		var hc := Color(0.20, 0.68, 0.34, 0.38) if _hover_valid else Color(0.84, 0.22, 0.18, 0.40)
 		var hb := Color(0.16, 0.58, 0.28, 0.95) if _hover_valid else Color(0.78, 0.18, 0.14, 0.95)

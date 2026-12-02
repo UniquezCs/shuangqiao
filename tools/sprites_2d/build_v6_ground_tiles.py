@@ -3,13 +3,14 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
-ROOT = Path("/Users/zhangcong/Project/shuangqiao-town-stories")
+ROOT = Path(__file__).resolve().parents[2]
 TILES_DIR = ROOT / "assets/sprites_2d/town/tiles"
-REVIEW_DIR = Path("/Users/zhangcong/.gemini/antigravity/brain/5f205643-6899-4754-b338-e9244d0dc13c/scratch/demo_v6_review")
+REVIEW_DIR = Path(os.environ.get("SHUANGQIAO_REVIEW_DIR", str(ROOT / ".tmp_review")))
 
 
 def _periodic_noise(h: int, w: int, grid_y: int, grid_x: int, seed: int) -> np.ndarray:
@@ -113,22 +114,31 @@ def build_worn_asphalt(size: int = 384) -> Image.Image:
     return out
 
 
-def build_redbrick_paver(size: int = 320) -> Image.Image:
-    """1990s storefront sidewalk flat staggered red-clay pavers (店前红砖地砖)."""
-    cols = 8
-    rows = 16
+def build_redbrick_paver(size: int = 640) -> Image.Image:
+    """1990s storefront sidewalk flat staggered red-clay pavers (店前红砖地砖), toroidally seamless."""
+    cols = 16 if size >= 640 else 8
+    rows = 32 if size >= 640 else 16
     bw = size / float(cols)   # 40px wide
     bh = size / float(rows)   # 20px tall -> classic flat 2:1 pedestrian clay brick seen straight down!
 
-    # Warm dusty sandy-gray mortar bed
-    mortar_noise = _periodic_fbm(size, size, 512, [(8, 1.0), (24, 0.7), (48, 0.4)])
-    mr = 136.0 + (mortar_noise - 0.5) * 26.0
-    mg = 126.0 + (mortar_noise - 0.5) * 22.0
-    mb = 112.0 + (mortar_noise - 0.5) * 18.0
-    arr = np.dstack([mr, mg, mb, np.full((size, size), 255.0)]).astype(np.float32)
+    ss = 2
+    pad = 32
+    full_1x = size + 2 * pad
+    full_ss = full_1x * ss
 
-    img = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
-    draw = ImageDraw.Draw(img)
+    # Warm dusty sandy-gray mortar bed (strictly periodic before padding)
+    mortar_noise = _periodic_fbm(size, size, 512, [(8, 1.0), (24, 0.7), (48, 0.4)])
+    idx_1x = np.arange(-pad, size + pad) % size
+    mn_pad = mortar_noise[np.ix_(idx_1x, idx_1x)]
+    mr = 136.0 + (mn_pad - 0.5) * 24.0
+    mg = 126.0 + (mn_pad - 0.5) * 20.0
+    mb = 112.0 + (mn_pad - 0.5) * 16.0
+    mortar_1x = Image.fromarray(
+        np.dstack([np.clip(mr, 0, 255), np.clip(mg, 0, 255), np.clip(mb, 0, 255), np.full((full_1x, full_1x), 255.0)]).astype(np.uint8),
+        "RGBA",
+    )
+    canvas = mortar_1x.resize((full_ss, full_ss), Image.Resampling.BILINEAR)
+    draw = ImageDraw.Draw(canvas, "RGBA")
     rng = np.random.default_rng(618)
 
     # Pre-assign calm, natural terracotta clay shades across wrapped grid
@@ -141,28 +151,171 @@ def build_redbrick_paver(size: int = 320) -> Image.Image:
                 int(np.clip(78 + rng.normal(0, 5), 66, 92)),
             )
 
-    gap = 2.0
-    for rr in range(-1, rows + 1):
+    gap = 3.0
+    for rr in range(-2, rows + 3):
         stagger = (bw * 0.5) if (rr % 2 == 1) else 0.0
-        for cc in range(-1, cols + 2):
+        for cc in range(-2, cols + 3):
             base_col = shade_grid[(rr % rows, cc % cols)]
-            x0 = cc * bw + stagger + gap * 0.5
-            y0 = rr * bh + gap * 0.5
-            x1 = x0 + bw - gap
-            y1 = y0 + bh - gap
-            if x1 < 0 or x0 >= size or y1 < 0 or y0 >= size:
+            x0 = (cc * bw + stagger + gap * 0.5 + pad) * ss
+            y0 = (rr * bh + gap * 0.5 + pad) * ss
+            x1 = (cc * bw + stagger + bw - gap * 0.5 + pad) * ss - 1.0
+            y1 = (rr * bh + bh - gap * 0.5 + pad) * ss - 1.0
+            if x1 < 0 or x0 >= full_ss or y1 < 0 or y0 >= full_ss:
                 continue
-            draw.rounded_rectangle([x0, y0, x1, y1], radius=2, fill=base_col + (255,), outline=(78, 54, 46, 155), width=1)
+            draw.rounded_rectangle([x0, y0, x1, y1], radius=4, fill=base_col + (255,), outline=(78, 54, 46, 155), width=2)
             hi = (min(255, base_col[0] + 12), min(255, base_col[1] + 10), min(255, base_col[2] + 8), 120)
             lo = (max(0, base_col[0] - 14), max(0, base_col[1] - 11), max(0, base_col[2] - 10), 110)
-            draw.line([(x0 + 2, y0 + 1), (x1 - 2, y0 + 1)], fill=hi, width=1)
-            draw.line([(x0 + 2, y1 - 1), (x1 - 2, y1 - 1)], fill=lo, width=1)
+            draw.line([(x0 + 4, y0 + 2), (x1 - 4, y0 + 2)], fill=hi, width=2)
+            draw.line([(x0 + 4, y1 - 2), (x1 - 4, y1 - 2)], fill=lo, width=2)
 
-    # Subtle uniform clay texture grain without repeating pale blotches
+    down = canvas.resize((full_1x, full_1x), Image.Resampling.LANCZOS)
+    img = down.crop((pad, pad, pad + size, pad + size))
+
+    # Subtle periodic clay texture grain & broad warmth wash
     out_arr = np.array(img, dtype=np.float32)
-    clay_grain = _periodic_fbm(size, size, 777, [(14, 1.0), (36, 0.7), (72, 0.5)])
-    out_arr[:, :, :3] += ((clay_grain - 0.5) * 14.0)[:, :, None]
+    broad_warm = _periodic_fbm(size, size, 771, [(4, 1.0), (8, 0.55)])
+    clay_grain = _periodic_fbm(size, size, 777, [(16, 1.0), (40, 0.7), (80, 0.5)])
+    out_arr[:, :, :3] += ((clay_grain - 0.5) * 12.0 + (broad_warm - 0.5) * 8.0)[:, :, None]
+    out_arr[:, :, 3] = 255.0
     return Image.fromarray(np.clip(out_arr, 0, 255).astype(np.uint8), "RGBA")
+
+
+def build_outer_paver(size: int = 512) -> Image.Image:
+    """Unified Jiangnan weathered limestone/bluestone flagstone paving (江南青石板铺装), toroidally seamless."""
+    ss = 2
+    pad = 40
+    full_1x = size + 2 * pad
+    full_ss = full_1x * ss
+
+    # Warm dusty stone mortar bed (periodic)
+    mortar_noise = _periodic_fbm(size, size, 1201, [(6, 1.0), (18, 0.65), (42, 0.35)])
+    idx_1x = np.arange(-pad, size + pad) % size
+    mn_pad = mortar_noise[np.ix_(idx_1x, idx_1x)]
+    mr = 117.0 + (mn_pad - 0.5) * 18.0
+    mg = 111.0 + (mn_pad - 0.5) * 16.0
+    mb = 101.0 + (mn_pad - 0.5) * 14.0
+    mortar_1x = Image.fromarray(
+        np.dstack([np.clip(mr, 0, 255), np.clip(mg, 0, 255), np.clip(mb, 0, 255), np.full((full_1x, full_1x), 255.0)]).astype(np.uint8),
+        "RGBA",
+    )
+    canvas = mortar_1x.resize((full_ss, full_ss), Image.Resampling.BILINEAR)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    # 8 staggered ashlar courses of 64px height; each row's widths sum to 512
+    row_layouts = [
+        (0.0, [128.0, 96.0, 160.0, 128.0]),
+        (48.0, [96.0, 128.0, 96.0, 128.0, 64.0]),
+        (16.0, [160.0, 96.0, 128.0, 128.0]),
+        (80.0, [64.0, 128.0, 160.0, 96.0, 64.0]),
+        (32.0, [128.0, 128.0, 96.0, 160.0]),
+        (64.0, [96.0, 160.0, 128.0, 64.0, 64.0]),
+        (24.0, [128.0, 96.0, 128.0, 160.0]),
+        (56.0, [160.0, 64.0, 128.0, 96.0, 64.0]),
+    ]
+    rows = len(row_layouts)
+    row_h = size / float(rows)  # 64px
+
+    rng = np.random.default_rng(1319)
+    # Pre-assign deterministic calm limestone/bluestone shades and subtle corner jitter per stone
+    stone_meta: dict[tuple[int, int], tuple[tuple[int, int, int], list[tuple[float, float]]]] = {}
+    for rr in range(rows):
+        widths = row_layouts[rr][1]
+        for cc in range(len(widths)):
+            dr = int(rng.normal(0.0, 4.0))
+            col = (
+                int(np.clip(155 + dr + rng.normal(0, 1.8), 144, 168)),
+                int(np.clip(149 + dr + rng.normal(0, 1.8), 138, 162)),
+                int(np.clip(137 + dr * 0.9 + rng.normal(0, 1.8), 126, 149)),
+            )
+            # 12 deterministic edge wobble offsets (3 per edge)
+            wobbles = [(float(rng.uniform(-0.75, 0.75)), float(rng.uniform(-0.75, 0.75))) for _ in range(12)]
+            stone_meta[(rr, cc)] = (col, wobbles)
+
+    gap = 3.6
+    for rr in range(-1, rows + 2):
+        r_idx = rr % rows
+        x_off, widths = row_layouts[r_idx]
+        n_cols = len(widths)
+        # Compute cumulative x start within tile
+        xs_cum = [0.0]
+        for w_val in widths:
+            xs_cum.append(xs_cum[-1] + w_val)
+
+        for rep in (-1, 0, 1):
+            for cc in range(n_cols):
+                col, wobbles = stone_meta[(r_idx, cc)]
+                sx0 = rep * size + x_off + xs_cum[cc] + gap * 0.5
+                sx1 = rep * size + x_off + xs_cum[cc + 1] - gap * 0.5
+                sy0 = rr * row_h + gap * 0.5
+                sy1 = (rr + 1) * row_h - gap * 0.5
+                if sx1 < -pad or sx0 > size + pad or sy1 < -pad or sy0 > size + pad:
+                    continue
+
+                # Build organic hand-drawn polygon with subtle edge wobble
+                pts_1x = [
+                    (sx0 + 1.5, sy0 + 1.5),
+                    (sx0 + (sx1 - sx0) * 0.33 + wobbles[0][0], sy0 + wobbles[0][1]),
+                    (sx0 + (sx1 - sx0) * 0.67 + wobbles[1][0], sy0 + wobbles[1][1]),
+                    (sx1 - 1.5, sy0 + 1.5),
+                    (sx1 + wobbles[3][0], sy0 + (sy1 - sy0) * 0.35 + wobbles[3][1]),
+                    (sx1 + wobbles[4][0], sy0 + (sy1 - sy0) * 0.68 + wobbles[4][1]),
+                    (sx1 - 1.5, sy1 - 1.5),
+                    (sx0 + (sx1 - sx0) * 0.67 + wobbles[6][0], sy1 + wobbles[6][1]),
+                    (sx0 + (sx1 - sx0) * 0.33 + wobbles[7][0], sy1 + wobbles[7][1]),
+                    (sx0 + 1.5, sy1 - 1.5),
+                    (sx0 + wobbles[9][0], sy0 + (sy1 - sy0) * 0.68 + wobbles[9][1]),
+                    (sx0 + wobbles[10][0], sy0 + (sy1 - sy0) * 0.35 + wobbles[10][1]),
+                ]
+                pts_ss = [((px + pad) * ss, (py + pad) * ss) for (px, py) in pts_1x]
+                draw.polygon(pts_ss, fill=col + (255,))
+                draw.line(pts_ss + [pts_ss[0]], fill=(92, 86, 77, 132), width=2, joint="curve")
+
+                # Follow wobbled top & bottom edge contours for natural hand-drawn bevels
+                hi = (min(255, col[0] + 8), min(255, col[1] + 8), min(255, col[2] + 7), 72)
+                lo = (max(0, col[0] - 10), max(0, col[1] - 10), max(0, col[2] - 9), 84)
+                top_bev = [((px + pad) * ss, (py + 1.8 + pad) * ss) for (px, py) in pts_1x[0:4]]
+                bot_bev = [((px + pad) * ss, (py - 1.8 + pad) * ss) for (px, py) in pts_1x[6:10]]
+                draw.line(top_bev, fill=hi, width=2, joint="curve")
+                draw.line(bot_bev, fill=lo, width=2, joint="curve")
+
+    down = canvas.resize((full_1x, full_1x), Image.Resampling.LANCZOS)
+    img = down.crop((pad, pad, pad + size, pad + size))
+
+    # Multi-octave watercolor pigment wash + subtle stone weathering (strictly periodic)
+    wash = _periodic_fbm(size, size, 1409, [(3, 1.0), (8, 0.55), (20, 0.30)])
+    grit = _periodic_fbm(size, size, 1423, [(36, 1.0), (72, 0.5)])
+    arr = np.array(img, dtype=np.float32)
+    arr[:, :, :3] += ((wash - 0.5) * 14.0 + (grit - 0.5) * 7.0)[:, :, None]
+    arr[:, :, 3] = 255.0
+    out = Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8), "RGBA")
+
+    # Delicate wrapped hairline stone cracks & faint mossy mortar specks
+    overlay = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    odraw = ImageDraw.Draw(overlay)
+    for _ in range(7):
+        cx = float(rng.uniform(0, size))
+        cy = float(rng.uniform(0, size))
+        ang = float(rng.uniform(0, np.pi * 2.0))
+        pts = [(cx, cy)]
+        for _s in range(int(rng.integers(3, 6))):
+            ang += float(rng.uniform(-0.55, 0.55))
+            step = float(rng.uniform(8.0, 16.0))
+            cx += np.cos(ang) * step
+            cy += np.sin(ang) * step
+            pts.append((cx, cy))
+        _draw_wrapped_crack(odraw, size, pts, (88, 82, 74, 46), width=1)
+
+    for _ in range(36):
+        px = float(rng.uniform(0, size))
+        py = float(rng.uniform(0, size))
+        rad = float(rng.uniform(2.5, 6.0))
+        col = (126, 132, 108, 24)
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                if -10 <= px + ox <= size + 10 and -10 <= py + oy <= size + 10:
+                    odraw.ellipse([px + ox - rad, py + oy - rad, px + ox + rad, py + oy + rad], fill=col)
+
+    return Image.alpha_composite(out, overlay)
 
 
 def build_organic_meadow(size: int = 512) -> Image.Image:
@@ -205,7 +358,7 @@ def make_2x2_check(tiles: list[tuple[str, Image.Image]], out_path: Path) -> None
     H = 44 + cell + pad
     sheet = Image.new("RGB", (W, H), (242, 236, 224))
     draw = ImageDraw.Draw(sheet)
-    draw.text((pad, 12), "V6 Seamless 2x2 Tile Verification (Worn Asphalt | Red-Brick Sidewalk | Meadow Grass)", fill=(44, 34, 30))
+    draw.text((pad, 12), "V6 Seamless 2x2 Tile Verification (Worn Asphalt | Red-Brick Sidewalk | Outer Stone Paver)", fill=(44, 34, 30))
 
     for i, (title, im) in enumerate(tiles):
         x0 = pad + i * (cell + pad)
@@ -217,9 +370,16 @@ def make_2x2_check(tiles: list[tuple[str, Image.Image]], out_path: Path) -> None
         thumb = tiled.resize((cell, cell), Image.Resampling.LANCZOS).convert("RGB")
         sheet.paste(thumb, (x0, y0))
         draw.rectangle([x0, y0, x0 + cell, y0 + cell], outline=(44, 34, 30), width=2)
-        draw.rectangle([x0 + 4, y0 + 4, x0 + 210, y0 + 24], fill=(255, 255, 255))
+        draw.rectangle([x0 + 4, y0 + 4, x0 + 235, y0 + 24], fill=(255, 255, 255))
         draw.text((x0 + 8, y0 + 8), title, fill=(40, 32, 28))
     sheet.save(out_path)
+
+
+def _toroidal_edge_diff(im: Image.Image) -> tuple[float, float]:
+    arr = np.asarray(im.convert("RGB"), dtype=np.float32)
+    diff_lr = float(np.mean(np.abs(arr[:, 0, :] - arr[:, -1, :])))
+    diff_tb = float(np.mean(np.abs(arr[0, :, :] - arr[-1, :, :])))
+    return diff_lr, diff_tb
 
 
 def main() -> None:
@@ -227,19 +387,26 @@ def main() -> None:
     REVIEW_DIR.mkdir(parents=True, exist_ok=True)
 
     asphalt = build_worn_asphalt(384)
-    redbrick = build_redbrick_paver(320)
+    redbrick = build_redbrick_paver(640)
+    outer_paver = build_outer_paver(512)
     meadow = build_organic_meadow(512)
 
     asphalt.save(TILES_DIR / "tile_worn_asphalt.png")
     redbrick.save(TILES_DIR / "tile_redbrick_paver.png")
+    outer_paver.save(TILES_DIR / "tile_outer_paver.png")
     meadow.save(TILES_DIR / "tile_organic_meadow.png")
+
+    for name, im in (("tile_worn_asphalt", asphalt), ("tile_redbrick_paver", redbrick), ("tile_outer_paver", outer_paver)):
+        dlr, dtb = _toroidal_edge_diff(im)
+        mrgb = np.asarray(im.convert("RGB"), dtype=np.float32).mean(axis=(0, 1))
+        print(f"{name}: size={im.size} mean_rgb={np.round(mrgb, 1).tolist()} diff_LR={dlr:.3f} diff_TB={dtb:.3f}")
 
     qa_path = REVIEW_DIR / "00_ground_tiles_qa.png"
     make_2x2_check(
         [
             ("tile_worn_asphalt (384)", asphalt),
-            ("tile_redbrick_paver (320)", redbrick),
-            ("tile_organic_meadow (512)", meadow),
+            ("tile_redbrick_paver (640)", redbrick),
+            ("tile_outer_paver (512)", outer_paver),
         ],
         qa_path,
     )

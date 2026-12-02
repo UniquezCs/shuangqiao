@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import os
 from collections import deque
 from pathlib import Path
 
@@ -11,11 +12,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter, label
 
-ROOT = Path("/Users/zhangcong/Project/shuangqiao-town-stories")
-ART_OUT = Path("/Users/zhangcong/.gemini/antigravity/brain/5f205643-6899-4754-b338-e9244d0dc13c")
+ROOT = Path(__file__).resolve().parents[2]
+ART_OUT = Path(os.environ.get("SHUANGQIAO_ART_OUT", str(ROOT / ".tmp_art")))
 TILES_DIR = ROOT / "assets/sprites_2d/town/tiles"
 NPCS_DIR = ROOT / "assets/sprites_2d/npcs"
-REVIEW_DIR = ART_OUT / "scratch/demo_v6_review"
+REVIEW_DIR = Path(os.environ.get("SHUANGQIAO_REVIEW_DIR", str(ROOT / ".tmp_review")))
 
 CELL = 256
 FOOT_Y = 240

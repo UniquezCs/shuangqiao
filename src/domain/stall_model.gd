@@ -1,35 +1,25 @@
 extends RefCounted
-## Multi-goods street stall domain model supporting pricing, sales, visual state, and pack-up.
+## Spatial 2D blanket street stall domain model supporting grid placement, pricing, sales, visual state, and pack-up.
 
 const InventoryModel := preload("res://src/domain/inventory_model.gd")
 
-var max_slots: int = 4
-var is_open: bool = false
-var is_dirty: bool = false
-var stall_position: Vector2 = Vector2(780.0, 445.0)
-var slots: Array[Dictionary] = []
-
 var grid_cols: int = 6
 var grid_rows: int = 4
+var is_open: bool = false
+var is_dirty: bool = false
+var stall_position: Vector2 = Vector2(3280.0, 2402.0)
 var placements: Array[Dictionary] = []
 var _next_uid: int = 1
 
 
-func _init(initial_slots: int = 4) -> void:
-	max_slots = maxi(1, initial_slots)
-	_ensure_slots()
+func _init(initial_cols: int = 6, initial_rows: int = 4) -> void:
+	grid_cols = maxi(1, initial_cols)
+	grid_rows = maxi(1, initial_rows)
 
 
-func set_max_slots(count: int) -> void:
-	max_slots = maxi(1, count)
-	_ensure_slots()
-
-
-func _ensure_slots() -> void:
-	while slots.size() < max_slots:
-		slots.append({"item_id": "", "qty": 0, "unit_price": 0})
-	if slots.size() > max_slots:
-		slots.resize(max_slots)
+func set_grid_size(cols: int, rows: int) -> void:
+	grid_cols = maxi(1, cols)
+	grid_rows = maxi(1, rows)
 
 
 func open_stall(pos: Vector2 = Vector2.ZERO) -> void:
@@ -42,132 +32,40 @@ func close_stall() -> void:
 	is_open = false
 
 
-func stock_item(item_id: String, qty: int, unit_price: int) -> int:
-	if item_id.is_empty() or qty <= 0:
-		return 0
-	var clean_price := maxi(1, unit_price)
-	for s in slots:
-		if str(s["item_id"]) == item_id and int(s["qty"]) > 0:
-			s["qty"] = int(s["qty"]) + qty
-			s["unit_price"] = clean_price
-			return qty
-	for s in slots:
-		if str(s["item_id"]).is_empty() or int(s["qty"]) <= 0:
-			s["item_id"] = item_id
-			s["qty"] = qty
-			s["unit_price"] = clean_price
-			return qty
-	return 0
-
-
-func unstock_slot(idx: int) -> Dictionary:
-	if idx < 0 or idx >= max_slots:
-		return {"item_id": "", "qty": 0}
-	var s := slots[idx]
-	var id := str(s["item_id"])
-	var q := int(s["qty"])
-	s["item_id"] = ""
-	s["qty"] = 0
-	s["unit_price"] = 0
-	return {"item_id": id, "qty": q}
-
-
-func set_slot_price(idx: int, unit_price: int) -> bool:
-	if idx < 0 or idx >= max_slots:
-		return false
-	if str(slots[idx]["item_id"]).is_empty():
-		return false
-	slots[idx]["unit_price"] = maxi(1, unit_price)
-	return true
-
-
 func get_stocked_entries() -> Array[Dictionary]:
-	if not placements.is_empty():
-		var grouped: Dictionary = {}
-		var order: Array[String] = []
-		for p in placements:
-			var id := str(p.get("item_id", ""))
-			if id.is_empty():
-				continue
-			if not grouped.has(id):
-				grouped[id] = {
-					"slot_idx": -1,
-					"uid": int(p.get("uid", 0)),
-					"item_id": id,
-					"qty": 0,
-					"unit_price": int(p.get("unit_price", 1)),
-				}
-				order.append(id)
-			var g := grouped[id] as Dictionary
-			g["qty"] = int(g["qty"]) + 1
-		var grid_out: Array[Dictionary] = []
-		for id in order:
-			grid_out.append(grouped[id] as Dictionary)
-		return grid_out
-
-	var out: Array[Dictionary] = []
-	for i in range(max_slots):
-		var s := slots[i]
-		if not str(s["item_id"]).is_empty() and int(s["qty"]) > 0:
-			out.append({
-				"slot_idx": i,
-				"item_id": str(s["item_id"]),
-				"qty": int(s["qty"]),
-				"unit_price": int(s["unit_price"]),
-			})
-	return out
-
-
-func sell_from_slot(idx: int, qty: int = 1) -> Dictionary:
-	if idx < 0 or idx >= max_slots or qty <= 0:
-		return {}
-	var s := slots[idx]
-	var item_id := str(s["item_id"])
-	var cur_qty := int(s["qty"])
-	if item_id.is_empty() or cur_qty <= 0:
-		return {}
-	var sold := mini(qty, cur_qty)
-	var revenue := sold * maxi(1, int(s["unit_price"]))
-	s["qty"] = cur_qty - sold
-	if int(s["qty"]) <= 0:
-		s["item_id"] = ""
-		s["qty"] = 0
-		s["unit_price"] = 0
-		is_dirty = total_stock() == 0
-	return {"item_id": item_id, "qty": sold, "revenue": revenue}
+	var grouped: Dictionary = {}
+	var order: Array[String] = []
+	for p in placements:
+		var id := str(p.get("item_id", ""))
+		if id.is_empty():
+			continue
+		if not grouped.has(id):
+			grouped[id] = {
+				"uid": int(p.get("uid", 0)),
+				"item_id": id,
+				"qty": 0,
+				"unit_price": int(p.get("unit_price", 1)),
+			}
+			order.append(id)
+		var g := grouped[id] as Dictionary
+		g["qty"] = int(g["qty"]) + 1
+	var grid_out: Array[Dictionary] = []
+	for id in order:
+		grid_out.append(grouped[id] as Dictionary)
+	return grid_out
 
 
 func pack_up_to_inventory(inv: InventoryModel) -> int:
 	is_open = false
-	var returned := 0
-	for i in range(max_slots):
-		var s := slots[i]
-		var id := str(s["item_id"])
-		var q := int(s["qty"])
-		if not id.is_empty() and q > 0 and inv != null:
-			var added := inv.add_item(id, q)
-			returned += added
-			var leftover := q - added
-			if leftover <= 0:
-				s["item_id"] = ""
-				s["qty"] = 0
-				s["unit_price"] = 0
-			else:
-				s["qty"] = leftover
-	returned += clear_placements_to_inventory(inv)
-	return returned
+	return clear_placements_to_inventory(inv)
 
 
 func total_stock() -> int:
-	var total := placements.size()
-	for s in slots:
-		if not str(s["item_id"]).is_empty():
-			total += maxi(0, int(s["qty"]))
-	return total
+	return placements.size()
 
 
 # ==============================================================================
-# 2D Spatial Blanket Grid (6x4 cells)
+# 2D Spatial Blanket Grid
 # ==============================================================================
 
 func can_place_at(x: int, y: int, w: int, h: int, ignore_uid: int = -1) -> bool:
@@ -211,6 +109,16 @@ func place_item(item_id: String, x: int, y: int, w: int, h: int, unit_price: int
 	placements.append(entry)
 	is_dirty = false
 	return entry.duplicate()
+
+
+func auto_place_item(item_id: String, w: int, h: int, unit_price: int) -> Dictionary:
+	if item_id.is_empty() or w <= 0 or h <= 0:
+		return {}
+	for y in range(grid_rows - h + 1):
+		for x in range(grid_cols - w + 1):
+			if can_place_at(x, y, w, h):
+				return place_item(item_id, x, y, w, h, unit_price)
+	return {}
 
 
 func move_placement(uid: int, new_x: int, new_y: int, new_w: int = -1, new_h: int = -1) -> bool:
@@ -329,18 +237,10 @@ func get_visual_state() -> String:
 
 
 func to_dict() -> Dictionary:
-	var saved_slots: Array[Dictionary] = []
-	for s in slots:
-		saved_slots.append({
-			"item_id": str(s["item_id"]),
-			"qty": int(s["qty"]),
-			"unit_price": int(s["unit_price"]),
-		})
 	var saved_placements: Array[Dictionary] = []
 	for p in placements:
 		saved_placements.append(p.duplicate())
 	return {
-		"max_slots": max_slots,
 		"grid_cols": grid_cols,
 		"grid_rows": grid_rows,
 		"next_uid": _next_uid,
@@ -348,30 +248,17 @@ func to_dict() -> Dictionary:
 		"is_dirty": is_dirty,
 		"pos_x": stall_position.x,
 		"pos_y": stall_position.y,
-		"slots": saved_slots,
 		"placements": saved_placements,
 	}
 
 
 func from_dict(data: Dictionary) -> void:
-	max_slots = maxi(1, int(data.get("max_slots", 4)))
 	grid_cols = maxi(1, int(data.get("grid_cols", 6)))
 	grid_rows = maxi(1, int(data.get("grid_rows", 4)))
 	_next_uid = maxi(1, int(data.get("next_uid", 1)))
 	is_open = bool(data.get("is_open", false))
 	is_dirty = bool(data.get("is_dirty", false))
-	stall_position = Vector2(float(data.get("pos_x", 780.0)), float(data.get("pos_y", 445.0)))
-	slots.clear()
-	var raw_slots: Variant = data.get("slots", [])
-	if raw_slots is Array:
-		for entry in raw_slots:
-			if entry is Dictionary:
-				slots.append({
-					"item_id": str(entry.get("item_id", "")),
-					"qty": maxi(0, int(entry.get("qty", 0))),
-					"unit_price": maxi(0, int(entry.get("unit_price", 0))),
-				})
-	_ensure_slots()
+	stall_position = Vector2(float(data.get("pos_x", 3280.0)), float(data.get("pos_y", 2402.0)))
 	placements.clear()
 	var raw_places: Variant = data.get("placements", [])
 	if raw_places is Array:
