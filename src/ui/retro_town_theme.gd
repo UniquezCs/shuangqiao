@@ -4,8 +4,6 @@ extends RefCounted
 
 const TEX_PANEL := preload("res://assets/sprites_2d/ui/panel_retro_wood.png")
 const TEX_HUD := preload("res://assets/sprites_2d/ui/hud_wooden_ledger.png")
-const TEX_SLOT_NORMAL := preload("res://assets/sprites_2d/ui/slot_bamboo_normal.png")
-const TEX_SLOT_HOVER := preload("res://assets/sprites_2d/ui/slot_bamboo_hover.png")
 const TEX_BTN_WOOD := preload("res://assets/sprites_2d/ui/btn_wood_normal.png")
 const TEX_BTN_RED := preload("res://assets/sprites_2d/ui/btn_wood_red.png")
 const TEX_BTN_GREEN := preload("res://assets/sprites_2d/ui/btn_wood_green.png")
