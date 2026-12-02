@@ -1,0 +1,212 @@
+{
+  "items": [
+    {
+      "id": "hoe",
+      "name": "铁锄头",
+      "category": "tool",
+      "icon": "",
+      "buy_price": 0,
+      "base_sell_price": 0,
+      "max_stack": 1,
+      "description": "开垦门前旱地，翻出松软土垄。"
+    },
+    {
+      "id": "watering_can",
+      "name": "绿皮水壶",
+      "category": "tool",
+      "icon": "",
+      "buy_price": 0,
+      "base_sell_price": 0,
+      "max_stack": 1,
+      "description": "给播下的种子与幼苗浇足水分，次日才会生长。"
+    },
+    {
+      "id": "sickle",
+      "name": "月牙镰刀",
+      "category": "tool",
+      "icon": "",
+      "buy_price": 0,
+      "base_sell_price": 0,
+      "max_stack": 1,
+      "description": "收割成熟瓜果，亦可直接点击成熟田块采收。"
+    },
+    {
+      "id": "fertilizer",
+      "name": "农家复合肥",
+      "category": "consumable",
+      "icon": "",
+      "buy_price": 6,
+      "base_sell_price": 3,
+      "max_stack": 99,
+      "description": "施在已播种或生长中的地块上，加快一天成熟并增加产量。"
+    },
+    {
+      "id": "apple_seed",
+      "name": "红富士果苗",
+      "category": "seed",
+      "crop_id": "apple",
+      "icon": "",
+      "buy_price": 8,
+      "base_sell_price": 4,
+      "max_stack": 99,
+      "description": "镇上老少都爱买的红苹果苗，2天成熟。"
+    },
+    {
+      "id": "pear_seed",
+      "name": "黄鸭梨果苗",
+      "category": "seed",
+      "crop_id": "pear",
+      "icon": "",
+      "buy_price": 10,
+      "base_sell_price": 5,
+      "max_stack": 99,
+      "description": "清甜润肺的秋梨苗，2天成熟。"
+    },
+    {
+      "id": "banana_seed",
+      "name": "甜香蕉苗",
+      "category": "seed",
+      "crop_id": "banana",
+      "icon": "",
+      "buy_price": 12,
+      "base_sell_price": 6,
+      "max_stack": 99,
+      "description": "供销社新进的南方香甜蕉苗，3天成熟，利润可观。"
+    },
+    {
+      "id": "grape_seed",
+      "name": "紫玫瑰葡萄苗",
+      "category": "seed",
+      "crop_id": "grape",
+      "icon": "",
+      "buy_price": 14,
+      "base_sell_price": 7,
+      "max_stack": 99,
+      "description": "搭架攀藤的大串甜葡萄，3天成熟，单价高。"
+    },
+    {
+      "id": "cabbage_seed",
+      "name": "大白菜籽",
+      "category": "seed",
+      "crop_id": "cabbage",
+      "icon": "",
+      "buy_price": 5,
+      "base_sell_price": 2,
+      "max_stack": 99,
+      "description": "家常实惠绿叶白菜，1天即熟，薄利多销。"
+    },
+    {
+      "id": "tomato_seed",
+      "name": "红番茄籽",
+      "category": "seed",
+      "crop_id": "tomato",
+      "icon": "",
+      "buy_price": 7,
+      "base_sell_price": 3,
+      "max_stack": 99,
+      "description": "酸甜沙瓤的西红柿籽，2天成熟。"
+    },
+    {
+      "id": "cucumber_seed",
+      "name": "青黄瓜籽",
+      "category": "seed",
+      "crop_id": "cucumber",
+      "icon": "",
+      "buy_price": 6,
+      "base_sell_price": 3,
+      "max_stack": 99,
+      "description": "脆嫩爽口顶花带刺黄瓜，1天成熟。"
+    },
+    {
+      "id": "potato_seed",
+      "name": "沙地土豆种",
+      "category": "seed",
+      "crop_id": "potato",
+      "icon": "",
+      "buy_price": 6,
+      "base_sell_price": 3,
+      "max_stack": 99,
+      "description": "耐存顶饱的本地黄心土豆，2天成熟。"
+    },
+    {
+      "id": "apple",
+      "name": "红苹果",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/apple.png",
+      "buy_price": 12,
+      "base_sell_price": 14,
+      "max_stack": 99,
+      "description": "鲜甜水灵的镇上鲜果，老街坊与学生最爱。"
+    },
+    {
+      "id": "pear",
+      "name": "金黄鸭梨",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/pear.png",
+      "buy_price": 14,
+      "base_sell_price": 16,
+      "max_stack": 99,
+      "description": "皮薄汁多的脆梨，老人尤其喜欢。"
+    },
+    {
+      "id": "banana",
+      "name": "金黄香蕉",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/banana.png",
+      "buy_price": 18,
+      "base_sell_price": 22,
+      "max_stack": 99,
+      "description": "90年代镇上稀罕的南国鲜果，学生愿意溢价购买。"
+    },
+    {
+      "id": "grape",
+      "name": "紫玉葡萄",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/grape.png",
+      "buy_price": 20,
+      "base_sell_price": 25,
+      "max_stack": 99,
+      "description": "颗颗饱满晶莹，摆摊招牌高档货。"
+    },
+    {
+      "id": "cabbage",
+      "name": "脆嫩大白菜",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/cabbage.png",
+      "buy_price": 8,
+      "base_sell_price": 10,
+      "max_stack": 99,
+      "description": "家家户户餐桌常备的菜篮子必需品。"
+    },
+    {
+      "id": "tomato",
+      "name": "沙瓤番茄",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/tomato.png",
+      "buy_price": 10,
+      "base_sell_price": 13,
+      "max_stack": 99,
+      "description": "生吃炒菜两相宜的新鲜西红柿。"
+    },
+    {
+      "id": "cucumber",
+      "name": "青翠黄瓜",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/cucumber.png",
+      "buy_price": 9,
+      "base_sell_price": 11,
+      "max_stack": 99,
+      "description": "沾酱生吃清脆解渴。"
+    },
+    {
+      "id": "potato",
+      "name": "黄心土豆",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/potato.png",
+      "buy_price": 10,
+      "base_sell_price": 12,
+      "max_stack": 99,
+      "description": "炖菜做丝都绵软香甜的沙地土豆。"
+    }
+  ]
+}

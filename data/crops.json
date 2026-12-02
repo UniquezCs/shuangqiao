@@ -1,0 +1,75 @@
+{
+  "crops": {
+    "apple": {
+      "seed_id": "apple_seed",
+      "harvest_item_id": "apple",
+      "days_to_mature": 2,
+      "yield_min": 2,
+      "yield_max": 3,
+      "mature_sprite": ""
+    },
+    "pear": {
+      "seed_id": "pear_seed",
+      "harvest_item_id": "pear",
+      "days_to_mature": 2,
+      "yield_min": 2,
+      "yield_max": 3,
+      "mature_sprite": ""
+    },
+    "banana": {
+      "seed_id": "banana_seed",
+      "harvest_item_id": "banana",
+      "days_to_mature": 3,
+      "yield_min": 2,
+      "yield_max": 4,
+      "mature_sprite": ""
+    },
+    "grape": {
+      "seed_id": "grape_seed",
+      "harvest_item_id": "grape",
+      "days_to_mature": 3,
+      "yield_min": 2,
+      "yield_max": 3,
+      "mature_sprite": ""
+    },
+    "cabbage": {
+      "seed_id": "cabbage_seed",
+      "harvest_item_id": "cabbage",
+      "days_to_mature": 1,
+      "yield_min": 2,
+      "yield_max": 3,
+      "mature_sprite": ""
+    },
+    "tomato": {
+      "seed_id": "tomato_seed",
+      "harvest_item_id": "tomato",
+      "days_to_mature": 2,
+      "yield_min": 2,
+      "yield_max": 4,
+      "mature_sprite": ""
+    },
+    "cucumber": {
+      "seed_id": "cucumber_seed",
+      "harvest_item_id": "cucumber",
+      "days_to_mature": 1,
+      "yield_min": 2,
+      "yield_max": 3,
+      "mature_sprite": ""
+    },
+    "potato": {
+      "seed_id": "potato_seed",
+      "harvest_item_id": "potato",
+      "days_to_mature": 2,
+      "yield_min": 2,
+      "yield_max": 4,
+      "mature_sprite": ""
+    }
+  },
+  "stage_sprites": {
+    "tilled": "",
+    "seeded_dry": "",
+    "seeded_wet": "",
+    "growing_dry": "",
+    "growing_wet": ""
+  }
+}

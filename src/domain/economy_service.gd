@@ -1,0 +1,115 @@
+extends RefCounted
+## Pure economy service handling daily ledger accounting, supply shop, lottery, and upgrades.
+
+var daily_sales_revenue: int = 0
+var daily_sales_count: int = 0
+var daily_begging_income: int = 0
+var daily_shop_spent: int = 0
+var daily_lottery_spent: int = 0
+var daily_lottery_won: int = 0
+var daily_fines: int = 0
+var lifetime_revenue: int = 0
+var daily_items_sold: Dictionary = {}
+
+
+func reset_daily_ledger() -> void:
+	daily_sales_revenue = 0
+	daily_sales_count = 0
+	daily_begging_income = 0
+	daily_shop_spent = 0
+	daily_lottery_spent = 0
+	daily_lottery_won = 0
+	daily_fines = 0
+	daily_items_sold.clear()
+
+
+func record_sale(item_id: String, qty: int, revenue: int) -> void:
+	daily_sales_revenue += revenue
+	daily_sales_count += qty
+	lifetime_revenue += revenue
+	daily_items_sold[item_id] = int(daily_items_sold.get(item_id, 0)) + qty
+
+
+func record_begging_tip(amount: int) -> void:
+	daily_begging_income += maxi(0, amount)
+	lifetime_revenue += maxi(0, amount)
+
+
+func record_shop_purchase(cost: int) -> void:
+	daily_shop_spent += maxi(0, cost)
+
+
+func record_lottery_play(cost: int, prize: int) -> void:
+	daily_lottery_spent += maxi(0, cost)
+	daily_lottery_won += maxi(0, prize)
+	if prize > 0:
+		lifetime_revenue += prize
+
+
+func record_fine(amount: int) -> void:
+	daily_fines += maxi(0, amount)
+
+
+func draw_lottery(tiers: Array, rng: RandomNumberGenerator = null) -> Dictionary:
+	var total_w := 0
+	for t in tiers:
+		if t is Dictionary:
+			total_w += maxi(0, int((t as Dictionary).get("weight", 0)))
+	if total_w <= 0:
+		return {"name": "谢谢惠顾", "prize": 0}
+	var roll := rng.randi_range(1, total_w) if rng != null else randi_range(1, total_w)
+	var acc := 0
+	for t in tiers:
+		if t is Dictionary:
+			var d := t as Dictionary
+			acc += maxi(0, int(d.get("weight", 0)))
+			if roll <= acc:
+				return {"name": str(d.get("name", "")), "prize": int(d.get("prize", 0))}
+	return {"name": "谢谢惠顾", "prize": 0}
+
+
+func build_daily_summary(day_num: int, ending_cash: int) -> Dictionary:
+	var total_income := daily_sales_revenue + daily_begging_income + daily_lottery_won
+	var total_expense := daily_shop_spent + daily_lottery_spent + daily_fines
+	return {
+		"day": day_num,
+		"sales_revenue": daily_sales_revenue,
+		"sales_count": daily_sales_count,
+		"begging_income": daily_begging_income,
+		"lottery_won": daily_lottery_won,
+		"shop_spent": daily_shop_spent,
+		"lottery_spent": daily_lottery_spent,
+		"fines": daily_fines,
+		"net_profit": total_income - total_expense,
+		"ending_cash": ending_cash,
+		"items_sold": daily_items_sold.duplicate(),
+	}
+
+
+func to_dict() -> Dictionary:
+	return {
+		"lifetime_revenue": lifetime_revenue,
+		"daily_sales_revenue": daily_sales_revenue,
+		"daily_sales_count": daily_sales_count,
+		"daily_begging_income": daily_begging_income,
+		"daily_shop_spent": daily_shop_spent,
+		"daily_lottery_spent": daily_lottery_spent,
+		"daily_lottery_won": daily_lottery_won,
+		"daily_fines": daily_fines,
+		"daily_items_sold": daily_items_sold.duplicate(),
+	}
+
+
+func from_dict(data: Dictionary) -> void:
+	lifetime_revenue = int(data.get("lifetime_revenue", 0))
+	daily_sales_revenue = int(data.get("daily_sales_revenue", 0))
+	daily_sales_count = int(data.get("daily_sales_count", 0))
+	daily_begging_income = int(data.get("daily_begging_income", 0))
+	daily_shop_spent = int(data.get("daily_shop_spent", 0))
+	daily_lottery_spent = int(data.get("daily_lottery_spent", 0))
+	daily_lottery_won = int(data.get("daily_lottery_won", 0))
+	daily_fines = int(data.get("daily_fines", 0))
+	daily_items_sold = {}
+	var sold: Variant = data.get("daily_items_sold", {})
+	if sold is Dictionary:
+		daily_items_sold = (sold as Dictionary).duplicate()

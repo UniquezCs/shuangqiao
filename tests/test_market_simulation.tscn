@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://testmarketsim"]
+
+[ext_resource type="Script" path="res://tests/test_market_simulation.gd" id="1_test"]
+
+[node name="TestMarketSimulation" type="Node2D"]
+script = ExtResource("1_test")

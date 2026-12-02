@@ -1,0 +1,116 @@
+{
+  "customers": [
+    {
+      "id": "grandma",
+      "display_name": "大娘",
+      "sprite_frames": "res://assets/sprites_2d/npcs/grandma_sprite_frames.tres",
+      "portrait": "",
+      "preferred_items": [
+        "apple",
+        "pear",
+        "cabbage",
+        "potato"
+      ],
+      "budget_min": 12,
+      "budget_max": 22,
+      "price_tolerance": 1.15,
+      "spawn_weight": 3,
+      "greetings": [
+        "这苹果真水灵，怎么卖？",
+        "刚收的新鲜果菜吗？给我挑两斤好的。"
+      ],
+      "buy_lines": [
+        "成色不错，回家给小孙子削着吃！",
+        "价格公道，下次还来照顾你生意。"
+      ],
+      "expensive_lines": [
+        "哎哟，比供销社还贵半截哩。",
+        "价有点高，我再到前头转转。"
+      ]
+    },
+    {
+      "id": "student",
+      "display_name": "镇中学弟",
+      "sprite_frames": "res://assets/sprites_2d/npcs/student_sprite_frames.tres",
+      "portrait": "",
+      "preferred_items": [
+        "banana",
+        "grape",
+        "apple",
+        "tomato"
+      ],
+      "budget_min": 14,
+      "budget_max": 28,
+      "price_tolerance": 1.25,
+      "spawn_weight": 3,
+      "greetings": [
+        "叔叔，刚放学买两个水果解解馋！",
+        "这紫葡萄看着真甜，多少钱一斤？"
+      ],
+      "buy_lines": [
+        "真甜！谢谢叔叔，明天还来！",
+        "带去晚自习当零嘴正好。"
+      ],
+      "expensive_lines": [
+        "零花钱不太够，稍微超预算啦。",
+        "太贵了，下回攒够钱再买吧。"
+      ]
+    },
+    {
+      "id": "worker",
+      "display_name": "厂里师傅",
+      "sprite_frames": "",
+      "portrait": "",
+      "preferred_items": [
+        "cabbage",
+        "potato",
+        "cucumber",
+        "apple"
+      ],
+      "budget_min": 11,
+      "budget_max": 20,
+      "price_tolerance": 1.1,
+      "spawn_weight": 2,
+      "greetings": [
+        "刚下晚班路过，捎点果蔬回家。",
+        "自家地里种的吧？看着扎实。"
+      ],
+      "buy_lines": [
+        "好嘞，实在买卖！都不容易。",
+        "干活辛苦，祝你今天多卖几车！"
+      ],
+      "expensive_lines": [
+        "工资还没发呢，这个价下不去手。",
+        "再少两块我还真要一份。"
+      ]
+    },
+    {
+      "id": "youth",
+      "display_name": "街坊小妹",
+      "sprite_frames": "",
+      "portrait": "",
+      "preferred_items": [
+        "grape",
+        "banana",
+        "tomato",
+        "pear"
+      ],
+      "budget_min": 15,
+      "budget_max": 30,
+      "price_tolerance": 1.3,
+      "spawn_weight": 2,
+      "greetings": [
+        "哇，这车水果摆得真好看！",
+        "新鲜采的吗？我想买点带去串门。"
+      ],
+      "buy_lines": [
+        "挑得真水灵，发工资再来多买些！",
+        "味道肯定正，谢谢老板！"
+      ],
+      "expensive_lines": [
+        "再精致也不值这个价呀。",
+        "价格偏贵啦，先不拿了。"
+      ]
+    }
+  ]
+}

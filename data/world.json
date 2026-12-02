@@ -1,0 +1,115 @@
+{
+  "starting_cash": 20,
+  "save_path": "user://shuangqiao_save.json",
+  "clock": {
+    "start_minute": 360,
+    "end_minute": 1320,
+    "day_duration_seconds": 180.0,
+    "phases": [
+      {
+        "id": "morning",
+        "label": "清晨",
+        "from_minute": 360,
+        "spawn_interval": 4.2,
+        "ambient": "#FFEEDB",
+        "shadow_skew": -0.45,
+        "shadow_scale_y": 0.42,
+        "shadow_alpha": 0.3
+      },
+      {
+        "id": "noon",
+        "label": "正午",
+        "from_minute": 660,
+        "spawn_interval": 3.4,
+        "ambient": "#FFFDF6",
+        "shadow_skew": -0.1,
+        "shadow_scale_y": 0.3,
+        "shadow_alpha": 0.28
+      },
+      {
+        "id": "afternoon",
+        "label": "午后集市",
+        "from_minute": 870,
+        "spawn_interval": 2.4,
+        "ambient": "#FFDDB3",
+        "shadow_skew": 0.45,
+        "shadow_scale_y": 0.46,
+        "shadow_alpha": 0.34
+      },
+      {
+        "id": "evening",
+        "label": "傍晚归灯",
+        "from_minute": 1050,
+        "spawn_interval": 3.8,
+        "ambient": "#A6A3CC",
+        "shadow_skew": 0.72,
+        "shadow_scale_y": 0.56,
+        "shadow_alpha": 0.24
+      }
+    ]
+  },
+  "shop_catalog": [
+    "cabbage_seed",
+    "cucumber_seed",
+    "potato_seed",
+    "tomato_seed",
+    "apple_seed",
+    "pear_seed",
+    "banana_seed",
+    "grape_seed",
+    "fertilizer"
+  ],
+  "upgrades": [
+    {
+      "id": "backpack_lv2",
+      "name": "加厚帆布背篓",
+      "price": 60,
+      "description": "背包格位从 16 格扩展到 24 格，一次能装更多鲜果。"
+    },
+    {
+      "id": "stall_lv2",
+      "name": "加宽手推双层车",
+      "price": 80,
+      "description": "摆摊货位从 4 格扩展到 6 格，同时售卖更多品类。"
+    }
+  ],
+  "lottery": {
+    "ticket_price": 2,
+    "tiers": [
+      {
+        "name": "特等奖",
+        "prize": 30,
+        "weight": 3
+      },
+      {
+        "name": "二等奖",
+        "prize": 10,
+        "weight": 10
+      },
+      {
+        "name": "安慰奖",
+        "prize": 3,
+        "weight": 27
+      },
+      {
+        "name": "谢谢惠顾",
+        "prize": 0,
+        "weight": 60
+      }
+    ]
+  },
+  "chengguan": {
+    "warning_seconds": 6.0,
+    "fine_amount": 15,
+    "patrol_interval_seconds": 36.0
+  },
+  "begging": {
+    "tip_min": 1,
+    "tip_max": 4,
+    "tip_chance": 0.35
+  },
+  "portraits": {
+    "player": "",
+    "chengguan": ""
+  }
+}
