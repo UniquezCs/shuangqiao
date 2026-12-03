@@ -1718,12 +1718,11 @@ def build_v3_locomotion() -> None:
             bob_dy_seq=walk_bob,
         ),
     }
-    walk["right"][5] = walk["right"][0].copy()
     walk["left"] = _mirror_lr(walk["right"])
 
     run = {
         "down": _lock_head_from_idle(
-            _slice_v3_strip(_find_latest_artifact("raw_v3_run_down_6f"), PALETTE_24, tag="v3_run_down"),
+            _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_run_down_6f"), PALETTE_24, tag="v3_run_down")),
             idle["down"],
             "down",
         ),
@@ -1733,7 +1732,7 @@ def build_v3_locomotion() -> None:
             "right",
         ),
         "up": _lock_head_from_idle(
-            _slice_v3_strip(_find_latest_artifact("raw_v3_run_up_6f"), PALETTE_24, tag="v3_run_up"),
+            _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_run_up_6f"), PALETTE_24, tag="v3_run_up")),
             idle["up"],
             "up",
         ),
