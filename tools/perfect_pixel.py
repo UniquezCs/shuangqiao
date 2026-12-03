@@ -789,3 +789,51 @@ def render_onionskin_strip(frames: list[Image.Image], foot_y: int = 60, zoom: in
         draw.rectangle([ox, 0, ox + zw - 1, zh * 2 - 1], outline=(88, 94, 108))
 
     return out
+
+
+def _hex_to_rgb(hx: str) -> tuple[int, int, int]:
+    h = hx.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def _srgb_to_lab(rgb: np.ndarray) -> np.ndarray:
+    """Converts (..., 3) uint8/float32 sRGB [0..255] to CIE-Lab perceptually uniform space."""
+    c = np.clip(rgb.astype(np.float32) / 255.0, 0.0, 1.0)
+    lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+    m = np.array(
+        [
+            [0.4124564, 0.3575761, 0.1804375],
+            [0.2126729, 0.7151522, 0.0721750],
+            [0.0193339, 0.1191920, 0.9503041],
+        ],
+        dtype=np.float32,
+    )
+    xyz = lin @ m.T
+    xyz_ref = np.array([0.95047, 1.00000, 1.08883], dtype=np.float32)
+    xr = xyz / xyz_ref
+    eps = 216.0 / 24389.0
+    kap = 24389.0 / 27.0
+    f = np.where(xr > eps, np.cbrt(xr), (kap * xr + 16.0) / 116.0)
+    L = 116.0 * f[..., 1] - 16.0
+    a = 500.0 * (f[..., 0] - f[..., 1])
+    b = 200.0 * (f[..., 1] - f[..., 2])
+    return np.stack([L, a, b], axis=-1)
+
+
+def snap_to_palette(img: Image.Image, palette_hex: list[str]) -> Image.Image:
+    """Projects all opaque pixels onto the nearest CIE-Lab color in palette_hex; transparent pixels stay zeroed."""
+    arr = np.array(img.convert("RGBA"), dtype=np.uint8)
+    fg = arr[:, :, 3] > 0
+    if not np.any(fg):
+        return Image.fromarray(np.zeros_like(arr))
+    pal_rgb = np.array([_hex_to_rgb(hx) for hx in palette_hex], dtype=np.uint8)
+    pal_lab = _srgb_to_lab(pal_rgb)
+
+    src_lab = _srgb_to_lab(arr[:, :, :3][fg])
+    dists = np.linalg.norm(src_lab[:, None, :] - pal_lab[None, :, :], axis=2)
+    idx = np.argmin(dists, axis=1)
+
+    out = np.zeros_like(arr)
+    out[:, :, :3][fg] = pal_rgb[idx]
+    out[:, :, 3][fg] = 255
+    return Image.fromarray(out)

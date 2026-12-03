@@ -40,8 +40,23 @@ G_WAIST_Y = 160.0     # 40 art px (torso_h = 56px = 14 art px)
 G_FOOT_Y = 240.0      # 60 art px (legs_h = 80px = 20 art px)
 G_HEAD_RX = 44.0      # head_w = 88px = 22 art px across Down / Right / Up
 G_HEAD_RY = 40.0
-G_TORSO_FB_W = 80.0   # 20 art px
-G_TORSO_SIDE_W = 64.0 # 16 art px (sturdy middle-aged torso, never skinny)
+G_TORSO_FB_W = 68.0   # trim open-collar work jacket (~23px with arms)
+G_TORSO_SIDE_W = 48.0 # lean-sturdy side torso matching approved v3 turnaround (~15px)
+
+V3_MASTER_SHEET = os.path.join(ART_DIR, "ref_chenming_palette12_v3_1796299514385.jpg")
+
+# Global 32-Color Protagonist Palette: 24 Core Character + 8 Farming Tool/Prop/Water slots
+PALETTE_24: list[str] = [
+    "#040406", "#14151B", "#202328", "#32353C", "#444B56", "#F2ECE4",
+    "#2C1610", "#5C382C", "#88513D", "#B07C63", "#C68964", "#DA9F6C",
+    "#E9AD76", "#222A3E", "#2D3B55", "#3F5064", "#54667B", "#586675",
+    "#727F8B", "#5E5B56", "#877F6D", "#333338", "#4B4B4D", "#62656A",
+]
+PALETTE_TOOLS_8: list[str] = [
+    "#664024", "#946036", "#626C78", "#949EA8",
+    "#7E8C99", "#B4C0CC", "#2CA6DC", "#6BE0FF",
+]
+PALETTE_32: list[str] = PALETTE_24 + PALETTE_TOOLS_8
 
 BG_CREAM = (255, 248, 234)
 C_BACK_LEG = (46, 52, 64)
@@ -68,6 +83,7 @@ from perfect_pixel import (  # noqa: E402
     perfect_pixelize,
     remove_bg_clean,
     render_onionskin_strip,
+    snap_to_palette,
 )
 
 
@@ -1132,6 +1148,262 @@ def build_v2_all() -> None:
     print("Exported all 7 player sheets & v2 QA showcase visuals cleanly!")
 
 
+def _count_unique_colors(img: Image.Image) -> int:
+    arr = np.array(img.convert("RGBA"), dtype=np.uint8)
+    fg = arr[:, :, 3] > 0
+    if not np.any(fg):
+        return 0
+    return int(len(np.unique(arr[:, :, :3][fg], axis=0)))
+
+
+def _load_v3_idle() -> tuple[dict[str, Image.Image], dict[str, int]]:
+    """Extracts clean Front | Side-Right | Back Idle sprites from approved V3_MASTER_SHEET and snaps to PALETTE_24."""
+    im = Image.open(V3_MASTER_SHEET).convert("RGBA")
+    w, h = im.size
+    fg_full = remove_bg_clean(im, tol=48.0, remove_interior_holes=True, hole_tol=26.0, keep_largest_cc=False)
+    arr_f = np.array(fg_full, dtype=np.uint8)
+    col_fg = np.sum(arr_f[:, :, 3] > 0, axis=0) >= 60
+
+    in_b = False
+    b0 = 0
+    empty = 0
+    blocks: list[tuple[int, int]] = []
+    for x in range(w):
+        if col_fg[x]:
+            if not in_b:
+                b0 = x
+                in_b = True
+            empty = 0
+        elif in_b:
+            empty += 1
+            if empty >= 18:
+                if x - empty - b0 >= 40:
+                    blocks.append((b0, x - empty))
+                in_b = False
+    if in_b and w - b0 >= 40:
+        blocks.append((b0, w))
+
+    if len(blocks) < 4:
+        raise RuntimeError(f"Expected frame + 3 views in {V3_MASTER_SHEET}, got {len(blocks)}: {blocks}")
+    view_blocks = blocks[-3:]
+    cuts = [max(0, view_blocks[0][0] - 24)]
+    for i in range(len(view_blocks) - 1):
+        cuts.append((view_blocks[i][1] + view_blocks[i + 1][0]) // 2)
+    cuts.append(w)
+
+    cells = [filter_cell_components(fg_full.crop((cuts[i], 0, cuts[i + 1], h)), keep_largest_cc=True) for i in range(3)]
+    sp = estimate_sheet_period(cells, min_p=3.0, max_p=12.0, expected_art_h=TARGET_ART_H, height_percentile=50.0)
+    pp = []
+    for k, c in enumerate(cells):
+        px, info = perfect_pixelize(c, forced_period=sp, palette_merge_dist=10.0)
+        print(f"  [v3_idle view {k}] period={info['detected_period']} raw={info['raw_size']} art={info['art_size']}")
+        pp.append(px)
+    aligned = align_frames_onionskin(pp, canvas_art=CANVAS_ART, foot_y=FOOT_ART_Y, allow_nearest_resize=False)
+    snapped = [snap_to_palette(_fill_enclosed_pinholes(f), PALETTE_24) for f in aligned]
+
+    idle = {
+        "down": snapped[0],
+        "right": snapped[1],
+        "up": snapped[2],
+        "left": snapped[1].transpose(Image.Transpose.FLIP_LEFT_RIGHT),
+    }
+    master_hws = {}
+    for d in ("down", "right", "up", "left"):
+        m = _measure_frame_metrics(idle[d])
+        nc = _count_unique_colors(idle[d])
+        assert nc <= 24, f"idle_{d} unique colors {nc} > 24"
+        assert 53 <= m["h"] <= 57, f"idle_{d} h={m['h']} out of [53, 57]"
+        master_hws[d] = m["head_w"]
+        if d != "left":
+            print(f"  [v3 MASTER idle_{d:5s}] h={m['h']} (y={m['y_top']}..{m['y_bot']}), head_w={m['head_w']}, colors={nc}, outer_pale={m['outer_pale']}")
+    return idle, master_hws
+
+
+def _slice_v3_strip(
+    path: str,
+    palette: list[str] = PALETTE_24,
+    expected_rows: int = 1,
+    expected_cols: int = 6,
+    height_percentile: float = 50.0,
+    period_frame_indices: list[int] | None = None,
+    keep_detached_near_dist: int = 0,
+    tag: str = "",
+) -> list[Image.Image]:
+    cells = _slice_raw_cells(
+        path,
+        expected_rows=expected_rows,
+        expected_cols=expected_cols,
+        keep_detached_near_dist=keep_detached_near_dist,
+    )
+    est_cells = [cells[i] for i in period_frame_indices] if period_frame_indices else cells
+    sp = estimate_sheet_period(
+        est_cells,
+        min_p=3.0,
+        max_p=12.0,
+        expected_art_h=TARGET_ART_H,
+        height_percentile=height_percentile,
+    )
+    pp_frames: list[Image.Image] = []
+    for k, c in enumerate(cells):
+        px_art, info = perfect_pixelize(c, forced_period=sp, palette_merge_dist=10.0)
+        if tag:
+            print(f"  [{tag} f{k}] period={info['detected_period']} raw={info['raw_size']} art={info['art_size']}")
+        pp_frames.append(px_art)
+    aligned = align_frames_onionskin(pp_frames, canvas_art=CANVAS_ART, foot_y=FOOT_ART_Y, allow_nearest_resize=False)
+    return [snap_to_palette(_fill_enclosed_pinholes(f), palette) for f in aligned]
+
+
+def generate_v3_prep_assets() -> None:
+    os.makedirs(SCRATCH_DIR, exist_ok=True)
+    idle, _ = _load_v3_idle()
+
+    # 1. Exact ref_v3_master_3view.png (5x NEAREST of 24-color snapped Idle Down | Idle Right | Idle Up on #FFF8EA)
+    zoom = 5
+    cw = CANVAS_ART * zoom
+    ref3 = Image.new("RGB", (cw * 3, cw), BG_CREAM)
+    for ci, d in enumerate(("down", "right", "up")):
+        fz = idle[d].resize((cw, cw), Image.Resampling.NEAREST)
+        ref3.paste(fz, (ci * cw, 0), fz)
+    ref3_path = os.path.join(SCRATCH_DIR, "ref_v3_master_3view.png")
+    ref3.save(ref3_path)
+
+    # 2. Lean-sturdy v3 locomotion guides (Walk & Run x Down/Right/Up)
+    walk_side_poses = [
+        (1.0, 0.06, -0.30, 0.10, 0.34, 0.08, 0.24, -0.22),
+        (0.0, 0.07, -0.12, 0.24, 0.14, 0.18, 0.10, -0.08),
+        (2.0, 0.06, 0.14, 0.32, -0.18, 0.06, -0.14, 0.16),
+        (1.0, 0.06, 0.34, 0.08, -0.30, 0.10, -0.22, 0.24),
+        (0.0, 0.07, 0.14, 0.18, -0.12, 0.24, -0.08, 0.10),
+        (2.0, 0.06, -0.18, 0.06, 0.14, 0.32, 0.16, -0.14),
+    ]
+    walk_fb_poses = [
+        (0.0, 14.0, 0.0, -8.0, 8.0),
+        (0.0, 6.0, 0.0, -3.0, 3.0),
+        (2.0, 0.0, 0.0, 0.0, 0.0),
+        (0.0, 0.0, 14.0, 8.0, -8.0),
+        (0.0, 0.0, 6.0, 3.0, -3.0),
+        (2.0, 0.0, 0.0, 0.0, 0.0),
+    ]
+    run_side_poses = [
+        (0.0, 0.16, -0.52, 0.30, 0.62, 0.20, 0.52, -0.48),
+        (0.0, 0.16, -0.20, 0.65, 0.24, 0.46, 0.20, -0.18),
+        (4.0, 0.16, 0.30, 0.74, -0.40, 0.20, -0.32, 0.36),
+        (0.0, 0.16, 0.62, 0.20, -0.52, 0.30, -0.48, 0.52),
+        (0.0, 0.16, 0.24, 0.46, -0.20, 0.65, -0.18, 0.20),
+        (4.0, 0.16, -0.40, 0.20, 0.30, 0.74, 0.36, -0.32),
+    ]
+    run_fb_poses = [
+        (0.0, 22.0, 0.0, -14.0, 16.0),
+        (0.0, 10.0, 4.0, -6.0, 7.0),
+        (4.0, 4.0, 14.0, 7.0, -6.0),
+        (0.0, 0.0, 22.0, 16.0, -14.0),
+        (0.0, 4.0, 10.0, 7.0, -6.0),
+        (4.0, 14.0, 4.0, -6.0, 7.0),
+    ]
+
+    for act_name, side_poses, fb_poses, spread in (
+        ("walk", walk_side_poses, walk_fb_poses, 0.0),
+        ("run", run_side_poses, run_fb_poses, 5.0),
+    ):
+        im_r, d_r = _new_cell_strip(6, 1)
+        for i, p in enumerate(side_poses):
+            _draw_v2_mannequin_side(d_r, i * CELL_PX + 128.0, G_FOOT_Y, *p)
+        im_r.save(os.path.join(SCRATCH_DIR, f"guide_v3_{act_name}_right_6f.png"))
+        for fdir in ("down", "up"):
+            im_fb, d_fb = _new_cell_strip(6, 1)
+            for i, p in enumerate(fb_poses):
+                _draw_v2_mannequin_fb(d_fb, i * CELL_PX + 128.0, G_FOOT_Y, fdir, *p, l_arm_spread_px=spread, r_arm_spread_px=spread)
+            im_fb.save(os.path.join(SCRATCH_DIR, f"guide_v3_{act_name}_{fdir}_6f.png"))
+
+    print("Prepared v3 master reference and 6 lean-sturdy locomotion guides in:", SCRATCH_DIR)
+
+
+def _export_v3_locomotion_contact(idle: dict[str, Image.Image], walk: dict[str, list[Image.Image]], run: dict[str, list[Image.Image]]) -> None:
+    zc = 4
+    czc = CANVAS_ART * zc
+    tile_c = _earth_tile(czc)
+    rows_contact = [
+        ("Idle (3-view)", [idle["down"], idle["left"], idle["right"], idle["up"], idle["down"], idle["right"]]),
+        ("Walk Down 6f", walk["down"]),
+        ("Walk Right 6f", walk["right"]),
+        ("Walk Up 6f", walk["up"]),
+        ("Run Down 6f", run["down"]),
+        ("Run Right 6f", run["right"]),
+        ("Run Up 6f", run["up"]),
+    ]
+    lw = 176
+    cs = Image.new("RGB", (lw + czc * 6, czc * len(rows_contact)), (30, 34, 40))
+    csd = ImageDraw.Draw(cs)
+    for ri, (r_lbl, r_frames) in enumerate(rows_contact):
+        oy = ri * czc
+        csd.rectangle([0, oy, lw - 1, oy + czc - 1], fill=(34, 38, 46), outline=(72, 78, 90))
+        csd.text((16, oy + czc // 2 - 8), r_lbl, fill=(248, 224, 150))
+        for ci, fr in enumerate(r_frames):
+            ox = lw + ci * czc
+            cs.paste(tile_c, (ox, oy))
+            fz = fr.resize((czc, czc), Image.Resampling.NEAREST)
+            cs.paste(fz, (ox, oy), fz)
+            csd.rectangle([ox, oy, ox + czc - 1, oy + czc - 1], outline=(72, 78, 90))
+    cs.save(os.path.join(ART_DIR, "m1b_v3_locomotion_contact.png"))
+
+
+def build_v3_locomotion() -> None:
+    os.makedirs(PLAYER_OUT_DIR, exist_ok=True)
+    os.makedirs(SCRATCH_DIR, exist_ok=True)
+    idle, master_hws = _load_v3_idle()
+
+    walk = {
+        "down": _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_walk_down_6f"), PALETTE_24, tag="v3_walk_down")),
+        "right": _slice_v3_strip(_find_latest_artifact("raw_v3_walk_right_6f"), PALETTE_24, tag="v3_walk_right"),
+        "up": _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_walk_up_6f"), PALETTE_24, tag="v3_walk_up")),
+    }
+    walk["left"] = _mirror_lr(walk["right"])
+
+    run = {
+        "down": _slice_v3_strip(_find_latest_artifact("raw_v3_run_down_6f"), PALETTE_24, tag="v3_run_down"),
+        "right": _slice_v3_strip(_find_latest_artifact("raw_v3_run_right_6f"), PALETTE_24, tag="v3_run_right"),
+        "up": _slice_v3_strip(_find_latest_artifact("raw_v3_run_up_6f"), PALETTE_24, tag="v3_run_up"),
+    }
+    run["left"] = _mirror_lr(run["right"])
+
+    errors: list[str] = []
+    for d in ("down", "left", "right", "up"):
+        errors.extend(audit_strip_proportions(f"walk_{d}", walk[d], master_hws[d], mode="locomotion", strict=False))
+        errors.extend(audit_strip_proportions(f"run_{d}", run[d], master_hws[d], mode="locomotion", strict=False))
+        for seq_lbl, seq in (("walk", walk[d]), ("run", run[d])):
+            for fi, fr in enumerate(seq):
+                nc = _count_unique_colors(fr)
+                if nc > 24:
+                    errors.append(f"{seq_lbl}_{d} f{fi}: unique_colors={nc} > 24")
+    if errors:
+        raise RuntimeError("v3 Locomotion audit failed:\n  - " + "\n  - ".join(errors))
+
+    # Export ONLY the 3 locomotion PNG sheets (preserve existing Sit/Till/Water/Harvest sheets until user approves Phase A)
+    walk_sheet = _pack_sheet([
+        [idle["down"]] + walk["down"],
+        [idle["left"]] + walk["left"],
+        [idle["right"]] + walk["right"],
+        [idle["up"]] + walk["up"],
+    ])
+    walk_sheet.save(os.path.join(PLAYER_OUT_DIR, "player_walk_sheet.png"))
+
+    run_6f_sheet = _pack_sheet([run["down"], run["left"], run["right"], run["up"]])
+    run_6f_sheet.save(os.path.join(PLAYER_OUT_DIR, "player_run_6f_sheet.png"))
+
+    run_4f_sheet = _pack_sheet([
+        [run["down"][0], run["down"][1], run["down"][3], run["down"][4]],
+        [run["left"][0], run["left"][1], run["left"][3], run["left"][4]],
+        [run["right"][0], run["right"][1], run["right"][3], run["right"][4]],
+        [run["up"][0], run["up"][1], run["up"][3], run["up"][4]],
+    ])
+    assert run_4f_sheet.size == (1024, 1024)
+    run_4f_sheet.save(os.path.join(PLAYER_OUT_DIR, "player_run_sheet.png"))
+
+    _export_locomotion_visuals(idle, walk, run)
+    _export_v3_locomotion_contact(idle, walk, run)
+    print("Exported v3 Idle+Walk+Run sheets (locked <=24 colors) & QA showcase visuals cleanly!")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
@@ -1139,6 +1411,8 @@ def main() -> None:
     group.add_argument("--v2-check-master", action="store_true")
     group.add_argument("--v2-check-locomotion", action="store_true")
     group.add_argument("--v2-build", action="store_true")
+    group.add_argument("--v3-prep", action="store_true")
+    group.add_argument("--v3-build-locomotion", action="store_true")
     args = parser.parse_args()
     if args.v2_prep:
         generate_v2_prep_assets()
@@ -1146,8 +1420,12 @@ def main() -> None:
         check_v2_master()
     elif args.v2_check_locomotion:
         check_v2_locomotion()
-    else:
+    elif args.v2_build:
         build_v2_all()
+    elif args.v3_prep:
+        generate_v3_prep_assets()
+    else:
+        build_v3_locomotion()
 
 
 if __name__ == "__main__":
