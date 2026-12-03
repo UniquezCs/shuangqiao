@@ -511,7 +511,7 @@ def purify_outer_fringe(
         is_neutral_fringe = (luma >= 150.0) & (dist_bg <= 122.0) & (chroma <= 40.0) & not_cool
         is_white_fringe = (luma >= 195.0) & (chroma <= 38.0) & not_cool
 
-        # Also catch trapped 1-2px cream bg pockets (under ear / between ankles) not touching peach face skin
+        # Also catch trapped pale-cream/neutral compression specks not touching peach face skin
         is_skin = fg & ((rgb_f[:, :, 0] - rgb_f[:, :, 2]) >= 32.0) & (rgb_f[:, :, 0] >= 165.0) & (luma <= 212.0)
         near_skin = np.zeros_like(fg)
         for dy in (-1, 0, 1):
@@ -523,9 +523,10 @@ def purify_outer_fringe(
                 xs0 = max(0, dx)
                 xs1 = fg.shape[1] + min(0, dx)
                 near_skin[ys0:ys1, xs0:xs1] |= is_skin[ys0 - dy : ys1 - dy, xs0 - dx : xs1 - dx]
-        trapped_cream = fg & (dist_bg <= 28.0) & (luma >= 225.0) & (~near_skin)
+        is_pale_spec = (luma >= 182.0) & (chroma <= 34.0) & (dist_bg <= 80.0) & (~near_skin)
+        trapped_cream = fg & (dist_bg <= 64.0) & (luma >= 198.0) & (chroma <= 34.0) & (~near_skin)
 
-        drop = (fg & adj_bg & (is_cream_fringe | is_neutral_fringe | is_white_fringe)) | trapped_cream
+        drop = (fg & adj_bg & (is_cream_fringe | is_neutral_fringe | is_white_fringe | is_pale_spec)) | trapped_cream
         if not np.any(drop):
             break
         arr[:, :, 3] = np.where(fg & (~drop), 255, 0).astype(np.uint8)
@@ -633,8 +634,8 @@ def estimate_sheet_period(
     if expected_art_h is not None and expected_art_h > 0.0:
         ref_h = float(np.percentile(hs, height_percentile))
         prior_p = ref_h / float(expected_art_h)
-        lo_p = max(min_p, prior_p * 0.92)
-        hi_p = min(max_p, prior_p * 1.08)
+        lo_p = max(min_p, prior_p * 0.985)
+        hi_p = min(max_p, prior_p * 1.015)
         if lo_p >= hi_p:
             lo_p, hi_p = min_p, max_p
 
