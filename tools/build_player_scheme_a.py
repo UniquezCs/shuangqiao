@@ -1876,9 +1876,11 @@ def _lock_head_from_idle(
                         if max_sy <= idle_collar_y + dy + 2:
                             for cy, cx in scomp:
                                 erase[cy, cx] = True
+            raw_orig = fr_arr.copy() if keep_front_tool_over_head else None
             fr_arr[erase] = 0
+            fr_arr[dst_ys[ok], dst_xs[ok]] = idle_arr[src_ys[ok], src_xs[ok]]
 
-            if keep_front_tool_over_head:
+            if keep_front_tool_over_head and raw_orig is not None:
                 fr_tool_large = np.zeros_like(fr_tool)
                 vis = np.zeros_like(fr_tool)
                 ty, tx = np.where(fr_tool)
@@ -1900,10 +1902,8 @@ def _lock_head_from_idle(
                         for cy, cx in comp:
                             fr_tool_large[cy, cx] = True
                 fr_tool_large_full = fr_tool_large | (_dilate8(fr_tool_large) & dark_fg)
-                paste_ok = ok & (~fr_tool_large_full[dst_ys.clip(0, CANVAS_ART - 1), dst_xs.clip(0, CANVAS_ART - 1)])
-            else:
-                paste_ok = ok
-            fr_arr[dst_ys[paste_ok], dst_xs[paste_ok]] = idle_arr[src_ys[paste_ok], src_xs[paste_ok]]
+                tool_overlay = fr_tool_large_full & (raw_orig[:, :, 3] > 0)
+                fr_arr[tool_overlay] = raw_orig[tool_overlay]
 
             if np.any(dst_head_mask):
                 for y in range(max(1, idle_collar_y + dy - 1), min(CANVAS_ART - 1, idle_collar_y + dy + 2)):
