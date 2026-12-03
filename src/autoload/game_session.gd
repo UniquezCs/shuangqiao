@@ -420,8 +420,10 @@ func farm_smart_interact(cell: Vector2i, chosen_crop_id: String = "") -> Diction
 		if not consume_stamina(cost):
 			return {"ok": false, "action": "till", "reason": "体力不足，先吃点豆浆油条或回屋休息！"}
 		if farm.till(cell):
+			var out_till := {"ok": true, "action": "till", "sfx": "till", "msg": "翻好土垄"}
 			EventBus.farm_changed.emit()
-			return {"ok": true, "action": "till", "sfx": "till", "msg": "翻好土垄"}
+			EventBus.farm_action_performed.emit(cell, "till", out_till)
+			return out_till
 	elif st == FarmModel.STATE_TILLED:
 		var seeds := get_available_seed_options()
 		if seeds.is_empty():
@@ -444,29 +446,36 @@ func farm_smart_interact(cell: Vector2i, chosen_crop_id: String = "") -> Diction
 			inventory.remove_item(seed_item_id, 1)
 			if is_rainy_today():
 				farm.water(cell)
+			var out_plant := {"ok": true, "action": "plant", "sfx": "till", "crop_id": crop_id, "msg": "已播下种子"}
 			EventBus.inventory_changed.emit()
 			EventBus.farm_changed.emit()
-			return {"ok": true, "action": "plant", "sfx": "till", "crop_id": crop_id, "msg": "已播下种子"}
+			EventBus.farm_action_performed.emit(cell, "plant", out_plant)
+			return out_plant
 	elif (st == FarmModel.STATE_SEEDED or st == FarmModel.STATE_GROWING) and not bool(plot.get("watered", false)):
 		var cost := get_stamina_cost("water")
 		if not consume_stamina(cost):
 			return {"ok": false, "action": "water", "reason": "体力不足，喝碗豆浆再来浇水！"}
 		if farm.water(cell):
+			var out_water := {"ok": true, "action": "water", "sfx": "water", "msg": "浇足水了，明天继续长"}
 			EventBus.farm_changed.emit()
-			return {"ok": true, "action": "water", "sfx": "water", "msg": "浇足水了，明天继续长"}
+			EventBus.farm_action_performed.emit(cell, "water", out_water)
+			return out_water
 	elif st == FarmModel.STATE_MATURE:
 		var cost := get_stamina_cost("harvest")
 		if not consume_stamina(cost):
 			return {"ok": false, "action": "harvest", "reason": "体力不足，先歇一歇再收获！"}
+		var pre_crop := str(plot.get("crop_id", ""))
 		var harvested := farm.harvest(cell)
 		if not harvested.is_empty():
 			var iid := str(harvested["item_id"])
 			var qty := int(harvested["qty"])
 			inventory.add_item(iid, qty)
+			var nm := str(DataRegistry.get_item(iid).get("name", iid))
+			var out_harv := {"ok": true, "action": "harvest", "sfx": "till", "crop_id": pre_crop, "item_id": iid, "item_name": nm, "qty": qty, "msg": "收获 %s ×%d！" % [nm, qty]}
 			EventBus.inventory_changed.emit()
 			EventBus.farm_changed.emit()
-			var nm := str(DataRegistry.get_item(iid).get("name", iid))
-			return {"ok": true, "action": "harvest", "sfx": "till", "item_id": iid, "qty": qty, "msg": "收获 %s ×%d！" % [nm, qty]}
+			EventBus.farm_action_performed.emit(cell, "harvest", out_harv)
+			return out_harv
 	return {"ok": false, "action": "noop", "reason": "今天已经浇过水啦，明早成熟或长高~"}
 
 

@@ -49,6 +49,28 @@ func _run_all() -> void:
 		"res://assets/sprites_2d/farm/crop_growing.png",
 		"res://assets/sprites_2d/farm/crop_mature_veg.png",
 		"res://assets/sprites_2d/farm/chestnut_bush.png",
+		"res://assets/sprites_2d/maps/tiles/tile_wood_floor.png",
+		"res://assets/sprites_2d/maps/tiles/tile_hearth_brick.png",
+		"res://assets/sprites_2d/maps/tiles/tile_yard_earth.png",
+		"res://assets/sprites_2d/maps/tiles/tile_autumn_grass.png",
+		"res://assets/sprites_2d/maps/tiles/tile_mountain_trail.png",
+		"res://assets/sprites_2d/house/furn_wooden_bed.png",
+		"res://assets/sprites_2d/house/furn_brick_hearth.png",
+		"res://assets/sprites_2d/yard/yard_chen_cottage.png",
+		"res://assets/sprites_2d/yard/yard_bamboo_fence_h.png",
+		"res://assets/sprites_2d/farm/crop_seeds.png",
+		"res://assets/sprites_2d/farm/crop_mature_cabbage.png",
+		"res://assets/sprites_2d/farm/crop_mature_tomato.png",
+		"res://assets/sprites_2d/farm/crop_mature_cucumber.png",
+		"res://assets/sprites_2d/farm/crop_mature_potato.png",
+		"res://assets/sprites_2d/farm/crop_mature_apple.png",
+		"res://assets/sprites_2d/farm/crop_mature_pear.png",
+		"res://assets/sprites_2d/farm/crop_mature_banana.png",
+		"res://assets/sprites_2d/farm/crop_mature_grape.png",
+		"res://assets/sprites_2d/mountain/mtn_maple_tree.png",
+		"res://assets/sprites_2d/mountain/mtn_chestnut_full.png",
+		"res://assets/sprites_2d/mountain/mtn_chestnut_empty.png",
+		"res://assets/sprites_2d/mountain/mtn_timber_bridge.png",
 	]
 	for ap in asset_paths:
 		var img := load_disk_image(ap)
@@ -63,6 +85,10 @@ func _run_all() -> void:
 		await send_key(KEY_E, 1)
 	expect_false(bool(ui.call("is_intro_open")), "3 intro slides advance and close cleanly")
 	var house_ctrl := main.call("get_active_map") as Node
+	var h_cam := house_ctrl.get_node_or_null("YSortWorld/Player/Camera2D") as Camera2D if house_ctrl else null
+	expect_true(house_ctrl.get_node_or_null("BackdropSprite") == null, "House removes legacy blurry BackdropSprite")
+	expect_true(house_ctrl.get_node_or_null("HouseGroundLayer") != null and house_ctrl.get_node_or_null("YSortWorld/Props") != null, "House uses modular ground + Y-sorted furniture props")
+	expect_true(h_cam != null and absf(h_cam.zoom.x - 1.50) < 0.02, "House camera zoom tuned to 1.50x")
 	var father := house_ctrl.get_node_or_null("YSortWorld/FatherNPC") as CharacterBody2D if house_ctrl else null
 	var sister := house_ctrl.get_node_or_null("YSortWorld/SisterNPC") as CharacterBody2D if house_ctrl else null
 	expect_true(father != null and sister != null, "Father & Sister FamilyNpc2D sprites present")
@@ -118,14 +144,23 @@ func _run_all() -> void:
 	# P1-02: 4-Zone Connected Transitions Round-Trip
 	begin_case("P1-02", "4-Zone transitions & collision_layer=1 work cleanly: home_yard -> mountain -> town_market -> home_yard -> house")
 	var yard_ctrl := main.call("get_active_map") as Node
+	var y_cam := yard_ctrl.get_node_or_null("YSortWorld/Player/Camera2D") as Camera2D if yard_ctrl else null
+	expect_true(yard_ctrl.get_node_or_null("BackdropSprite") == null, "HomeYard removes legacy blurry BackdropSprite")
+	expect_true(yard_ctrl.get_node_or_null("HomeYardGroundLayer") != null and yard_ctrl.get_node_or_null("FarmVfxLayer") != null, "HomeYard uses modular ground + FarmVfxLayer")
+	expect_true(y_cam != null and absf(y_cam.zoom.x - 1.44) < 0.02, "HomeYard camera zoom matches Town at 1.44x")
 	expect_true(yard_ctrl.get_node_or_null("FarmPlots") != null, "HomeYard has FarmPlots")
 	var cell0 := yard_ctrl.get_node_or_null("Area_0_0") as Area2D
-	expect_true(cell0 != null and cell0.collision_layer == 1, "HomeYard farm Area_0_0 uses collision_layer=1")
+	var cell23 := yard_ctrl.get_node_or_null("Area_7_2") as Area2D
+	expect_true(cell0 != null and cell0.collision_layer == 1 and cell23 != null, "HomeYard has all 24 farm beds on collision_layer=1")
 
 	main.call("_on_scene_change_requested", "mountain", "from_yard")
 	await get_tree().process_frame
 	expect_eq(GameSession.current_map_id, "mountain", "Transitioned to mountain")
 	var mtn_ctrl := main.call("get_active_map") as Node
+	var m_cam := mtn_ctrl.get_node_or_null("YSortWorld/Player/Camera2D") as Camera2D if mtn_ctrl else null
+	expect_true(mtn_ctrl.get_node_or_null("BackdropSprite") == null, "Mountain removes legacy blurry BackdropSprite")
+	expect_true(mtn_ctrl.get_node_or_null("MountainGroundLayer") != null and mtn_ctrl.get_node_or_null("AutumnLeavesLayer") != null, "Mountain uses modular ground + drifting leaves")
+	expect_true(m_cam != null and absf(m_cam.zoom.x - 1.44) < 0.02, "Mountain camera zoom matches Town at 1.44x")
 	var bush1 := mtn_ctrl.get_node_or_null("Area_spot_1") as Area2D
 	expect_true(mtn_ctrl.get_node_or_null("YSortWorld/Bush_spot_1") != null and bush1 != null and bush1.collision_layer == 1, "Mountain chestnut Area_spot_1 uses collision_layer=1")
 

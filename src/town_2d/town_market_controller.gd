@@ -239,6 +239,7 @@ func _apply_entry_spawn() -> void:
 		return
 	if GameSession.current_spawn_id == "from_home":
 		player.global_position = Vector2(452.0, 815.0)
+		player.reset_physics_interpolation()
 		player.facing_dir = "right"
 		if camera:
 			camera.reset_smoothing()

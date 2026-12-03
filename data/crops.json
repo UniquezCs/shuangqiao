@@ -6,7 +6,7 @@
       "days_to_mature": 2,
       "yield_min": 2,
       "yield_max": 3,
-      "mature_sprite": ""
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_apple.png"
     },
     "pear": {
       "seed_id": "pear_seed",
@@ -14,7 +14,7 @@
       "days_to_mature": 2,
       "yield_min": 2,
       "yield_max": 3,
-      "mature_sprite": ""
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_pear.png"
     },
     "banana": {
       "seed_id": "banana_seed",
@@ -22,7 +22,7 @@
       "days_to_mature": 3,
       "yield_min": 2,
       "yield_max": 4,
-      "mature_sprite": ""
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_banana.png"
     },
     "grape": {
       "seed_id": "grape_seed",
@@ -30,7 +30,7 @@
       "days_to_mature": 3,
       "yield_min": 2,
       "yield_max": 3,
-      "mature_sprite": ""
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_grape.png"
     },
     "cabbage": {
       "seed_id": "cabbage_seed",
@@ -38,7 +38,7 @@
       "days_to_mature": 1,
       "yield_min": 2,
       "yield_max": 3,
-      "mature_sprite": ""
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_cabbage.png"
     },
     "tomato": {
       "seed_id": "tomato_seed",
@@ -46,7 +46,7 @@
       "days_to_mature": 2,
       "yield_min": 2,
       "yield_max": 4,
-      "mature_sprite": ""
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_tomato.png"
     },
     "cucumber": {
       "seed_id": "cucumber_seed",
@@ -54,7 +54,7 @@
       "days_to_mature": 1,
       "yield_min": 2,
       "yield_max": 3,
-      "mature_sprite": ""
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_cucumber.png"
     },
     "potato": {
       "seed_id": "potato_seed",
@@ -62,7 +62,7 @@
       "days_to_mature": 2,
       "yield_min": 2,
       "yield_max": 4,
-      "mature_sprite": ""
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_potato.png"
     }
   },
   "stage_sprites": {
@@ -71,6 +71,9 @@
     "seeded_wet": "res://assets/sprites_2d/farm/soil_wet.png",
     "growing_dry": "res://assets/sprites_2d/farm/crop_sprout.png",
     "growing_wet": "res://assets/sprites_2d/farm/crop_growing.png",
-    "mature_veg": "res://assets/sprites_2d/farm/crop_mature_veg.png"
+    "mature_veg": "res://assets/sprites_2d/farm/crop_mature_veg.png",
+    "seeds": "res://assets/sprites_2d/farm/crop_seeds.png",
+    "sprout": "res://assets/sprites_2d/farm/crop_sprout.png",
+    "growing": "res://assets/sprites_2d/farm/crop_growing.png"
   }
 }

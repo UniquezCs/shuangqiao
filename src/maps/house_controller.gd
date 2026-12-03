@@ -1,11 +1,11 @@
 class_name HouseController
 extends Node2D
-## Controller for 老陈家老屋 interior map (sleep/day transition, ledger, wandering Father & Sister, dual door exit).
+## Controller for 1600x960 3-zone semi-partitioned 老陈家老屋 interior (ground tiling, Y-sorted furniture,
+## wandering Father & Sister, desk gifts, ledger/bed/doorway interactions).
 
 const FamilyNpc2D := preload("res://src/maps/family_npc_2d.gd")
-
-const MAP_SIZE := Vector2(1032.0, 576.0)
-const WALK_BOUNDS := Rect2(185.0, 335.0, 690.0, 155.0)
+const HouseLayoutData := preload("res://src/maps/house_layout_data.gd")
+const HouseGroundLayer := preload("res://src/maps/house_ground_layer.gd")
 
 @onready var canvas_modulate: CanvasModulate = $CanvasModulate
 @onready var ysort_world: Node2D = $YSortWorld
@@ -29,15 +29,26 @@ var _gift_sprites: Dictionary = {}
 func _ready() -> void:
 	_door_grace_timer = 0.45
 	_exit_emitted = false
+	_setup_ground()
 	_setup_camera_and_spawn()
 	_setup_walls()
-	_setup_family_and_props()
+	_setup_furniture_and_family()
 	_setup_interactables()
 	_connect_signals()
 	AudioManager.set_ambient("")
 	EventBus.district_changed.emit("老陈家老屋")
 	EventBus.clock_changed.emit(GameSession.clock.get_time_string(), GameSession.clock.get_phase_label())
 	_sync_lighting()
+
+
+func _setup_ground() -> void:
+	var old_g := get_node_or_null("HouseGroundLayer")
+	if old_g != null:
+		old_g.queue_free()
+	var g := HouseGroundLayer.new()
+	g.name = "HouseGroundLayer"
+	add_child(g)
+	move_child(g, 1)
 
 
 func _connect_signals() -> void:
@@ -60,19 +71,21 @@ func _on_ui_state_changed(_active_panel: String, dialogue_open: bool, blocks_mov
 
 func _setup_camera_and_spawn() -> void:
 	if camera:
-		camera.zoom = Vector2(1.36, 1.36)
+		camera.zoom = HouseLayoutData.CAMERA_ZOOM
 		camera.offset = Vector2(0.0, -18.0)
 		camera.limit_left = 0
 		camera.limit_top = 0
-		camera.limit_right = int(MAP_SIZE.x)
-		camera.limit_bottom = int(MAP_SIZE.y)
+		camera.limit_right = int(HouseLayoutData.MAP_SIZE.x)
+		camera.limit_bottom = int(HouseLayoutData.MAP_SIZE.y)
 		camera.make_current()
 	if player:
-		match GameSession.current_spawn_id:
-			"bed":
-				player.global_position = Vector2(275.0, 355.0)
-			_:
-				player.global_position = Vector2(516.0, 465.0)
+		var sp_key := GameSession.current_spawn_id
+		var sp_pos: Vector2 = HouseLayoutData.SPAWNS.get(sp_key, HouseLayoutData.SPAWNS["default"])
+		player.global_position = sp_pos
+		player.reset_physics_interpolation()
+		player.facing_dir = "down" if sp_key == "bed" else "up"
+		if camera:
+			camera.reset_smoothing()
 		GameSession.current_spawn_id = "default"
 
 
@@ -80,16 +93,14 @@ func _setup_walls() -> void:
 	var wall_body := StaticBody2D.new()
 	wall_body.name = "Walls"
 	add_child(wall_body)
+	var w := HouseLayoutData.MAP_SIZE.x
+	var h := HouseLayoutData.MAP_SIZE.y
 	var rects := [
-		Rect2(0, 0, 1032, 240),     # Back wall & furniture line
-		Rect2(0, 540, 452, 48),     # Bottom-left wall (doorway gap x=452..580)
-		Rect2(580, 540, 452, 48),   # Bottom-right wall
-		Rect2(0, 0, 78, 576),       # Left wall
-		Rect2(954, 0, 78, 576),     # Right wall
-		Rect2(58, 315, 95, 132),    # Left ledger sideboard
-		Rect2(118, 220, 254, 88),   # Bed footprint
-		Rect2(438, 220, 214, 72),   # Hearth footprint
-		Rect2(745, 220, 210, 92),   # Study desk footprint
+		Rect2(0.0, 0.0, w, 218.0),             # North wall
+		Rect2(0.0, h - 58.0, 710.0, 70.0),     # South-left wall (doorway gap x=710..890)
+		Rect2(890.0, h - 58.0, w - 890.0, 70.0),
+		Rect2(0.0, 0.0, 78.0, h),              # West wall
+		Rect2(w - 78.0, 0.0, 78.0, h),         # East wall
 	]
 	for r in rects:
 		var col := CollisionShape2D.new()
@@ -106,12 +117,12 @@ func _make_shadow_tex() -> ImageTexture:
 		for x in range(48):
 			var nx := (float(x) - 23.5) / 22.0
 			var ny := (float(y) - 11.5) / 10.5
-			var a := clampf((1.0 - (nx * nx + ny * ny)) * 0.38, 0.0, 0.38)
-			sh_img.set_pixel(x, y, Color(0.16, 0.12, 0.09, a))
+			var a := clampf((1.0 - (nx * nx + ny * ny)) * 0.36, 0.0, 0.36)
+			sh_img.set_pixel(x, y, Color(0.16, 0.11, 0.07, a))
 	return ImageTexture.create_from_image(sh_img)
 
 
-func _setup_family_and_props() -> void:
+func _setup_furniture_and_family() -> void:
 	if ysort_world == null:
 		return
 	var shadow_tex := _make_shadow_tex()
@@ -123,51 +134,106 @@ func _setup_family_and_props() -> void:
 		psh.scale = Vector2(1.0, 0.9)
 		player.add_child(psh)
 
+	var props_root := Node2D.new()
+	props_root.name = "Props"
+	props_root.y_sort_enabled = true
+	ysort_world.add_child(props_root)
+
+	var furn_col_body := StaticBody2D.new()
+	furn_col_body.name = "FurnitureColliders"
+	add_child(furn_col_body)
+
+	var tex_cache: Dictionary = {}
+	for k in HouseLayoutData.TEX_PATHS.keys():
+		var p := str(HouseLayoutData.TEX_PATHS[k])
+		if ResourceLoader.exists(p):
+			tex_cache[k] = load(p) as Texture2D
+
+	for f in HouseLayoutData.FURNITURE:
+		var tex := tex_cache.get(str(f["tex"]), null) as Texture2D
+		if tex == null:
+			continue
+		var fpos: Vector2 = f["pos"]
+		var tw := float(f.get("target_w", 160.0))
+		var sc := tw / maxf(1.0, float(tex.get_width()))
+		var sh := float(tex.get_height()) * sc
+
+		var holder := Node2D.new()
+		holder.name = str(f["id"])
+		holder.position = fpos
+		props_root.add_child(holder)
+
+		var fsh := Sprite2D.new()
+		fsh.texture = shadow_tex
+		fsh.z_index = -1
+		fsh.position = Vector2(0.0, -4.0)
+		fsh.scale = Vector2((tw * 0.92) / 44.0, maxf(0.8, (sh * 0.22) / 20.0))
+		holder.add_child(fsh)
+
+		var sp := Sprite2D.new()
+		sp.texture = tex
+		sp.centered = true
+		sp.offset = Vector2(0.0, -float(tex.get_height()) * 0.5)
+		sp.scale = Vector2(sc, sc)
+		holder.add_child(sp)
+
+		var col_sz: Vector2 = f.get("col_size", Vector2(tw * 0.85, 36.0))
+		var col_off: Vector2 = f.get("col_offset", Vector2(0.0, -col_sz.y * 0.5))
+		var cs := CollisionShape2D.new()
+		var rect_sh := RectangleShape2D.new()
+		rect_sh.size = col_sz
+		cs.shape = rect_sh
+		cs.position = fpos + col_off
+		furn_col_body.add_child(cs)
+
+	# Wandering family NPCs across living hall & rooms
 	_father_npc = FamilyNpc2D.new()
 	_father_npc.name = "FatherNPC"
-	_father_npc.position = Vector2(455.0, 370.0)
+	_father_npc.position = Vector2(690.0, 560.0)
 	ysort_world.add_child(_father_npc)
 	_father_npc.setup(
 		"father",
 		"[E] 与父亲老陈交谈",
 		DataRegistry.load_sprite_frames("res://assets/sprites_2d/npcs/father_sprite_frames.tres"),
 		shadow_tex,
-		WALK_BOUNDS,
+		HouseLayoutData.WALK_BOUNDS,
 		player,
-		[Vector2(455.0, 370.0), Vector2(360.0, 420.0), Vector2(560.0, 410.0), Vector2(680.0, 385.0)],
-		46.0,
+		HouseLayoutData.FATHER_WAYPOINTS,
+		48.0,
 		199801
 	)
 
 	_sister_npc = FamilyNpc2D.new()
 	_sister_npc.name = "SisterNPC"
-	_sister_npc.position = Vector2(770.0, 380.0)
+	_sister_npc.position = Vector2(1315.0, 745.0)
 	ysort_world.add_child(_sister_npc)
 	_sister_npc.setup(
 		"sister",
 		"[E] 与妹妹小芸交谈",
 		DataRegistry.load_sprite_frames("res://assets/sprites_2d/npcs/sister_sprite_frames.tres"),
 		shadow_tex,
-		WALK_BOUNDS,
+		HouseLayoutData.WALK_BOUNDS,
 		player,
-		[Vector2(770.0, 380.0), Vector2(660.0, 420.0), Vector2(540.0, 395.0), Vector2(820.0, 435.0)],
+		HouseLayoutData.SISTER_WAYPOINTS,
 		54.0,
 		199802
 	)
 
-	# Desk gift props visible once gifted
+	# Desk gift props visible once gifted (resting on top of study_desk at (1365, 855))
 	var book_sp := Sprite2D.new()
 	book_sp.texture = DataRegistry.load_texture("res://assets/sprites_2d/items/study_book.png")
-	book_sp.scale = Vector2(0.22, 0.22)
-	book_sp.position = Vector2(856.0, 228.0)
+	book_sp.scale = Vector2(0.20, 0.20)
+	book_sp.position = Vector2(1318.0, 860.0)
+	book_sp.offset = Vector2(0.0, -340.0)
 	book_sp.z_index = 2
 	ysort_world.add_child(book_sp)
 	_gift_sprites["study_book"] = book_sp
 
 	var tape_sp := Sprite2D.new()
 	tape_sp.texture = DataRegistry.load_texture("res://assets/sprites_2d/items/cassette_tape.png")
-	tape_sp.scale = Vector2(0.20, 0.20)
-	tape_sp.position = Vector2(895.0, 234.0)
+	tape_sp.scale = Vector2(0.18, 0.18)
+	tape_sp.position = Vector2(1412.0, 860.0)
+	tape_sp.offset = Vector2(0.0, -360.0)
 	tape_sp.z_index = 2
 	ysort_world.add_child(tape_sp)
 	_gift_sprites["cassette_tape"] = tape_sp
@@ -184,19 +250,19 @@ func _sync_desk_gifts() -> void:
 
 
 func _setup_interactables() -> void:
-	_add_interact_area("bed", Vector2(226.0, 312.0), 62.0, "[E] 歇息入睡（结算本日）")
-	_add_interact_area("ledger", Vector2(124.0, 380.0), 56.0, "[E] 翻看家用账本")
-	_add_interact_area("exit_yard", Vector2(516.0, 526.0), 74.0, "[E] 出门到院前菜地")
+	_add_interact_area("bed", Vector2(365.0, 415.0), 72.0, "[E] 歇息入睡（结算本日）")
+	_add_interact_area("ledger", Vector2(235.0, 695.0), 66.0, "[E] 翻看家用账本")
+	_add_interact_area("exit_yard", HouseLayoutData.EXIT_AREA_POS, 78.0, "[E] 出门到院前菜地")
 
-	# Walk-out doorway trigger so simply walking onto the southern doorway threshold exits seamlessly
+	# Walk-out doorway trigger
 	var door_trigger := Area2D.new()
 	door_trigger.name = "DoorExitTrigger"
-	door_trigger.position = Vector2(516.0, 556.0)
+	door_trigger.position = HouseLayoutData.DOOR_TRIGGER_POS
 	door_trigger.collision_layer = 0
 	door_trigger.collision_mask = 4
 	var dcol := CollisionShape2D.new()
 	var dsh := RectangleShape2D.new()
-	dsh.size = Vector2(118.0, 28.0)
+	dsh.size = HouseLayoutData.DOOR_TRIGGER_SIZE
 	dcol.shape = dsh
 	door_trigger.add_child(dcol)
 	door_trigger.body_entered.connect(_on_door_body_entered)

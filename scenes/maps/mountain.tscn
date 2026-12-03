@@ -1,8 +1,16 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/maps/mountain_controller.gd" id="1_mtn"]
-[ext_resource type="Texture2D" path="res://assets/sprites_2d/maps/map_mountain.png" id="2_bg"]
-[ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/actors/player.tscn" id="2_player"]
+[ext_resource type="Shader" path="res://assets/shaders/water_ripple_2d.gdshader" id="3_water"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_brook"]
+shader = ExtResource("3_water")
+shader_parameter/water_deep = Color(0.18, 0.42, 0.44, 0.42)
+shader_parameter/water_shallow = Color(0.32, 0.58, 0.56, 0.25)
+shader_parameter/ripple_color = Color(0.92, 0.96, 0.9, 0.45)
+shader_parameter/time_speed = 0.85
+shader_parameter/dusk_mix = 0.0
 
 [node name="Mountain" type="Node2D"]
 script = ExtResource("1_mtn")
@@ -10,13 +18,17 @@ script = ExtResource("1_mtn")
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
 color = Color(1, 0.985, 0.95, 1)
 
-[node name="BackdropSprite" type="Sprite2D" parent="."]
-z_index = -10
-texture = ExtResource("2_bg")
-centered = false
+[node name="WaterOverlay" type="ColorRect" parent="."]
+z_index = -8
+material = SubResource("ShaderMaterial_brook")
+position = Vector2(1495, 0)
+rotation = 1.5707964
+offset_right = 1800.0
+offset_bottom = 145.0
+mouse_filter = 2
 
 [node name="YSortWorld" type="Node2D" parent="."]
 y_sort_enabled = true
 
-[node name="Player" parent="YSortWorld" instance=ExtResource("3_player")]
-position = Vector2(235, 790)
+[node name="Player" parent="YSortWorld" instance=ExtResource("2_player")]
+position = Vector2(250, 1480)

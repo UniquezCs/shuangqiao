@@ -6,6 +6,9 @@ signal close_requested()
 
 const RetroTownTheme := preload("res://src/ui/retro_town_theme.gd")
 const TownLayoutData := preload("res://src/town_2d/town_layout_data.gd")
+const HouseLayoutData := preload("res://src/maps/house_layout_data.gd")
+const HomeYardLayoutData := preload("res://src/maps/home_yard_layout_data.gd")
+const MountainLayoutData := preload("res://src/maps/mountain_layout_data.gd")
 
 
 class MapCanvas:
@@ -27,20 +30,20 @@ class MapCanvas:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.36, 0.24, 0.15, 0.85), false, 2.0)
 
 		# Rural 3-zone strip at top (House <-> HomeYard <-> Mountain) connected to Town West Gate
-		var rural_h := 66.0
+		var rural_h := 78.0
 		var town_rect := Rect2(14.0, rural_h + 18.0, w - 28.0, h - rural_h - 30.0)
 		draw_rect(town_rect, Color(0.885, 0.852, 0.785, 1.0), true)
 		draw_rect(town_rect, Color(0.45, 0.34, 0.24, 0.75), false, 1.5)
 
 		var boxes := [
-			{"id": "house", "title": "老陈家老屋", "rect": Rect2(26.0, 14.0, 128.0, 44.0)},
-			{"id": "home_yard", "title": "家门前菜地", "rect": Rect2(194.0, 14.0, 136.0, 44.0)},
-			{"id": "mountain", "title": "镇外后山秋林", "rect": Rect2(370.0, 14.0, 148.0, 44.0)},
+			{"id": "house", "title": "老陈家老屋", "rect": Rect2(26.0, 10.0, 150.0, 62.0), "map_size": HouseLayoutData.MAP_SIZE},
+			{"id": "home_yard", "title": "家门前菜地", "rect": Rect2(226.0, 10.0, 168.0, 62.0), "map_size": HomeYardLayoutData.MAP_SIZE},
+			{"id": "mountain", "title": "镇外后山秋林", "rect": Rect2(444.0, 10.0, 186.0, 62.0), "map_size": MountainLayoutData.MAP_SIZE},
 		]
 		var font := ThemeDB.fallback_font
 		# Rural footpath links
-		draw_line(Vector2(154.0, 36.0), Vector2(194.0, 36.0), Color(0.55, 0.38, 0.22, 0.9), 3.0)
-		draw_line(Vector2(330.0, 36.0), Vector2(370.0, 36.0), Color(0.55, 0.38, 0.22, 0.9), 3.0)
+		draw_line(Vector2(176.0, 41.0), Vector2(226.0, 41.0), Color(0.55, 0.38, 0.22, 0.9), 3.0)
+		draw_line(Vector2(394.0, 41.0), Vector2(444.0, 41.0), Color(0.55, 0.38, 0.22, 0.9), 3.0)
 
 		var lim := TownLayoutData.CAMERA_LIMIT_RECT
 		var sx := town_rect.size.x / maxf(1.0, lim.size.x)
@@ -50,20 +53,33 @@ class MapCanvas:
 			town_rect.position.y + (815.0 - lim.position.y) * sy
 		)
 		# Dashed road connecting HomeYard down to Town West Gate
-		draw_dashed_line(Vector2(262.0, 58.0), Vector2(262.0, town_rect.position.y), Color(0.22, 0.50, 0.28, 0.9), 3.0, 6.0)
-		draw_dashed_line(Vector2(262.0, town_rect.position.y), gate_pt, Color(0.22, 0.50, 0.28, 0.9), 3.0, 6.0)
+		draw_dashed_line(Vector2(310.0, 72.0), Vector2(310.0, town_rect.position.y), Color(0.22, 0.50, 0.28, 0.9), 3.0, 6.0)
+		draw_dashed_line(Vector2(310.0, town_rect.position.y), gate_pt, Color(0.22, 0.50, 0.28, 0.9), 3.0, 6.0)
 
 		for b in boxes:
+			var bid := str(b["id"])
 			var r: Rect2 = b["rect"]
-			var active := (current_map_id == str(b["id"]))
+			var msz: Vector2 = b["map_size"]
+			var active := (current_map_id == bid)
 			var bg := Color(0.98, 0.91, 0.72, 1.0) if active else Color(0.92, 0.87, 0.77, 1.0)
 			var br := RetroTownTheme.SEAL_RED if active else Color(0.38, 0.26, 0.17, 0.9)
 			draw_rect(r, bg, true)
+			# Mini-map interior hints neatly below title strip (y+28..y+56)
+			if bid == "house":
+				draw_rect(Rect2(r.position.x + 12.0, r.position.y + 28.0, r.size.x - 24.0, 24.0), Color(0.68, 0.52, 0.34, 0.32), true)
+			elif bid == "home_yard":
+				draw_rect(Rect2(r.position.x + 62.0, r.position.y + 26.0, 44.0, 9.0), Color(0.55, 0.38, 0.28, 0.45), true)
+				draw_rect(Rect2(r.position.x + 42.0, r.position.y + 39.0, 28.0, 15.0), Color(0.48, 0.35, 0.22, 0.45), true)
+				draw_rect(Rect2(r.position.x + 98.0, r.position.y + 39.0, 28.0, 15.0), Color(0.48, 0.35, 0.22, 0.45), true)
+			elif bid == "mountain":
+				draw_rect(Rect2(r.position.x + r.size.x * 0.50, r.position.y + 26.0, 10.0, 32.0), Color(0.32, 0.58, 0.62, 0.52), true)
 			draw_rect(r, br, false, 2.5 if active else 1.5)
 			if font:
-				draw_string(font, Vector2(r.position.x + 12.0, r.position.y + 27.0), str(b["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, RetroTownTheme.INK_DARK)
+				draw_string(font, Vector2(r.position.x + 10.0, r.position.y + 19.0), str(b["title"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, RetroTownTheme.INK_DARK)
 			if active:
-				_draw_player_pin(Vector2(r.end.x - 18.0, r.position.y + 22.0))
+				var nx := clampf(player_world_pos.x / maxf(1.0, msz.x), 0.08, 0.92)
+				var ny := clampf(player_world_pos.y / maxf(1.0, msz.y), 0.16, 0.88)
+				_draw_player_pin(Vector2(r.position.x + nx * r.size.x, r.position.y + ny * r.size.y))
 
 		# Draw Town Canal
 		var canal_y0 := town_rect.position.y + (TownLayoutData.CANAL_WATER_TOP - lim.position.y) * sy
