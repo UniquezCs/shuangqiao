@@ -188,6 +188,7 @@ def _draw_v2_mannequin_fb(
     torso_dip_px: float = 0.0,
     l_arm_spread_px: float = 0.0,
     r_arm_spread_px: float = 0.0,
+    before_body_cb=None,
 ) -> tuple[tuple[float, float], tuple[float, float]]:
     """Unified 256px-cell front/back mannequin with exact same vertical bands & 88px head width."""
     hip_y = foot_y - 80.0 - bob_px + torso_dip_px
@@ -196,6 +197,11 @@ def _draw_v2_mannequin_fb(
 
     sh_dx = 34.0
     hip_dx = 18.0
+
+    pre_lh = (cx - sh_dx + (-6.0 - l_arm_spread_px), sh_y + 54.0 - l_arm_swing_px)
+    pre_rh = (cx + sh_dx + (6.0 + r_arm_spread_px), sh_y + 54.0 - r_arm_swing_px)
+    if before_body_cb is not None:
+        before_body_cb(pre_lh, pre_rh)
 
     def _fb_leg(lx: float, lift: float, col: tuple[int, int, int]) -> None:
         fy = foot_y - 8.0 - lift
@@ -1334,11 +1340,30 @@ def _write_farming_guides(prefix: str) -> None:
         (0.0, 2.0, 2.0, 4.0, 4.0, 8.0, (20.0, 44.0)),
         (0.0, 0.0, 0.0, 8.0, 6.0, 0.0, (30.0, 28.0)),
     ]
+    till_up = [
+        (0.0, 0.0, 0.0, 8.0, 10.0, 0.0, (48.0, -26.0)),
+        (2.0, 2.0, 2.0, 34.0, 38.0, 0.0, (46.0, -84.0)),
+        (0.0, 4.0, 0.0, 22.0, 24.0, 6.0, (62.0, -46.0)),
+        (-2.0, 4.0, 2.0, 6.0, 8.0, 14.0, (54.0, -10.0)),
+        (0.0, 2.0, 2.0, 12.0, 14.0, 8.0, (52.0, -22.0)),
+        (0.0, 0.0, 0.0, 8.0, 10.0, 0.0, (48.0, -26.0)),
+    ]
     for fdir in ("down", "up"):
         im, d = _new_cell_strip(6, 1)
-        for i, tp in enumerate(till_fb):
-            lh, rh = _draw_v2_mannequin_fb(d, i * CELL_PX + 128.0, G_FOOT_Y, fdir, *tp[:6])
-            _draw_hoe(d, lh, rh, tp[6][0], tp[6][1])
+        poses = till_fb if fdir == "down" else till_up
+        for i, tp in enumerate(poses):
+            if fdir == "down":
+                lh, rh = _draw_v2_mannequin_fb(d, i * CELL_PX + 128.0, G_FOOT_Y, fdir, *tp[:6])
+                _draw_hoe(d, lh, rh, tp[6][0], tp[6][1])
+            else:
+                _draw_v2_mannequin_fb(
+                    d,
+                    i * CELL_PX + 128.0,
+                    G_FOOT_Y,
+                    fdir,
+                    *tp[:6],
+                    before_body_cb=lambda lh, rh, d_ref=d, v=tp[6]: _draw_hoe(d_ref, lh, rh, v[0], v[1]),
+                )
         im.save(os.path.join(SCRATCH_DIR, f"{prefix}_till_{fdir}_6f.png"))
 
     water_side = [
@@ -1366,8 +1391,18 @@ def _write_farming_guides(prefix: str) -> None:
     for fdir in ("down", "up"):
         im, d = _new_cell_strip(6, 1)
         for i, wp in enumerate(water_fb):
-            _, rh = _draw_v2_mannequin_fb(d, i * CELL_PX + 128.0, G_FOOT_Y, fdir, *wp[:6])
-            _draw_watering_can(d, rh, 1.0 if fdir == "down" else 0.7, wp[6], wp[7])
+            if fdir == "down":
+                _, rh = _draw_v2_mannequin_fb(d, i * CELL_PX + 128.0, G_FOOT_Y, fdir, *wp[:6])
+                _draw_watering_can(d, rh, 1.0, wp[6], wp[7])
+            else:
+                _draw_v2_mannequin_fb(
+                    d,
+                    i * CELL_PX + 128.0,
+                    G_FOOT_Y,
+                    fdir,
+                    *wp[:6],
+                    before_body_cb=lambda _lh, rh, d_ref=d, t=wp[6], p=wp[7]: _draw_watering_can(d_ref, rh, 0.55, t, p),
+                )
         im.save(os.path.join(SCRATCH_DIR, f"{prefix}_water_{fdir}_6f.png"))
 
     harv_side = [
@@ -1392,11 +1427,23 @@ def _write_farming_guides(prefix: str) -> None:
         (0.0, 2.0, 2.0, 6.0, 2.0, 6.0, 15.0),
         (0.0, 0.0, 0.0, 4.0, 4.0, 0.0, -50.0),
     ]
+    harv_up_angles = [-100.0, -135.0, -35.0, 25.0, -10.0, -60.0]
     for fdir in ("down", "up"):
         im, d = _new_cell_strip(6, 1)
         for i, hp in enumerate(harv_fb):
-            _, rh = _draw_v2_mannequin_fb(d, i * CELL_PX + 128.0, G_FOOT_Y, fdir, *hp[:6], r_arm_spread_px=5.0)
-            _draw_sickle(d, rh, hp[6])
+            if fdir == "down":
+                _, rh = _draw_v2_mannequin_fb(d, i * CELL_PX + 128.0, G_FOOT_Y, fdir, *hp[:6], r_arm_spread_px=5.0)
+                _draw_sickle(d, rh, hp[6])
+            else:
+                _draw_v2_mannequin_fb(
+                    d,
+                    i * CELL_PX + 128.0,
+                    G_FOOT_Y,
+                    fdir,
+                    *hp[:6],
+                    r_arm_spread_px=5.0,
+                    before_body_cb=lambda _lh, rh, d_ref=d, ang=harv_up_angles[i]: _draw_sickle(d_ref, rh, ang),
+                )
         im.save(os.path.join(SCRATCH_DIR, f"{prefix}_harvest_{fdir}_6f.png"))
 
 
@@ -1618,6 +1665,7 @@ def _lock_head_from_idle(
     preserve_tool_pixels: bool = False,
     anchor_to_collar: bool = False,
     palette: list[str] = PALETTE_24,
+    keep_front_tool_over_head: bool = False,
 ) -> list[Image.Image]:
     """
     Replaces every moving frame's head pixel-for-pixel with the canonical Master Idle head anchored
@@ -1627,7 +1675,7 @@ def _lock_head_from_idle(
     idle_arr = np.array(idle_img.convert("RGBA"), dtype=np.uint8)
     idle_ys = np.where(idle_arr[:, :, 3] > 0)[0]
     idle_y_top = int(idle_ys.min()) if len(idle_ys) else 6
-    head_mask, idle_collar_y, _ = _extract_idle_head_mask(idle_img, direction)
+    head_mask, idle_collar_y, idle_hcx = _extract_idle_head_mask(idle_img, direction)
     src_ys, src_xs = np.where(head_mask)
     _, idle_nxs = np.where(idle_arr[idle_collar_y:min(CANVAS_ART, idle_collar_y + 5), :, 3] > 0)
     idle_neck_cx = float(idle_nxs.mean()) if len(idle_nxs) else 32.0
@@ -1636,55 +1684,217 @@ def _lock_head_from_idle(
     locked: list[Image.Image] = []
     for fi, fr in enumerate(frames):
         fr_arr = np.array(fr.convert("RGBA"), dtype=np.uint8)
-        fr_tool = _is_tool_pixel(fr_arr) if preserve_tool_pixels else np.zeros((CANVAS_ART, CANVAS_ART), dtype=bool)
-        fr_body_fg = (fr_arr[:, :, 3] > 0) & (~fr_tool)
-        fr_ys = np.where(fr_body_fg)[0]
-        frame_y_top = int(fr_ys.min()) if len(fr_ys) else idle_y_top
         frame_collar_y = _find_collar_top(fr_arr)
-        collar_band = fr_arr[frame_collar_y:min(CANVAS_ART, frame_collar_y + 5), :, :]
-        _, fr_nxs = np.where((collar_band[:, :, 3] > 0) & (~fr_tool[frame_collar_y:min(CANVAS_ART, frame_collar_y + 5), :]))
-        frame_neck_cx = float(fr_nxs.mean()) if len(fr_nxs) else idle_neck_cx
-
-        if direction == "right":
-            r_lim = max(1, max_dx)
-            base_dx = max(-r_lim, min(r_lim, int(round(frame_neck_cx - idle_neck_cx))))
-        else:
-            base_dx = max(-max_dx, min(max_dx, int(round(frame_neck_cx - idle_neck_cx))))
-
-        sway = sway_dx_seq[fi] if sway_dx_seq else 0
-        dx = max(-max_dx, min(max_dx, base_dx + sway))
-        if bob_dy_seq is not None:
-            dy = bob_dy_seq[fi]
-        elif anchor_to_collar:
-            dy = max(dy_range[0], min(dy_range[1], frame_collar_y - idle_collar_y))
-        else:
-            dy = max(dy_range[0], min(dy_range[1], frame_y_top - idle_y_top))
-        dy = max(dy, frame_collar_y - idle_collar_y)
-
-        # Cleanly erase original moving frame head pixels above collar (preserving tool pixels if requested)
         fr_navy = _is_navy_jacket(fr_arr)
-        erase = (yy < frame_collar_y) | ((yy < idle_collar_y + dy) & (~fr_navy))
-        if direction == "right":
-            erase |= (yy >= frame_collar_y) & (yy <= idle_collar_y + dy + 1) & (~fr_navy) & (xx >= 30 + dx)
-        if preserve_tool_pixels:
-            erase &= ~fr_tool
-        fr_arr[erase] = 0
+        sway = sway_dx_seq[fi] if sway_dx_seq else 0
 
-        # Composite shifted Master Idle head (preserve overhead tool pixels that remain after erase)
-        dst_ys = src_ys + dy
-        crown_sway = crown_sway_dx_seq[fi] if crown_sway_dx_seq else 0
-        if crown_sway != 0:
-            pix_dx = np.where(src_ys < idle_y_top + crown_cut_offset, dx + crown_sway, dx)
-            dst_xs = src_xs + pix_dx
+        if not preserve_tool_pixels:
+            fr_ys = np.where(fr_arr[:, :, 3] > 0)[0]
+            frame_y_top = int(fr_ys.min()) if len(fr_ys) else idle_y_top
+            collar_band = fr_arr[frame_collar_y:min(CANVAS_ART, frame_collar_y + 5), :, :]
+            _, fr_nxs = np.where(collar_band[:, :, 3] > 0)
+            frame_neck_cx = float(fr_nxs.mean()) if len(fr_nxs) else idle_neck_cx
+
+            if direction == "right":
+                r_lim = max(1, max_dx)
+                base_dx = max(-r_lim, min(r_lim, int(round(frame_neck_cx - idle_neck_cx))))
+            else:
+                base_dx = max(-max_dx, min(max_dx, int(round(frame_neck_cx - idle_neck_cx))))
+
+            dx = max(-max_dx, min(max_dx, base_dx + sway))
+            if bob_dy_seq is not None:
+                dy = bob_dy_seq[fi]
+            elif anchor_to_collar:
+                dy = max(dy_range[0], min(dy_range[1], frame_collar_y - idle_collar_y))
+            else:
+                dy = max(dy_range[0], min(dy_range[1], frame_y_top - idle_y_top))
+            dy = max(dy, frame_collar_y - idle_collar_y)
+
+            erase = (yy < frame_collar_y) | ((yy < idle_collar_y + dy) & (~fr_navy))
+            if direction == "right":
+                erase |= (yy >= frame_collar_y) & (yy <= idle_collar_y + dy + 1) & (~fr_navy) & (xx >= 30 + dx)
+            fr_arr[erase] = 0
+
+            dst_ys = src_ys + dy
+            crown_sway = crown_sway_dx_seq[fi] if crown_sway_dx_seq else 0
+            if crown_sway != 0:
+                pix_dx = np.where(src_ys < idle_y_top + crown_cut_offset, dx + crown_sway, dx)
+                dst_xs = src_xs + pix_dx
+            else:
+                dst_xs = src_xs + dx
+            ok = (dst_ys >= 0) & (dst_ys < CANVAS_ART) & (dst_xs >= 0) & (dst_xs < CANVAS_ART)
+            fr_arr[dst_ys[ok], dst_xs[ok]] = idle_arr[src_ys[ok], src_xs[ok]]
         else:
-            dst_xs = src_xs + dx
-        ok = (dst_ys >= 0) & (dst_ys < CANVAS_ART) & (dst_xs >= 0) & (dst_xs < CANVAS_ART)
-        if preserve_tool_pixels:
-            ok &= ~fr_tool[dst_ys.clip(0, CANVAS_ART - 1), dst_xs.clip(0, CANVAS_ART - 1)]
-        fr_arr[dst_ys[ok], dst_xs[ok]] = idle_arr[src_ys[ok], src_xs[ok]]
+            from collections import deque
+
+            def _dilate8(mask: np.ndarray) -> np.ndarray:
+                out = np.zeros_like(mask)
+                hc, wc = mask.shape
+                for oy, ox in ((-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (-1, 1), (1, -1), (1, 1)):
+                    y0s, y1s = max(0, -oy), min(hc, hc - oy)
+                    x0s, x1s = max(0, -ox), min(wc, wc - ox)
+                    y0d, y1d = max(0, oy), min(hc, hc + oy)
+                    x0d, x1d = max(0, ox), min(wc, wc + ox)
+                    out[y0d:y1d, x0d:x1d] |= mask[y0s:y1s, x0s:x1s]
+                return out
+
+            fr_tool = _is_tool_pixel(fr_arr)
+            dark_fg = (fr_arr[:, :, 3] > 0) & (fr_arr[:, :, 0] < 55) & (fr_arr[:, :, 1] < 55) & (fr_arr[:, :, 2] < 55)
+            fr_tool_full = fr_tool | (_dilate8(fr_tool) & dark_fg)
+
+            collar_y1 = min(CANVAS_ART, frame_collar_y + 5)
+            _, fr_navy_nxs = np.where(fr_navy[frame_collar_y:collar_y1, :])
+            if len(fr_navy_nxs):
+                frame_neck_cx = float(fr_navy_nxs.mean())
+            else:
+                collar_fg = (fr_arr[frame_collar_y:collar_y1, :, 3] > 0) & (~fr_tool_full[frame_collar_y:collar_y1, :])
+                _, fr_nxs = np.where(collar_fg)
+                frame_neck_cx = float(fr_nxs.mean()) if len(fr_nxs) else idle_neck_cx
+
+            crown_band = (fr_arr[:, :, 3] > 0) & (~fr_tool_full) & (np.abs(xx - frame_neck_cx) <= 12)
+            c_ys = np.where(crown_band)[0]
+            c_top = int(c_ys.min()) if len(c_ys) else idle_y_top
+            crown_xs = np.where(crown_band & (yy >= c_top) & (yy <= c_top + 7))[1]
+            raw_crown_cx = float(np.median(crown_xs)) if len(crown_xs) else frame_neck_cx
+
+            if direction in ("down", "up"):
+                dx = max(-3, min(3, int(round(raw_crown_cx - idle_hcx)) + sway))
+            else:
+                temp_fg = (fr_arr[:, :, 3] > 0) & (~fr_tool_full) & (np.abs(xx - frame_neck_cx) <= 11)
+                t_ys = np.where(temp_fg)[0]
+                t_top = int(t_ys.min()) if len(t_ys) else idle_y_top
+                raw_head_xs = np.where(temp_fg & (yy >= t_top) & (yy <= t_top + 12))[1]
+                raw_head_cx = float(np.median(raw_head_xs)) if len(raw_head_xs) else frame_neck_cx
+                dx = max(-max_dx, min(max_dx, int(round(raw_head_cx - idle_hcx)) + sway))
+
+            head_top_fg = (fr_arr[:, :, 3] > 0) & (~fr_tool_full) & (np.abs(xx - (idle_neck_cx + dx)) <= 10)
+            h_ys = np.where(head_top_fg)[0]
+            frame_y_top = int(h_ys.min()) if len(h_ys) else idle_y_top
+            if bob_dy_seq is not None:
+                dy = bob_dy_seq[fi]
+            else:
+                dy = max(dy_range[0], min(dy_range[1], frame_y_top - idle_y_top))
+
+            dst_ys = src_ys + dy
+            crown_sway = crown_sway_dx_seq[fi] if crown_sway_dx_seq else 0
+            if crown_sway != 0:
+                pix_dx = np.where(src_ys < idle_y_top + crown_cut_offset, dx + crown_sway, dx)
+                dst_xs = src_xs + pix_dx
+            else:
+                dst_xs = src_xs + dx
+            ok = (dst_ys >= 0) & (dst_ys < CANVAS_ART) & (dst_xs >= 0) & (dst_xs < CANVAS_ART)
+
+            dst_head_mask = np.zeros((CANVAS_ART, CANVAS_ART), dtype=bool)
+            dst_head_mask[dst_ys[ok], dst_xs[ok]] = True
+            erase = dst_head_mask.copy()
+            if np.any(dst_head_mask):
+                dys, dxs = np.where(dst_head_mask)
+                dst_ymin, dst_ymax = int(dys.min()), int(dys.max())
+                dst_xmin, dst_xmax = int(dxs.min()), int(dxs.max())
+                collar_limit = idle_collar_y + dy + 2
+                outside_head = (fr_arr[:, :, 3] > 0) & (~dst_head_mask) & (~fr_navy) & (yy <= collar_limit)
+                vis_oh = np.zeros_like(outside_head)
+                ohy, ohx = np.where(outside_head)
+                for sy, sx in zip(ohy.tolist(), ohx.tolist()):
+                    if vis_oh[sy, sx]:
+                        continue
+                    q = deque([(sy, sx)])
+                    vis_oh[sy, sx] = True
+                    comp: list[tuple[int, int]] = []
+                    cy_min = cy_max = sy
+                    cx_min = cx_max = sx
+                    has_tool = False
+                    while q:
+                        cy, cx = q.popleft()
+                        comp.append((cy, cx))
+                        if cy < cy_min:
+                            cy_min = cy
+                        if cy > cy_max:
+                            cy_max = cy
+                        if cx < cx_min:
+                            cx_min = cx
+                        if cx > cx_max:
+                            cx_max = cx
+                        if fr_tool[cy, cx]:
+                            has_tool = True
+                        for ny in range(max(0, cy - 1), min(CANVAS_ART, cy + 2)):
+                            for nx in range(max(0, cx - 1), min(CANVAS_ART, cx + 2)):
+                                if not vis_oh[ny, nx] and outside_head[ny, nx]:
+                                    vis_oh[ny, nx] = True
+                                    q.append((ny, nx))
+                    if (
+                        cy_max < collar_limit
+                        and not has_tool
+                        and cx_min >= dst_xmin - 3
+                        and cx_max <= dst_xmax + 3
+                        and cy_min >= dst_ymin - 3
+                    ):
+                        for cy, cx in comp:
+                            erase[cy, cx] = True
+                erase |= (
+                    (yy >= idle_collar_y + dy - 1)
+                    & (yy <= idle_collar_y + dy + 2)
+                    & (xx >= dst_xmin + 1)
+                    & (xx <= dst_xmax - 1)
+                    & (~fr_navy)
+                    & (~fr_tool)
+                )
+                if direction == "down":
+                    is_skin = (fr_arr[:, :, 3] > 0) & (fr_arr[:, :, 0] > 160) & (fr_arr[:, :, 1] > 95) & (fr_arr[:, :, 2] < 140)
+                    touches_head = _dilate8(dst_head_mask)
+                    erase |= (
+                        (yy >= idle_y_top + dy + 8)
+                        & (yy <= idle_collar_y + dy + 1)
+                        & (xx >= dst_xmin - 1)
+                        & (xx <= dst_xmax + 1)
+                        & (~fr_navy)
+                        & (~fr_tool)
+                        & (is_skin | (dark_fg & touches_head))
+                    )
+            fr_arr[erase] = 0
+
+            if keep_front_tool_over_head:
+                fr_tool_large = np.zeros_like(fr_tool)
+                vis = np.zeros_like(fr_tool)
+                ty, tx = np.where(fr_tool)
+                for sy, sx in zip(ty.tolist(), tx.tolist()):
+                    if vis[sy, sx]:
+                        continue
+                    q = deque([(sy, sx)])
+                    vis[sy, sx] = True
+                    comp: list[tuple[int, int]] = []
+                    while q:
+                        cy, cx = q.popleft()
+                        comp.append((cy, cx))
+                        for ny in range(max(0, cy - 1), min(CANVAS_ART, cy + 2)):
+                            for nx in range(max(0, cx - 1), min(CANVAS_ART, cx + 2)):
+                                if not vis[ny, nx] and fr_tool[ny, nx]:
+                                    vis[ny, nx] = True
+                                    q.append((ny, nx))
+                    if len(comp) >= 6:
+                        for cy, cx in comp:
+                            fr_tool_large[cy, cx] = True
+                fr_tool_large_full = fr_tool_large | (_dilate8(fr_tool_large) & dark_fg)
+                paste_ok = ok & (~fr_tool_large_full[dst_ys.clip(0, CANVAS_ART - 1), dst_xs.clip(0, CANVAS_ART - 1)])
+            else:
+                paste_ok = ok
+            fr_arr[dst_ys[paste_ok], dst_xs[paste_ok]] = idle_arr[src_ys[paste_ok], src_xs[paste_ok]]
 
         clean = _fill_enclosed_pinholes(Image.fromarray(fr_arr))
-        locked.append(snap_to_palette(clean, palette))
+        snapped = snap_to_palette(clean, palette)
+        if preserve_tool_pixels:
+            sa = np.array(snapped.convert("RGBA"), dtype=np.uint8)
+            sfg = sa[:, :, 3] > 0
+            padded_bg = np.pad(~sfg, 1, constant_values=True)
+            outer_bnd = sfg & (
+                padded_bg[:-2, 1:-1] | padded_bg[2:, 1:-1] | padded_bg[1:-1, :-2] | padded_bg[1:-1, 2:]
+            )
+            is_white = (sa[:, :, 0] == 242) & (sa[:, :, 1] == 236) & (sa[:, :, 2] == 228)
+            halo = outer_bnd & (~dst_head_mask) & is_white
+            if np.any(halo):
+                sa[halo] = [180, 192, 204, 255]
+                snapped = Image.fromarray(sa)
+        locked.append(snapped)
     return locked
 
 
@@ -1983,7 +2193,15 @@ def build_v3_actions() -> None:
             tag=f"v3_till_{d}",
         )
         till[d] = _lock_head_from_idle(
-            raw, idle[d], d, max_dx=3, dy_range=(-2, 5), preserve_tool_pixels=True, anchor_to_collar=True, palette=PALETTE_32
+            raw,
+            idle[d],
+            d,
+            max_dx=6,
+            dy_range=(-3, 12),
+            preserve_tool_pixels=True,
+            anchor_to_collar=True,
+            palette=PALETTE_32,
+            keep_front_tool_over_head=(d == "right"),
         )
     till["left"] = _mirror_lr(till["right"])
 
@@ -1993,12 +2211,24 @@ def build_v3_actions() -> None:
             _find_latest_artifact(f"raw_v3_water_{d}_6f"),
             PALETTE_32,
             height_percentile=50.0,
-            keep_detached_near_dist=44,
+            keep_detached_near_dist=28 if d == "right" else 44,
             tag=f"v3_water_{d}",
         )
-        water[d] = _lock_head_from_idle(
-            raw, idle[d], d, max_dx=3, dy_range=(-2, 4), preserve_tool_pixels=True, anchor_to_collar=True, palette=PALETTE_32
+        locked_w = _lock_head_from_idle(
+            raw, idle[d], d, max_dx=6, dy_range=(-3, 12), preserve_tool_pixels=True, anchor_to_collar=True, palette=PALETTE_32
         )
+        if d == "right":
+            yy_w, xx_w = np.indices((CANVAS_ART, CANVAS_ART))
+            cleaned_w: list[Image.Image] = []
+            for wf in locked_w:
+                wa = np.array(wf.convert("RGBA"), dtype=np.uint8)
+                is_cyan = (wa[:, :, 3] > 0) & (wa[:, :, 2].astype(np.int32) - wa[:, :, 0].astype(np.int32) > 40) & (wa[:, :, 2] > 180)
+                wa[(xx_w < 26) & (yy_w > 44) & is_cyan] = 0
+                cleaned_w.append(Image.fromarray(wa))
+            cleaned_w[5] = cleaned_w[0].copy()
+            water[d] = cleaned_w
+        else:
+            water[d] = locked_w
     water["left"] = _mirror_lr(water["right"])
 
     harvest = {}
@@ -2012,7 +2242,7 @@ def build_v3_actions() -> None:
             tag=f"v3_harvest_{d}",
         )
         harvest[d] = _lock_head_from_idle(
-            raw, idle[d], d, max_dx=3, dy_range=(-2, 5), preserve_tool_pixels=True, anchor_to_collar=True, palette=PALETTE_32
+            raw, idle[d], d, max_dx=6, dy_range=(-3, 12), preserve_tool_pixels=True, anchor_to_collar=True, palette=PALETTE_32
         )
     harvest["left"] = _mirror_lr(harvest["right"])
 
