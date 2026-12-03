@@ -36,13 +36,31 @@ func _run_captures() -> void:
 	await _wait_frames(5)
 	_ui = _main.get_node_or_null("UILayer")
 
-	# Dismiss 3-screen intro so we can see House interior + talk to Father
+	# Dismiss 3-screen intro so we can see House interior + wandering family + Father dialogue & doorway prompt
 	if _ui != null:
 		for _i in range(3):
 			_ui.call("_advance_intro_slide")
 		await _wait_frames(3)
 		var house: Node = _main.call("get_active_map")
 		if house != null:
+			var f_npc := house.get_node_or_null("YSortWorld/FatherNPC") as Node
+			var s_npc := house.get_node_or_null("YSortWorld/SisterNPC") as Node
+			if f_npc:
+				f_npc.set("_state_timer", 0.05)
+			if s_npc:
+				s_npc.set("_state_timer", 0.05)
+			for _f in range(42):
+				await physics_frame
+			var hp := house.get_node_or_null("YSortWorld/Player") as CharacterBody2D
+			var ex := house.get_node_or_null("Area_exit_yard") as Area2D
+			if hp and ex:
+				hp.global_position = ex.global_position + Vector2(0.0, -18.0)
+			await _wait_frames(4)
+			eb.emit_signal("toast_requested", "", Color.WHITE)
+			await _wait_frames(2)
+			await _snap("p1_01b_house_door_exit_prompt.png")
+			if hp and f_npc:
+				hp.global_position = (f_npc as Node2D).global_position + Vector2(0.0, 24.0)
 			house.call("_talk_to_father")
 		await _wait_frames(4)
 		await _snap("p1_01_house_intro_and_family.png")

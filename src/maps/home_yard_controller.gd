@@ -181,7 +181,7 @@ func _setup_farm_plots() -> void:
 			var area := Area2D.new()
 			area.name = "Area_%d_%d" % [c, r]
 			area.position = pos
-			area.collision_layer = 4
+			area.collision_layer = 1
 			area.collision_mask = 0
 			area.set_meta("interact_id", "farm_cell")
 			area.set_meta("farm_cell", cell)
@@ -246,7 +246,7 @@ func _add_portal(iid: String, pos: Vector2, radius: float, prompt: String) -> vo
 	var area := Area2D.new()
 	area.name = "Portal_" + iid
 	area.position = pos
-	area.collision_layer = 4
+	area.collision_layer = 1
 	area.collision_mask = 0
 	area.set_meta("interact_id", iid)
 	area.set_meta("prompt_text", prompt)
@@ -310,8 +310,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _ui_blocked or player == null:
 		return
 	if event.is_action_pressed("interact"):
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
 		_try_interact()
-		get_viewport().set_input_as_handled()
 
 
 func _try_interact() -> void:

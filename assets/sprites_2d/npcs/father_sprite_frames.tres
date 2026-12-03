@@ -55,6 +55,30 @@ animations = [{
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("Atlas_idle_down_0")
+}],
+"loop": false,
+"name": &"idle_down",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_walk_left_1")
+}],
+"loop": false,
+"name": &"idle_left",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_walk_right_1")
+}],
+"loop": false,
+"name": &"idle_right",
+"speed": 1.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("Atlas_idle_down_0")
 }, {
 "duration": 1.0,
 "texture": SubResource("Atlas_idle_down_1")
@@ -66,8 +90,8 @@ animations = [{
 "texture": SubResource("Atlas_idle_down_3")
 }],
 "loop": true,
-"name": &"idle_down",
-"speed": 2.4
+"name": &"walk_down",
+"speed": 4.4
 }, {
 "frames": [{
 "duration": 1.0,

@@ -145,7 +145,7 @@ func _setup_forage_spots() -> void:
 		var area := Area2D.new()
 		area.name = "Area_" + sid
 		area.position = pos
-		area.collision_layer = 4
+		area.collision_layer = 1
 		area.collision_mask = 0
 		area.set_meta("interact_id", "forage_spot")
 		area.set_meta("spot_id", sid)
@@ -169,7 +169,7 @@ func _setup_portal() -> void:
 	var area := Area2D.new()
 	area.name = "Portal_to_yard"
 	area.position = Vector2(185.0, 845.0)
-	area.collision_layer = 4
+	area.collision_layer = 1
 	area.collision_mask = 0
 	area.set_meta("interact_id", "to_yard")
 	area.set_meta("prompt_text", "[E] 下山回门前菜地")
@@ -218,8 +218,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _ui_blocked or player == null:
 		return
 	if event.is_action_pressed("interact"):
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
 		_try_interact()
-		get_viewport().set_input_as_handled()
 
 
 func _try_interact() -> void:

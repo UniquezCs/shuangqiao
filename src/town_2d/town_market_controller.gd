@@ -164,7 +164,7 @@ func _setup_home_portal() -> void:
 	var portal := Area2D.new()
 	portal.name = "HomePortal"
 	portal.position = door_pos
-	portal.collision_layer = 4
+	portal.collision_layer = 1
 	portal.collision_mask = 0
 	portal.set_meta("interact_id", "home_portal")
 	var col := CollisionShape2D.new()
@@ -523,8 +523,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	# E: Instant Accept pending customer offer OR world interact
 	if event.is_action_pressed("interact"):
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
 		_try_interact()
-		get_viewport().set_input_as_handled()
 		return
 
 	if event is InputEventKey:

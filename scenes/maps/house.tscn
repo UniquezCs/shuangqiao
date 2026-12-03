@@ -8,10 +8,11 @@
 script = ExtResource("1_house")
 
 [node name="CanvasModulate" type="CanvasModulate" parent="."]
-color = Color(1, 0.96, 0.9, 1)
+color = Color(1, 0.985, 0.96, 1)
 
 [node name="BackdropSprite" type="Sprite2D" parent="."]
 z_index = -10
+scale = Vector2(0.75, 0.75)
 texture = ExtResource("2_bg")
 centered = false
 
@@ -19,4 +20,4 @@ centered = false
 y_sort_enabled = true
 
 [node name="Player" parent="YSortWorld" instance=ExtResource("3_player")]
-position = Vector2(640, 645)
+position = Vector2(516, 465)

@@ -63,23 +63,71 @@ func _run_all() -> void:
 		await send_key(KEY_E, 1)
 	expect_false(bool(ui.call("is_intro_open")), "3 intro slides advance and close cleanly")
 	var house_ctrl := main.call("get_active_map") as Node
-	expect_true(house_ctrl != null and house_ctrl.get_node_or_null("YSortWorld/FatherNPC") != null, "Father sprite present")
-	expect_true(house_ctrl != null and house_ctrl.get_node_or_null("YSortWorld/SisterNPC") != null, "Sister sprite present")
+	var father := house_ctrl.get_node_or_null("YSortWorld/FatherNPC") as CharacterBody2D if house_ctrl else null
+	var sister := house_ctrl.get_node_or_null("YSortWorld/SisterNPC") as CharacterBody2D if house_ctrl else null
+	expect_true(father != null and sister != null, "Father & Sister FamilyNpc2D sprites present")
+	var father_sf := ResourceLoader.load("res://assets/sprites_2d/npcs/father_sprite_frames.tres") as SpriteFrames
+	var sister_sf := ResourceLoader.load("res://assets/sprites_2d/npcs/sister_sprite_frames.tres") as SpriteFrames
+	expect_eq(father_sf.get_frame_count("idle_down"), 1, "Father idle_down is stationary 1-frame pose")
+	expect_eq(sister_sf.get_frame_count("idle_down"), 1, "Sister idle_down is stationary 1-frame pose")
+	var f_area := father.get_node_or_null("InteractArea") as Area2D if father else null
+	var s_area := sister.get_node_or_null("InteractArea") as Area2D if sister else null
+	expect_true(f_area != null and f_area.collision_layer == 1, "Father InteractArea uses collision_layer=1")
+	expect_true(s_area != null and s_area.collision_layer == 1, "Sister InteractArea uses collision_layer=1")
+
+	# Verify autonomous wandering in the room (force immediate wander step and step physics)
+	var f_start := father.position
+	var s_start := sister.position
+	father.set("_state_timer", 0.05)
+	sister.set("_state_timer", 0.05)
+	for _f in range(30):
+		await get_tree().physics_frame
+	expect_true(father.position.distance_to(f_start) > 8.0, "Father wanders inside House")
+	expect_true(sister.position.distance_to(s_start) > 8.0, "Sister wanders inside House")
+
+	# Physically walk onto Father's current InteractArea and press real KEY_E
+	var house_player := house_ctrl.get_node_or_null("YSortWorld/Player") as CharacterBody2D
+	expect_true(house_player != null, "House Player present")
+	house_player.global_position = father.global_position + Vector2(0.0, 18.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var f_near: Node = house_player.call("get_nearest_interactable")
+	expect_true(f_near != null and str(f_near.get_meta("interact_id", "")) == "father", "Player Sensor detects wandering Father")
+	await send_key(KEY_E, 1)
+	expect_true(bool(ui.call("is_dialogue_open")), "Pressing KEY_E next to Father opens portrait dialogue")
+	expect_eq(int(father.get("state")), 2, "Father pauses in TALKING state during dialogue")
+	await send_key(KEY_E, 1)
+	expect_false(bool(ui.call("is_dialogue_open")), "Dialogue closes cleanly")
+
+	# Physically move to doorway Area_exit_yard and exit via real KEY_E
+	var exit_area := house_ctrl.get_node_or_null("Area_exit_yard") as Area2D
+	expect_true(exit_area != null and exit_area.collision_layer == 1, "Area_exit_yard on collision_layer=1")
+	house_player.global_position = exit_area.global_position
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var exit_near: Node = house_player.call("get_nearest_interactable")
+	expect_true(exit_near == exit_area, "Player Sensor detects Area_exit_yard")
+	await send_key(KEY_E, 1)
+	await get_tree().process_frame
+	expect_eq(GameSession.current_map_id, "home_yard", "Pressing KEY_E at doorway exits House -> home_yard")
+
 	var hud_t := ui.get_node_or_null("LedgerHUD/VBox/TimeRow/TimeLabel") as Label
 	expect_true(hud_t != null and hud_t.text.contains("第1天") and hud_t.text.contains("1998·秋"), "HUD shows 第1天 · 1998·秋")
 	end_case()
 
 	# P1-02: 4-Zone Connected Transitions Round-Trip
-	begin_case("P1-02", "4-Zone transitions work cleanly: house -> home_yard -> mountain -> home_yard -> town_market -> home_yard -> house")
-	main.call("_on_scene_change_requested", "home_yard", "from_house")
-	await get_tree().process_frame
-	expect_eq(GameSession.current_map_id, "home_yard", "Transitioned to home_yard")
-	expect_true(main.call("get_active_map").get_node_or_null("FarmPlots") != null, "HomeYard has FarmPlots")
+	begin_case("P1-02", "4-Zone transitions & collision_layer=1 work cleanly: home_yard -> mountain -> town_market -> home_yard -> house")
+	var yard_ctrl := main.call("get_active_map") as Node
+	expect_true(yard_ctrl.get_node_or_null("FarmPlots") != null, "HomeYard has FarmPlots")
+	var cell0 := yard_ctrl.get_node_or_null("Area_0_0") as Area2D
+	expect_true(cell0 != null and cell0.collision_layer == 1, "HomeYard farm Area_0_0 uses collision_layer=1")
 
 	main.call("_on_scene_change_requested", "mountain", "from_yard")
 	await get_tree().process_frame
 	expect_eq(GameSession.current_map_id, "mountain", "Transitioned to mountain")
-	expect_true(main.call("get_active_map").get_node_or_null("YSortWorld/Bush_spot_1") != null, "Mountain has chestnut bushes")
+	var mtn_ctrl := main.call("get_active_map") as Node
+	var bush1 := mtn_ctrl.get_node_or_null("Area_spot_1") as Area2D
+	expect_true(mtn_ctrl.get_node_or_null("YSortWorld/Bush_spot_1") != null and bush1 != null and bush1.collision_layer == 1, "Mountain chestnut Area_spot_1 uses collision_layer=1")
 
 	main.call("_on_scene_change_requested", "home_yard", "from_mountain")
 	await get_tree().process_frame
@@ -89,7 +137,8 @@ func _run_all() -> void:
 	await get_tree().process_frame
 	expect_eq(GameSession.current_map_id, "town_market", "Entered town_market from home")
 	var town_ctrl := main.call("get_active_map") as Node
-	expect_true(town_ctrl.get_node_or_null("HomePortal") != null, "TownMarket has HomePortal outside Buildings")
+	var hp := town_ctrl.get_node_or_null("HomePortal") as Area2D
+	expect_true(hp != null and hp.collision_layer == 1, "TownMarket has HomePortal on collision_layer=1")
 
 	main.call("_on_scene_change_requested", "home_yard", "from_town")
 	await get_tree().process_frame
