@@ -1760,7 +1760,12 @@ def _lock_head_from_idle(
             if direction in ("down", "up"):
                 dx = max(-3, min(3, int(round(raw_crown_cx - idle_hcx)) + sway))
             else:
-                temp_fg = (fr_arr[:, :, 3] > 0) & (~fr_tool_full) & (np.abs(xx - frame_neck_cx) <= 11)
+                temp_fg = (
+                    (fr_arr[:, :, 3] > 0)
+                    & (~fr_tool_full)
+                    & (xx >= frame_neck_cx - 10)
+                    & (xx <= frame_neck_cx + 16)
+                )
                 t_ys = np.where(temp_fg)[0]
                 t_top = int(t_ys.min()) if len(t_ys) else idle_y_top
                 raw_head_xs = np.where(temp_fg & (yy >= t_top) & (yy <= t_top + 12))[1]
@@ -1803,7 +1808,7 @@ def _lock_head_from_idle(
                     comp: list[tuple[int, int]] = []
                     cy_min = cy_max = sy
                     cx_min = cx_max = sx
-                    has_tool = False
+                    tool_cnt = 0
                     while q:
                         cy, cx = q.popleft()
                         comp.append((cy, cx))
@@ -1816,7 +1821,7 @@ def _lock_head_from_idle(
                         if cx > cx_max:
                             cx_max = cx
                         if fr_tool[cy, cx]:
-                            has_tool = True
+                            tool_cnt += 1
                         for ny in range(max(0, cy - 1), min(CANVAS_ART, cy + 2)):
                             for nx in range(max(0, cx - 1), min(CANVAS_ART, cx + 2)):
                                 if not vis_oh[ny, nx] and outside_head[ny, nx]:
@@ -1824,7 +1829,7 @@ def _lock_head_from_idle(
                                     q.append((ny, nx))
                     if (
                         cy_max < collar_limit
-                        and not has_tool
+                        and tool_cnt < 4
                         and cx_min >= dst_xmin - 3
                         and cx_max <= dst_xmax + 3
                         and cy_min >= dst_ymin - 3
