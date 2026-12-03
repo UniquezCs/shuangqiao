@@ -336,6 +336,38 @@ def generate_prep_assets() -> None:
         ref_chunky.paste(fz, (ci * cz_r, 0), fz)
     ref_chunky.save(os.path.join(SCRATCH_DIR, "ref_chenming_walk_chunky.png"))
 
+    # Build ref_idle_right_from_walk.png (chunky walk_right F0, F2, F3 + pilot_run F0 at exact same pixel scale)
+    wr_cands = sorted(glob.glob(os.path.join(ART_DIR, "raw_a_walk_right_6f_1*.jpg")))
+    if wr_cands:
+        wr_frames = _slice_strip(wr_cands[-1], expected_rows=1, expected_cols=6, expected_art_h=51.0)
+        panels_ir = [wr_frames[0], wr_frames[2], wr_frames[3], rr_frames[0]]
+        ref_ir = Image.new("RGB", (cz_r * len(panels_ir), cz_r), BG_CREAM)
+        for ci, fr in enumerate(panels_ir):
+            fz = fr.resize((cz_r, cz_r), Image.Resampling.NEAREST)
+            ref_ir.paste(fz, (ci * cz_r, 0), fz)
+        ref_ir.save(os.path.join(SCRATCH_DIR, "ref_idle_right_from_walk.png"))
+
+    # Guide for chunky standing Idle Right (3 candidates in 1 horizontal row matching guide_walk_right_6f)
+    ir_img, ir_draw = _save_blank_guide(1376, 768)
+    step3_x = 1376.0 / 3.0
+    for i in range(3):
+        _draw_mannequin_right(
+            ir_draw,
+            step3_x * (i + 0.5),
+            528.0,
+            0.0,
+            0.08,
+            -0.04,
+            0.04,
+            0.05,
+            0.04,
+            -0.05,
+            0.05,
+            scale=1.92,
+            chunky=True,
+        )
+    ir_img.save(os.path.join(SCRATCH_DIR, "guide_idle_right_chunky.png"))
+
     fb_walk_poses = [
         (0.0, 10.0, 0.0, -5.0, 5.0),
         (3.0, 4.0, 0.0, -2.0, 2.0),
@@ -671,6 +703,26 @@ def _mirror_lr(frames: list[Image.Image]) -> list[Image.Image]:
     return [f.transpose(Image.Transpose.FLIP_LEFT_RIGHT) for f in frames]
 
 
+def _fill_enclosed_pinholes(img: Image.Image) -> Image.Image:
+    """Fills any 1x1 interior alpha pinhole whose 4 cardinal neighbors are opaque using neighbor median RGB."""
+    arr = np.array(img.convert("RGBA"), dtype=np.uint8)
+    fg = arr[:, :, 3] > 0
+    holes = (~fg) & np.roll(fg, 1, 0) & np.roll(fg, -1, 0) & np.roll(fg, 1, 1) & np.roll(fg, -1, 1)
+    holes[0, :] = False
+    holes[-1, :] = False
+    holes[:, 0] = False
+    holes[:, -1] = False
+    ys, xs = np.where(holes)
+    for y, x in zip(ys.tolist(), xs.tolist()):
+        nbrs = np.array([arr[y - 1, x, :3], arr[y + 1, x, :3], arr[y, x - 1, :3], arr[y, x + 1, :3]], dtype=np.float32)
+        med = np.median(nbrs, axis=0)
+        arr[y, x, 0] = int(round(med[0]))
+        arr[y, x, 1] = int(round(med[1]))
+        arr[y, x, 2] = int(round(med[2]))
+        arr[y, x, 3] = 255
+    return Image.fromarray(arr)
+
+
 def _pack_sheet(rows_of_frames: list[list[Image.Image]], cell_px: int = 256) -> Image.Image:
     n_rows = len(rows_of_frames)
     n_cols = len(rows_of_frames[0])
@@ -698,10 +750,12 @@ def build_all() -> None:
     os.makedirs(PLAYER_OUT_DIR, exist_ok=True)
     os.makedirs(SCRATCH_DIR, exist_ok=True)
 
-    # 1. Master Idle + Sit
+    # 1. Master Idle + Sit (use regenerated chunky idle_right matching walk_right/run_right proportions!)
     master_path = _find_latest_artifact("raw_a_master_idle_sit")
     m_frames = _slice_strip(master_path, expected_rows=2, expected_cols=3, expected_art_h=52.0, tag="master")
-    idle_down, idle_right, idle_up = m_frames[0], m_frames[1], m_frames[2]
+    idle_down, _, idle_up = m_frames[0], m_frames[1], m_frames[2]
+    idle_r_frames = _slice_strip(_find_latest_artifact("raw_a_idle_right_chunky"), expected_rows=1, expected_cols=3, expected_art_h=51.0, tag="idle_r_chunky")
+    idle_right = _fill_enclosed_pinholes(idle_r_frames[0])
     idle_left = idle_right.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
     sit_down, sit_right, sit_up = m_frames[3], m_frames[4], m_frames[5]
     sit_left = sit_right.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
@@ -918,6 +972,29 @@ def build_all() -> None:
         chkd.rectangle([ox, 0, ox + czv - 1, czv + 39], outline=(80, 86, 98))
         chkd.text((ox + 14, 10), lbl, fill=(248, 224, 150))
     chk_w.save(os.path.join(SCRATCH_DIR, "walk_4dir_vs_run_check.png"))
+
+    # Left/Right Idle vs Walk vs Run head/foot height alignment collage
+    lr_cols = [
+        ("Idle Left", idle_left),
+        ("Walk Left F1", walk_left[0]),
+        ("Walk Left F4", walk_left[3]),
+        ("Idle Right", idle_right),
+        ("Walk Right F1", walk_right[0]),
+        ("Walk Right F4", walk_right[3]),
+        ("Run Right F0", run_right[0]),
+    ]
+    chk_lr = Image.new("RGB", (czv * len(lr_cols), czv + 40), (34, 38, 44))
+    chklr_d = ImageDraw.Draw(chk_lr)
+    for ci, (lbl, sp) in enumerate(lr_cols):
+        ox = ci * czv
+        chk_lr.paste(tile_v, (ox, 36))
+        sz = sp.resize((czv, czv), Image.Resampling.NEAREST)
+        chk_lr.paste(sz, (ox, 36), sz)
+        chklr_d.rectangle([ox, 0, ox + czv - 1, czv + 39], outline=(80, 86, 98))
+        chklr_d.text((ox + 12, 10), lbl, fill=(248, 224, 150))
+    chklr_d.line([(0, 36 + 12 * zv), (czv * len(lr_cols), 36 + 12 * zv)], fill=(70, 230, 220))
+    chklr_d.line([(0, 36 + 60 * zv), (czv * len(lr_cols), 36 + 60 * zv)], fill=(70, 230, 220))
+    chk_lr.save(os.path.join(ART_DIR, "m1b_idle_vs_walk_lr_check.png"))
     print("Exported all 7 player sheets & QA showcase visuals cleanly!")
 
 
