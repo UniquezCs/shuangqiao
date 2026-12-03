@@ -1400,6 +1400,8 @@ def _lock_head_from_idle(
     direction: str,
     sway_dx_seq: list[int] | None = None,
     bob_dy_seq: list[int] | None = None,
+    crown_sway_dx_seq: list[int] | None = None,
+    crown_cut_offset: int = 10,
 ) -> list[Image.Image]:
     """
     Replaces every moving frame's head pixel-for-pixel with the canonical Master Idle head anchored
@@ -1441,9 +1443,14 @@ def _lock_head_from_idle(
             erase |= (yy >= frame_collar_y) & (yy <= idle_collar_y + dy + 1) & (~fr_navy) & (xx >= 30 + dx)
         fr_arr[erase] = 0
 
-        # Composite shifted Master Idle head
+        # Composite shifted Master Idle head (optional upper hair-crown tilt sway)
         dst_ys = src_ys + dy
-        dst_xs = src_xs + dx
+        crown_sway = crown_sway_dx_seq[fi] if crown_sway_dx_seq else 0
+        if crown_sway != 0:
+            pix_dx = np.where(src_ys < idle_y_top + crown_cut_offset, dx + crown_sway, dx)
+            dst_xs = src_xs + pix_dx
+        else:
+            dst_xs = src_xs + dx
         ok = (dst_ys >= 0) & (dst_ys < CANVAS_ART) & (dst_xs >= 0) & (dst_xs < CANVAS_ART)
         fr_arr[dst_ys[ok], dst_xs[ok]] = idle_arr[src_ys[ok], src_xs[ok]]
 
@@ -1465,8 +1472,9 @@ def build_v3_locomotion() -> None:
             _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_walk_down_6f"), PALETTE_24, tag="v3_walk_down")),
             idle["down"],
             "down",
-            sway_dx_seq=walk_sway,
+            sway_dx_seq=None,
             bob_dy_seq=walk_bob,
+            crown_sway_dx_seq=walk_sway,
         ),
         "right": _lock_head_from_idle(
             _slice_v3_strip(_find_latest_artifact("raw_v3_walk_right_6f"), PALETTE_24, tag="v3_walk_right"),
