@@ -1489,6 +1489,7 @@ def build_v3_locomotion() -> None:
             bob_dy_seq=walk_bob,
         ),
     }
+    walk["right"][5] = walk["right"][0].copy()
     walk["left"] = _mirror_lr(walk["right"])
 
     run = {
