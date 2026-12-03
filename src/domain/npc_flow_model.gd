@@ -62,6 +62,28 @@ func evaluate_stall_offer(
 	return {"decision": "expensive", "entry": stocked_entries[0]}
 
 
+func desire_bonus_for_stock(stocked_entries: Array[Dictionary], preferred_items: Variant = []) -> float:
+	## Computes a modest stock-appeal bonus (0..28) based on item variety and preferred-item matches.
+	if stocked_entries.is_empty():
+		return 0.0
+	var pref_set: Dictionary = {}
+	if preferred_items is Array or preferred_items is PackedStringArray:
+		for p in preferred_items:
+			pref_set[str(p)] = true
+	var distinct_ids: Dictionary = {}
+	var pref_hits := 0
+	for entry in stocked_entries:
+		var item_id := str(entry.get("item_id", ""))
+		if item_id.is_empty() or distinct_ids.has(item_id):
+			continue
+		distinct_ids[item_id] = true
+		if pref_set.has(item_id):
+			pref_hits += 1
+	var variety_bonus := minf(12.0, float(distinct_ids.size()) * 3.0)
+	var pref_bonus := minf(16.0, float(pref_hits) * 8.0)
+	return variety_bonus + pref_bonus
+
+
 func build_stall_trade_offer(
 	archetype: Dictionary,
 	stocked_entries: Array[Dictionary],

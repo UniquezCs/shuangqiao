@@ -287,7 +287,34 @@ func _run_all() -> void:
 		expect_false(bool(far_res.get("heard", false)), "NPC at 320px ignores 240px shout")
 		expect_true(absf(test_npc.buy_desire - pre_desire) < 0.01, "Shout never inflates buy_desire")
 
+		# Open & stock stall, verify unaware willing customer inside 240px approaches via _wants_to_buy_current_stall
+		GameSession.stall.open_stall(Vector2(3280.0, 2402.0))
+		GameSession.stall.place_item("apple", 0, 0, 1, 1, 8)
+		test_npc.set_stall_active(true, Vector2(3280.0, 2402.0))
+
+		test_npc.has_bought_this_trip = false
+		test_npc.passed_stall_without_buying = false
+		test_npc.knows_stall_open = false
+		test_npc._trip_willing_roll = 0.05
+		test_npc.state = Npc2D.State.WALKING_ROUTE
+		test_npc.global_position = Vector2(3420.0, 2402.0)
+		var near_res: Dictionary = test_npc.on_hear_shout(Vector2(3280.0, 2402.0), 240.0)
+		expect_true(bool(near_res.get("heard", false)), "Willing NPC inside 240px hears shout")
+		expect_true(bool(near_res.get("approaching", false)), "Willing NPC approaches stocked stall on shout")
+		expect_true(absf(test_npc.buy_desire - pre_desire) < 0.01, "Shout near stall still does not inflate buy_desire")
+
+		# Unaware unwilling customer marks passed_stall_without_buying and does not approach
+		test_npc.state = Npc2D.State.WALKING_ROUTE
+		test_npc.knows_stall_open = false
+		test_npc.passed_stall_without_buying = false
+		test_npc._trip_willing_roll = 0.99
+		test_npc.global_position = Vector2(3340.0, 2402.0)
+		var unwilling_res: Dictionary = test_npc.on_hear_shout(Vector2(3280.0, 2402.0), 240.0)
+		expect_false(bool(unwilling_res.get("approaching", false)), "Unwilling NPC does not approach on shout")
+		expect_true(test_npc.passed_stall_without_buying, "Unwilling NPC marks passed_stall_without_buying")
+
 		# Passed without buying -> future shout does nothing
+		test_npc.state = Npc2D.State.WALKING_ROUTE
 		test_npc.passed_stall_without_buying = true
 		test_npc.global_position = Vector2(3350.0, 2402.0)
 		var passed_res: Dictionary = test_npc.on_hear_shout(Vector2(3280.0, 2402.0), 240.0)
@@ -300,6 +327,9 @@ func _run_all() -> void:
 		expect_true(test_npc.has_bought_this_trip, "resolve_trade(true) marks has_bought_this_trip")
 		var rebuy_res: Dictionary = test_npc.on_hear_shout(Vector2(3280.0, 2402.0), 240.0)
 		expect_false(bool(rebuy_res.get("approaching", false)), "Customer who already bought never buys again on this trip")
+
+		GameSession.pack_up_stall()
+		test_npc.set_stall_active(false, Vector2.ZERO)
 
 	# KEY_M opens & closes WorldMapModal
 	await send_key(KEY_M, 1)

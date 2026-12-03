@@ -156,6 +156,9 @@ func _test_economy_and_npc_eval() -> void:
 	assert(refuse_res["decision"] == "expensive")
 	assert(flow.build_stall_trade_offer(grandma, overpriced, Callable(DataRegistry, "get_item"), rng).is_empty())
 
+	assert(flow.desire_bonus_for_stock([], PackedStringArray(["apple"])) == 0.0)
+	assert(flow.desire_bonus_for_stock(fair_offer, PackedStringArray(["apple", "pear"])) > flow.desire_bonus_for_stock(fair_offer, ["cabbage"]))
+
 	assert(GameSession.is_item_sellable_on_stall("apple"))
 	assert(not GameSession.is_item_sellable_on_stall("hoe"))
 	assert(not GameSession.is_item_sellable_on_stall("apple_seed"))
