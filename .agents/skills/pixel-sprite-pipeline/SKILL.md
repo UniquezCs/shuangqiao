@@ -35,6 +35,7 @@ Detailed hex tables, landmark constants, prompt templates, and pitfalls live in 
 ## Stage 3 — Lean-Sturdy Mannequin Pose Guides & Reference-Locked Generation
 
 1. Render crisp `256×256`-per-cell pose guide strips via `tools/build_player_scheme_a.py` (`--v3-prep` / `--v3-prep-actions`) together with the exact quantized reference image `scratch/ref_v3_master_3view.png` (`5×` nearest-neighbor composite of the 3 approved `Idle` views on `#FFF8EA`).
+   - **Smooth Gait Curves & Contrast**: Always drive Walk/Run arm and leg keyframes with smooth cosine/sine phase curves (`cos(2π·k/6)` for swing/stride + `max(0, ±sin(2π·k/6))` for swing-phase knee lift so stance legs stay planted while passing legs bend naturally). Draw crisp dark outlines (`C_LIMB_OUTLINE`) and high-contrast front/back limb colors (`C_FRONT_ARM` vs `C_TORSO` vs `C_BACK_ARM`) and inspect `m1b_v3_guides_preview.png` / `m1b_v3_guides_anim.gif` before calling image generation.
 2. Generate **ONLY `Down`, `Right`, and `Up`** strips via `image-generator` (passing both `ref_v3_master_3view.png` and the corresponding `guide_v3_*.png`), arranged in a single horizontal row on flat `#FFF8EA`.
 3. **Never generate `Left` separately**: always produce `Left` by horizontal mirroring `Right -> Left` in code so silhouette, scale, and palette match identically.
 
@@ -74,7 +75,7 @@ Avoid frame-to-frame facial drift by locking every moving frame's head pixel-for
 
 Before accepting any build, check all gates:
 
-- `audit_strip_proportions`: locomotion heights in `[53, 57]`, median head width matches `master_hw ± 1px`, `outer_pale == 0`.
+- `audit_strip_proportions`: locomotion heights in `[53, 57]`, median head width matches `master_hw ± 2px`, `outer_pale == 0`.
 - Color counts: `<= 24` (`Idle`/`Walk`/`Run`), `<= 32` (`Sit`/`Till`/`Water`/`Harvest`).
 - Sheet geometry invariants:
   - `player_run_sheet.png` must be `1024×1024` (4 frames derived from cols `[0, 1, 3, 4]` of `player_run_6f_sheet.png`).

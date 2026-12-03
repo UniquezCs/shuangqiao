@@ -62,9 +62,10 @@ BG_CREAM = (255, 248, 234)
 C_BACK_LEG = (46, 52, 64)
 C_FRONT_LEG = (124, 132, 146)
 C_SHOE = (24, 26, 30)
-C_BACK_ARM = (36, 56, 94)
-C_FRONT_ARM = (78, 114, 174)
+C_BACK_ARM = (28, 42, 72)
+C_FRONT_ARM = (108, 152, 214)
 C_TORSO = (54, 86, 140)
+C_LIMB_OUTLINE = (20, 24, 34)
 C_SKIN = (224, 174, 128)
 C_HAIR = (24, 26, 32)
 C_STOOL = (138, 92, 52)
@@ -114,6 +115,7 @@ def _draw_v2_mannequin_side(
     front_arm_ang: float,
     head_tilt: float = 0.0,
     torso_dip_px: float = 0.0,
+    elbow_bend: float = 0.22,
 ) -> tuple[tuple[float, float], tuple[float, float]]:
     """
     Unified 256px-cell right-facing mannequin strictly locked to:
@@ -130,15 +132,22 @@ def _draw_v2_mannequin_side(
         ky = hip_pt[1] + np.cos(hip_a) * thigh
         fx = kx + np.sin(hip_a - knee_b) * shin
         fy = ky + np.cos(hip_a - knee_b) * shin
+        _draw_thick_seg(draw, hip_pt, (kx, ky), 28, C_LIMB_OUTLINE)
+        _draw_thick_seg(draw, (kx, ky), (fx, fy), 24, C_LIMB_OUTLINE)
+        draw.ellipse([fx - 15, fy - 8, fx + 22, fy + 10], fill=C_LIMB_OUTLINE)
         _draw_thick_seg(draw, hip_pt, (kx, ky), 24, col)
         _draw_thick_seg(draw, (kx, ky), (fx, fy), 20, col)
         draw.ellipse([fx - 13, fy - 6, fx + 20, fy + 8], fill=C_SHOE)
 
     def _arm(sh_pt: tuple[float, float], arm_a: float, col: tuple[int, int, int]) -> tuple[float, float]:
+        eff_bend = elbow_bend + 0.14 * max(0.0, arm_a)
         ux = sh_pt[0] + np.sin(arm_a) * 28.0
         uy = sh_pt[1] + np.cos(arm_a) * 28.0
-        hx = ux + np.sin(arm_a + 0.35) * 24.0
-        hy = uy + np.cos(arm_a + 0.35) * 24.0
+        hx = ux + np.sin(arm_a + eff_bend) * 24.0
+        hy = uy + np.cos(arm_a + eff_bend) * 24.0
+        _draw_thick_seg(draw, sh_pt, (ux, uy), 22, C_LIMB_OUTLINE)
+        _draw_thick_seg(draw, (ux, uy), (hx, hy), 19, C_LIMB_OUTLINE)
+        draw.ellipse([hx - 10, hy - 10, hx + 10, hy + 10], fill=C_LIMB_OUTLINE)
         _draw_thick_seg(draw, sh_pt, (ux, uy), 18, col)
         _draw_thick_seg(draw, (ux, uy), (hx, hy), 15, col)
         draw.ellipse([hx - 8, hy - 8, hx + 8, hy + 8], fill=C_SKIN)
@@ -191,7 +200,10 @@ def _draw_v2_mannequin_fb(
     def _fb_leg(lx: float, lift: float, col: tuple[int, int, int]) -> None:
         fy = foot_y - 8.0 - lift
         knee_y = 0.5 * (hip_y + fy) - lift * 0.25
-        kx = lx + (-4.0 if lx < cx else 4.0)
+        kx = lx + (-1.0 if lx < cx else 1.0) * min(5.0, lift * 0.25)
+        _draw_thick_seg(draw, (lx, hip_y), (kx, knee_y), 26, C_LIMB_OUTLINE)
+        _draw_thick_seg(draw, (kx, knee_y), (lx, fy), 23, C_LIMB_OUTLINE)
+        draw.ellipse([lx - 13, fy - 8, lx + 13, fy + 10], fill=C_LIMB_OUTLINE)
         _draw_thick_seg(draw, (lx, hip_y), (kx, knee_y), 22, col)
         _draw_thick_seg(draw, (kx, knee_y), (lx, fy), 19, col)
         draw.ellipse([lx - 11, fy - 6, lx + 11, fy + 8], fill=C_SHOE)
@@ -201,6 +213,9 @@ def _draw_v2_mannequin_fb(
         hy = sh_y + 54.0 - swing_y
         ex = 0.5 * (sx + hx) + (4.0 if sx > cx else -4.0)
         ey = 0.5 * (sh_y + hy)
+        _draw_thick_seg(draw, (sx, sh_y + 6.0), (ex, ey), 21, C_LIMB_OUTLINE)
+        _draw_thick_seg(draw, (ex, ey), (hx, hy), 19, C_LIMB_OUTLINE)
+        draw.ellipse([hx - 10, hy - 10, hx + 10, hy + 10], fill=C_LIMB_OUTLINE)
         _draw_thick_seg(draw, (sx, sh_y + 6.0), (ex, ey), 17, col)
         _draw_thick_seg(draw, (ex, ey), (hx, hy), 15, col)
         draw.ellipse([hx - 8, hy - 8, hx + 8, hy + 8], fill=C_SKIN)
@@ -1399,55 +1414,113 @@ def generate_v3_prep_assets() -> None:
     idle, _ = _load_v3_idle()
     _ensure_v3_master_ref(idle)
 
-    # 2. Lean-sturdy v3 locomotion guides (Walk & Run x Down/Right/Up)
+    # 2. Lean-sturdy v3 locomotion guides with smooth cosine/sine arm+leg gait progression across all 6 frames
+    thetas = [2.0 * np.pi * k / 6.0 for k in range(6)]
     walk_side_poses = [
-        (1.0, 0.06, -0.30, 0.10, 0.34, 0.08, 0.24, -0.22),
-        (0.0, 0.07, -0.12, 0.24, 0.14, 0.18, 0.10, -0.08),
-        (2.0, 0.06, 0.14, 0.32, -0.18, 0.06, -0.14, 0.16),
-        (1.0, 0.06, 0.34, 0.08, -0.30, 0.10, -0.22, 0.24),
-        (0.0, 0.07, 0.14, 0.18, -0.12, 0.24, -0.08, 0.10),
-        (2.0, 0.06, -0.18, 0.06, 0.14, 0.32, 0.16, -0.14),
+        (
+            1.5 * (1.0 - ph * ph),
+            0.06,
+            -0.36 * ph,
+            0.10 + 0.48 * max(0.0, +sw) + 0.08 * max(0.0, ph),
+            +0.36 * ph,
+            0.10 + 0.48 * max(0.0, -sw) + 0.08 * max(0.0, -ph),
+            +0.52 * ph,
+            -0.52 * ph,
+        )
+        for ph, sw in ((float(np.cos(th)), float(np.sin(th))) for th in thetas)
     ]
     walk_fb_poses = [
-        (0.0, 14.0, 0.0, -8.0, 8.0),
-        (0.0, 6.0, 0.0, -3.0, 3.0),
-        (2.0, 0.0, 0.0, 0.0, 0.0),
-        (0.0, 0.0, 14.0, 8.0, -8.0),
-        (0.0, 0.0, 6.0, 3.0, -3.0),
-        (2.0, 0.0, 0.0, 0.0, 0.0),
+        (
+            2.0 * (1.0 - abs(ph)),
+            max(0.0, 14.0 * ph),
+            max(0.0, -14.0 * ph),
+            -10.0 * ph,
+            +10.0 * ph,
+        )
+        for ph in (float(np.cos(th)) for th in thetas)
     ]
     run_side_poses = [
-        (0.0, 0.16, -0.52, 0.30, 0.62, 0.20, 0.52, -0.48),
-        (0.0, 0.16, -0.20, 0.65, 0.24, 0.46, 0.20, -0.18),
-        (4.0, 0.16, 0.30, 0.74, -0.40, 0.20, -0.32, 0.36),
-        (0.0, 0.16, 0.62, 0.20, -0.52, 0.30, -0.48, 0.52),
-        (0.0, 0.16, 0.24, 0.46, -0.20, 0.65, -0.18, 0.20),
-        (4.0, 0.16, -0.40, 0.20, 0.30, 0.74, 0.36, -0.32),
+        (
+            5.0 * (1.0 - ph * ph),
+            0.16,
+            -0.64 * ph,
+            0.18 + 0.92 * max(0.0, +sw) + 0.18 * max(0.0, ph),
+            +0.64 * ph,
+            0.18 + 0.92 * max(0.0, -sw) + 0.18 * max(0.0, -ph),
+            +0.76 * ph,
+            -0.76 * ph,
+        )
+        for ph, sw in ((float(np.cos(th)), float(np.sin(th))) for th in thetas)
     ]
     run_fb_poses = [
-        (0.0, 22.0, 0.0, -14.0, 16.0),
-        (0.0, 10.0, 4.0, -6.0, 7.0),
-        (4.0, 4.0, 14.0, 7.0, -6.0),
-        (0.0, 0.0, 22.0, 16.0, -14.0),
-        (0.0, 4.0, 10.0, 7.0, -6.0),
-        (4.0, 14.0, 4.0, -6.0, 7.0),
+        (
+            4.0 * (1.0 - abs(ph)),
+            max(0.0, 24.0 * ph),
+            max(0.0, -24.0 * ph),
+            -18.0 * ph,
+            +18.0 * ph,
+        )
+        for ph in (float(np.cos(th)) for th in thetas)
     ]
 
-    for act_name, side_poses, fb_poses, spread in (
-        ("walk", walk_side_poses, walk_fb_poses, 0.0),
-        ("run", run_side_poses, run_fb_poses, 5.0),
+    guide_rows: list[tuple[str, Image.Image]] = []
+    for act_name, side_poses, fb_poses, spread, elbow_b in (
+        ("walk", walk_side_poses, walk_fb_poses, 0.0, 0.22),
+        ("run", run_side_poses, run_fb_poses, 5.0, 0.92),
     ):
+        im_down, d_down = _new_cell_strip(6, 1)
+        for i, p in enumerate(fb_poses):
+            _draw_v2_mannequin_fb(d_down, i * CELL_PX + 128.0, G_FOOT_Y, "down", *p, l_arm_spread_px=spread, r_arm_spread_px=spread)
+        im_down.save(os.path.join(SCRATCH_DIR, f"guide_v3_{act_name}_down_6f.png"))
+        guide_rows.append((f"{act_name.upper()} DOWN", im_down))
+
         im_r, d_r = _new_cell_strip(6, 1)
         for i, p in enumerate(side_poses):
-            _draw_v2_mannequin_side(d_r, i * CELL_PX + 128.0, G_FOOT_Y, *p)
+            _draw_v2_mannequin_side(d_r, i * CELL_PX + 128.0, G_FOOT_Y, *p, elbow_bend=elbow_b)
         im_r.save(os.path.join(SCRATCH_DIR, f"guide_v3_{act_name}_right_6f.png"))
-        for fdir in ("down", "up"):
-            im_fb, d_fb = _new_cell_strip(6, 1)
-            for i, p in enumerate(fb_poses):
-                _draw_v2_mannequin_fb(d_fb, i * CELL_PX + 128.0, G_FOOT_Y, fdir, *p, l_arm_spread_px=spread, r_arm_spread_px=spread)
-            im_fb.save(os.path.join(SCRATCH_DIR, f"guide_v3_{act_name}_{fdir}_6f.png"))
+        guide_rows.append((f"{act_name.upper()} RIGHT", im_r))
 
-    print("Prepared v3 master reference and 6 lean-sturdy locomotion guides in:", SCRATCH_DIR)
+        im_up, d_up = _new_cell_strip(6, 1)
+        for i, p in enumerate(fb_poses):
+            _draw_v2_mannequin_fb(d_up, i * CELL_PX + 128.0, G_FOOT_Y, "up", *p, l_arm_spread_px=spread, r_arm_spread_px=spread)
+        im_up.save(os.path.join(SCRATCH_DIR, f"guide_v3_{act_name}_up_6f.png"))
+        guide_rows.append((f"{act_name.upper()} UP", im_up))
+
+    # Stacked preview sheet with crisp labels and F1..F6 headers
+    lw = 148
+    hh = 32
+    pv = Image.new("RGB", (lw + 6 * CELL_PX, hh + len(guide_rows) * CELL_PX), (30, 34, 40))
+    pd = ImageDraw.Draw(pv)
+    for ci in range(6):
+        ox = lw + ci * CELL_PX
+        pd.rectangle([ox, 0, ox + CELL_PX - 1, hh - 1], fill=(34, 38, 46), outline=(72, 78, 90))
+        pd.text((ox + CELL_PX // 2 - 8, 9), f"F{ci + 1}", fill=(248, 224, 150))
+    for ri, (rlbl, rim) in enumerate(guide_rows):
+        oy = hh + ri * CELL_PX
+        pd.rectangle([0, oy, lw - 1, oy + CELL_PX - 1], fill=(34, 38, 46), outline=(72, 78, 90))
+        pd.text((16, oy + CELL_PX // 2 - 8), rlbl, fill=(248, 224, 150))
+        pv.paste(rim, (lw, oy))
+        for ci in range(6):
+            ox = lw + ci * CELL_PX
+            pd.rectangle([ox, oy, ox + CELL_PX - 1, oy + CELL_PX - 1], outline=(180, 172, 156))
+    pv.save(os.path.join(ART_DIR, "m1b_v3_guides_preview.png"))
+
+    # Playable 2x3 animated GIF (row 0 = Walk Down/Right/Up, row 1 = Run Down/Right/Up)
+    anim_frames: list[Image.Image] = []
+    for k in range(6):
+        gf = Image.new("RGB", (3 * CELL_PX, 2 * CELL_PX), (30, 34, 40))
+        gdr = ImageDraw.Draw(gf)
+        for ri, (lbl, rim) in enumerate(guide_rows):
+            gc = ri % 3
+            gr = ri // 3
+            ox, oy = gc * CELL_PX, gr * CELL_PX
+            gf.paste(rim.crop((k * CELL_PX, 0, (k + 1) * CELL_PX, CELL_PX)), (ox, oy))
+            gdr.rectangle([ox, oy, ox + CELL_PX - 1, oy + CELL_PX - 1], outline=(80, 86, 98))
+            gdr.text((ox + 10, oy + 8), f"{lbl} F{k + 1}", fill=(40, 44, 52))
+        anim_frames.append(gf)
+    _save_gif(anim_frames, os.path.join(ART_DIR, "m1b_v3_guides_anim.gif"), fps=8)
+
+    print("Prepared v3 master reference, 6 smooth gait guides, m1b_v3_guides_preview.png, and m1b_v3_guides_anim.gif in:", ART_DIR)
 
 
 def _export_v3_locomotion_contact(idle: dict[str, Image.Image], walk: dict[str, list[Image.Image]], run: dict[str, list[Image.Image]]) -> None:
