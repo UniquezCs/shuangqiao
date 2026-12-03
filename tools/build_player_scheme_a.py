@@ -1347,22 +1347,132 @@ def _export_v3_locomotion_contact(idle: dict[str, Image.Image], walk: dict[str, 
     cs.save(os.path.join(ART_DIR, "m1b_v3_locomotion_contact.png"))
 
 
+def _is_navy_jacket(arr: np.ndarray) -> np.ndarray:
+    fg = arr[:, :, 3] > 0
+    r = arr[:, :, 0].astype(np.int32)
+    g = arr[:, :, 1].astype(np.int32)
+    b = arr[:, :, 2].astype(np.int32)
+    return fg & ((b - r) > 10) & (b >= 45) & (g >= 30)
+
+
+def _find_collar_top(arr: np.ndarray) -> int:
+    navy = _is_navy_jacket(arr)
+    for y in range(24, 35):
+        if int(np.sum(navy[y])) >= 2:
+            return y
+    # Fallback to narrowest neck row in 24..34
+    fg = arr[:, :, 3] > 0
+    best_y, best_w = 29, 999
+    for y in range(24, 35):
+        xs = np.where(fg[y])[0]
+        if len(xs):
+            w = int(xs.max() - xs.min() + 1)
+            if w < best_w:
+                best_w, best_y = w, y
+    return best_y
+
+
+def _extract_idle_head_mask(idle_img: Image.Image, direction: str) -> tuple[np.ndarray, int, float]:
+    """Extracts exact canonical head pixels from Master Idle down/right/up cleanly above the collar line."""
+    arr = np.array(idle_img.convert("RGBA"), dtype=np.uint8)
+    fg = arr[:, :, 3] > 0
+    idle_collar_y = _find_collar_top(arr)
+    navy = _is_navy_jacket(arr)
+    yy, xx = np.indices((CANVAS_ART, CANVAS_ART))
+    if direction == "right":
+        head_mask = fg & ((yy < idle_collar_y) | ((yy <= idle_collar_y + 1) & (~navy) & (xx >= 30)))
+    else:
+        head_mask = fg & (yy < idle_collar_y)
+    _, hxs = np.where(head_mask)
+    idle_hcx = float(np.median(hxs)) if len(hxs) else 32.0
+    return head_mask, idle_collar_y, idle_hcx
+
+
+def _lock_head_from_idle(frames: list[Image.Image], idle_img: Image.Image, direction: str) -> list[Image.Image]:
+    """
+    Replaces every moving frame's head pixel-for-pixel with the canonical Master Idle head anchored
+    to the frame's exact vertical head-top bounce (dy = frame_y_top - idle_y_top), preserving uniform
+    frame heights while overlapping cleanly onto the frame's moving collar.
+    """
+    idle_arr = np.array(idle_img.convert("RGBA"), dtype=np.uint8)
+    idle_ys = np.where(idle_arr[:, :, 3] > 0)[0]
+    idle_y_top = int(idle_ys.min()) if len(idle_ys) else 6
+    head_mask, idle_collar_y, idle_hcx = _extract_idle_head_mask(idle_img, direction)
+    src_ys, src_xs = np.where(head_mask)
+    yy, xx = np.indices((CANVAS_ART, CANVAS_ART))
+
+    locked: list[Image.Image] = []
+    for fr in frames:
+        fr_arr = np.array(fr.convert("RGBA"), dtype=np.uint8)
+        fr_ys = np.where(fr_arr[:, :, 3] > 0)[0]
+        frame_y_top = int(fr_ys.min()) if len(fr_ys) else idle_y_top
+        frame_collar_y = _find_collar_top(fr_arr)
+        dy = max(-2, min(2, frame_y_top - idle_y_top))
+        if direction == "right":
+            _, fxs = np.where((fr_arr[:, :, 3] > 0) & (yy < frame_collar_y))
+            frame_hcx = float(np.median(fxs)) if len(fxs) else idle_hcx
+            dx = max(-1, min(2, int(round(frame_hcx - idle_hcx))))
+        else:
+            dx = 0
+
+        # Cleanly erase original moving frame head pixels above collar (plus chin region on right)
+        fr_navy = _is_navy_jacket(fr_arr)
+        erase = yy < frame_collar_y
+        if direction == "right":
+            erase |= (yy >= frame_collar_y) & (yy <= idle_collar_y + dy + 1) & (~fr_navy) & (xx >= 30 + dx)
+        fr_arr[erase] = 0
+
+        # Composite shifted Master Idle head
+        dst_ys = src_ys + dy
+        dst_xs = src_xs + dx
+        ok = (dst_ys >= 0) & (dst_ys < CANVAS_ART) & (dst_xs >= 0) & (dst_xs < CANVAS_ART)
+        fr_arr[dst_ys[ok], dst_xs[ok]] = idle_arr[src_ys[ok], src_xs[ok]]
+
+        clean = _fill_enclosed_pinholes(Image.fromarray(fr_arr))
+        locked.append(snap_to_palette(clean, PALETTE_24))
+    return locked
+
+
 def build_v3_locomotion() -> None:
     os.makedirs(PLAYER_OUT_DIR, exist_ok=True)
     os.makedirs(SCRATCH_DIR, exist_ok=True)
     idle, master_hws = _load_v3_idle()
 
     walk = {
-        "down": _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_walk_down_6f"), PALETTE_24, tag="v3_walk_down")),
-        "right": _slice_v3_strip(_find_latest_artifact("raw_v3_walk_right_6f"), PALETTE_24, tag="v3_walk_right"),
-        "up": _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_walk_up_6f"), PALETTE_24, tag="v3_walk_up")),
+        "down": _lock_head_from_idle(
+            _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_walk_down_6f"), PALETTE_24, tag="v3_walk_down")),
+            idle["down"],
+            "down",
+        ),
+        "right": _lock_head_from_idle(
+            _slice_v3_strip(_find_latest_artifact("raw_v3_walk_right_6f"), PALETTE_24, tag="v3_walk_right"),
+            idle["right"],
+            "right",
+        ),
+        "up": _lock_head_from_idle(
+            _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_walk_up_6f"), PALETTE_24, tag="v3_walk_up")),
+            idle["up"],
+            "up",
+        ),
     }
     walk["left"] = _mirror_lr(walk["right"])
 
     run = {
-        "down": _slice_v3_strip(_find_latest_artifact("raw_v3_run_down_6f"), PALETTE_24, tag="v3_run_down"),
-        "right": _slice_v3_strip(_find_latest_artifact("raw_v3_run_right_6f"), PALETTE_24, tag="v3_run_right"),
-        "up": _slice_v3_strip(_find_latest_artifact("raw_v3_run_up_6f"), PALETTE_24, tag="v3_run_up"),
+        "down": _lock_head_from_idle(
+            _slice_v3_strip(_find_latest_artifact("raw_v3_run_down_6f"), PALETTE_24, tag="v3_run_down"),
+            idle["down"],
+            "down",
+        ),
+        "right": _lock_head_from_idle(
+            _slice_v3_strip(_find_latest_artifact("raw_v3_run_right_6f"), PALETTE_24, tag="v3_run_right"),
+            idle["right"],
+            "right",
+        ),
+        "up": _lock_head_from_idle(
+            _slice_v3_strip(_find_latest_artifact("raw_v3_run_up_6f"), PALETTE_24, tag="v3_run_up"),
+            idle["up"],
+            "up",
+        ),
     }
     run["left"] = _mirror_lr(run["right"])
 
