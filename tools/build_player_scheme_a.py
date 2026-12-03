@@ -1831,26 +1831,46 @@ def _lock_head_from_idle(
                     ):
                         for cy, cx in comp:
                             erase[cy, cx] = True
-                erase |= (
-                    (yy >= idle_collar_y + dy - 1)
-                    & (yy <= idle_collar_y + dy + 2)
-                    & (xx >= dst_xmin + 1)
-                    & (xx <= dst_xmax - 1)
-                    & (~fr_navy)
-                    & (~fr_tool)
-                )
                 if direction == "down":
                     is_skin = (fr_arr[:, :, 3] > 0) & (fr_arr[:, :, 0] > 160) & (fr_arr[:, :, 1] > 95) & (fr_arr[:, :, 2] < 140)
                     touches_head = _dilate8(dst_head_mask)
                     erase |= (
                         (yy >= idle_y_top + dy + 8)
-                        & (yy <= idle_collar_y + dy + 1)
+                        & (yy <= idle_collar_y + dy - 1)
                         & (xx >= dst_xmin - 1)
                         & (xx <= dst_xmax + 1)
                         & (~fr_navy)
                         & (~fr_tool)
                         & (is_skin | (dark_fg & touches_head))
                     )
+                    vis_sk = np.zeros_like(is_skin)
+                    sky, skx = np.where(
+                        is_skin
+                        & (yy >= idle_collar_y + dy)
+                        & (yy <= idle_collar_y + dy + 1)
+                        & (xx >= dst_xmin + 1)
+                        & (xx <= dst_xmax - 1)
+                    )
+                    for sy, sx in zip(sky.tolist(), skx.tolist()):
+                        if vis_sk[sy, sx]:
+                            continue
+                        q = deque([(sy, sx)])
+                        vis_sk[sy, sx] = True
+                        scomp: list[tuple[int, int]] = []
+                        max_sy = sy
+                        while q:
+                            cy, cx = q.popleft()
+                            scomp.append((cy, cx))
+                            if cy > max_sy:
+                                max_sy = cy
+                            for ny in range(max(0, cy - 1), min(CANVAS_ART, cy + 2)):
+                                for nx in range(max(0, cx - 1), min(CANVAS_ART, cx + 2)):
+                                    if not vis_sk[ny, nx] and is_skin[ny, nx]:
+                                        vis_sk[ny, nx] = True
+                                        q.append((ny, nx))
+                        if max_sy <= idle_collar_y + dy + 2:
+                            for cy, cx in scomp:
+                                erase[cy, cx] = True
             fr_arr[erase] = 0
 
             if keep_front_tool_over_head:
@@ -1879,6 +1899,22 @@ def _lock_head_from_idle(
             else:
                 paste_ok = ok
             fr_arr[dst_ys[paste_ok], dst_xs[paste_ok]] = idle_arr[src_ys[paste_ok], src_xs[paste_ok]]
+
+            if np.any(dst_head_mask):
+                for y in range(max(1, idle_collar_y + dy - 1), min(CANVAS_ART - 1, idle_collar_y + dy + 2)):
+                    for x in range(max(0, dst_xmin + 1), min(CANVAS_ART, dst_xmax)):
+                        if (
+                            fr_arr[y, x, 3] == 0
+                            and np.any(fr_arr[max(0, y - 2):y, x, 3] > 0)
+                            and np.any(fr_arr[y + 1:min(CANVAS_ART, y + 3), x, 3] > 0)
+                        ):
+                            sy_s, sx_s = y - dy, x - dx
+                            if 0 <= sy_s < CANVAS_ART and 0 <= sx_s < CANVAS_ART and idle_arr[sy_s, sx_s, 3] > 0:
+                                fr_arr[y, x] = idle_arr[sy_s, sx_s]
+                            elif fr_arr[y + 1, x, 3] > 0:
+                                fr_arr[y, x] = fr_arr[y + 1, x]
+                            elif y + 2 < CANVAS_ART and fr_arr[y + 2, x, 3] > 0:
+                                fr_arr[y, x] = fr_arr[y + 2, x]
 
         clean = _fill_enclosed_pinholes(Image.fromarray(fr_arr))
         snapped = snap_to_palette(clean, palette)
