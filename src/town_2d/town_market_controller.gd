@@ -11,7 +11,8 @@ const Inspector2D := preload("res://src/town_2d/inspector_2d.gd")
 const RainWeatherLayer := preload("res://src/town_2d/rain_weather_layer.gd")
 
 const SHOUT_COOLDOWN_SEC: float = 4.5
-const SHOUT_RADIUS_PX: float = 520.0
+const SHOUT_RADIUS_PX: float = 240.0
+const HOME_GATE_POS := Vector2(382.0, 815.0)
 const HOLD_PACKUP_SEC: float = 0.60
 const PACKUP_BASE_SEC: float = 0.35
 const PACKUP_PER_ITEM_SEC: float = 0.22
@@ -97,6 +98,10 @@ var _inspector: Inspector2D = null
 var _weather_layer: RainWeatherLayer = null
 var _active_haggle_npc: Npc2D = null
 var _curfew_warned_day: int = -1
+var _warned_2130_day: int = -1
+var _triggered_curfew_day: int = -1
+var _portal_grace_timer: float = 0.50
+var _portal_leaving: bool = false
 var _last_clock_minute: int = -1
 var _hold_packup_ring: TownWorldWidgets.HoldPackupRing = null
 var _blanket_preview: TownWorldWidgets.BlanketPlacementPreview = null
@@ -159,29 +164,84 @@ func _on_weather_changed(weather: String) -> void:
 
 
 func _setup_home_portal() -> void:
-	var b_home := TownLayoutData.get_building("b_r5_e2")
-	var door_pos: Vector2 = b_home.get("door_pos", Vector2(5820.0, 2945.0))
 	var portal := Area2D.new()
 	portal.name = "HomePortal"
-	portal.position = door_pos
+	portal.position = HOME_GATE_POS
 	portal.collision_layer = 1
 	portal.collision_mask = 0
 	portal.set_meta("interact_id", "home_portal")
 	var col := CollisionShape2D.new()
 	var csh := CircleShape2D.new()
-	csh.radius = 74.0
+	csh.radius = 78.0
 	col.shape = csh
 	portal.add_child(col)
 	add_child(portal)
 
+	var edge := Area2D.new()
+	edge.name = "HomeEdgeTrigger"
+	edge.position = Vector2(354.0, 815.0)
+	edge.collision_layer = 0
+	edge.collision_mask = 4
+	var ecol := CollisionShape2D.new()
+	var esh := RectangleShape2D.new()
+	esh.size = Vector2(28.0, 148.0)
+	ecol.shape = esh
+	edge.add_child(ecol)
+	edge.body_entered.connect(_on_home_edge_entered)
+	add_child(edge)
+
+	var sign_panel := PanelContainer.new()
+	sign_panel.name = "HomeGateSign"
+	sign_panel.position = Vector2(362.0, 728.0)
+	sign_panel.z_index = 4
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.24, 0.17, 0.11, 0.90)
+	sb.border_width_left = 1
+	sb.border_width_top = 1
+	sb.border_width_right = 1
+	sb.border_width_bottom = 1
+	sb.border_color = Color(0.84, 0.72, 0.50, 0.85)
+	sb.corner_radius_top_left = 4
+	sb.corner_radius_top_right = 4
+	sb.corner_radius_bottom_left = 4
+	sb.corner_radius_bottom_right = 4
+	sb.content_margin_left = 7
+	sb.content_margin_right = 7
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	sign_panel.add_theme_stylebox_override("panel", sb)
+	var slbl := Label.new()
+	slbl.text = "← 往小院菜地"
+	slbl.add_theme_color_override("font_color", Color(0.99, 0.94, 0.82, 1.0))
+	slbl.add_theme_font_size_override("font_size", 11)
+	sign_panel.add_child(slbl)
+	add_child(sign_panel)
+
+
+func _on_home_edge_entered(body: Node2D) -> void:
+	if _portal_leaving or _portal_grace_timer > 0.0 or _ui_dialogue_open or not _ui_active_panel.is_empty():
+		return
+	if body == player:
+		_portal_leaving = true
+		call_deferred("_leave_to_home_yard")
+
+
+func _leave_to_home_yard() -> void:
+	if _blanket_placed:
+		pack_up_and_clear_blanket()
+	EventBus.scene_change_requested.emit("home_yard", "from_town")
+
 
 func _apply_entry_spawn() -> void:
+	_portal_grace_timer = 0.50
+	_portal_leaving = false
 	if player == null:
 		return
 	if GameSession.current_spawn_id == "from_home":
-		var b_home := TownLayoutData.get_building("b_r5_e2")
-		var door_pos: Vector2 = b_home.get("door_pos", TownLayoutData.PLAYER_START_POS)
-		player.global_position = door_pos + Vector2(0.0, 56.0)
+		player.global_position = Vector2(452.0, 815.0)
+		player.facing_dir = "right"
+		if camera:
+			camera.reset_smoothing()
 		GameSession.current_spawn_id = "default"
 
 
@@ -408,6 +468,9 @@ func _find_nearest_pending_npc() -> Npc2D:
 
 
 func _process(delta: float) -> void:
+	if _portal_grace_timer > 0.0:
+		_portal_grace_timer = maxf(0.0, _portal_grace_timer - delta)
+
 	if not _ui_dialogue_open and _ui_active_panel.is_empty():
 		var reached_end := GameSession.clock.tick(delta)
 		var cur_min := int(floor(GameSession.clock.minute_of_day))
@@ -420,9 +483,12 @@ func _process(delta: float) -> void:
 		elif _mood_tween == null or not _mood_tween.is_running():
 			if canvas_modulate:
 				canvas_modulate.color = GameSession.clock.get_ambient_color()
-		if reached_end and _curfew_warned_day != GameSession.clock.day:
-			_curfew_warned_day = GameSession.clock.day
-			EventBus.toast_requested.emit("天色已晚（22:00），请回老陈家小院歇息结算今日账目！", Color(1.0, 0.88, 0.62, 1.0))
+		if GameSession.clock.minute_of_day >= 1290.0 and _warned_2130_day != GameSession.clock.day and not reached_end:
+			_warned_2130_day = GameSession.clock.day
+			EventBus.toast_requested.emit("已近晚间九点半，十点前请记得出西门回小院！", Color(1.0, 0.88, 0.62, 1.0))
+		if reached_end and _triggered_curfew_day != GameSession.clock.day:
+			_triggered_curfew_day = GameSession.clock.day
+			EventBus.curfew_triggered.emit(true)
 
 	if _shout_cooldown > 0.0:
 		_shout_cooldown = maxf(0.0, _shout_cooldown - delta)
@@ -457,7 +523,7 @@ func _process(delta: float) -> void:
 				if iid == "lottery":
 					prompt_txt = "[E] 彩票 ¥2"
 				elif iid == "home_portal":
-					prompt_txt = "[E] 回老陈家小院"
+					prompt_txt = "[E] 出西门回小院菜地"
 				var screen_pos: Vector2 = get_viewport().get_canvas_transform() * (target as Node2D).global_position
 				_emit_prompt_if_changed(true, prompt_txt, screen_pos)
 				return
@@ -757,7 +823,7 @@ func _handle_shout_hawk() -> Dictionary:
 	if ysort_world:
 		var ring := TownWorldWidgets.ShoutWaveRing.new()
 		ring.global_position = player.global_position + Vector2(0.0, -18.0)
-		ring.max_radius = SHOUT_RADIUS_PX * 0.85
+		ring.max_radius = SHOUT_RADIUS_PX * 0.92
 		ring.z_index = 5
 		ysort_world.add_child(ring)
 

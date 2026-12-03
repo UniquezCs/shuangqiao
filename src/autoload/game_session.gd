@@ -268,7 +268,7 @@ func return_stall_placement_to_inventory(uid: int) -> bool:
 	return true
 
 
-func sleep_and_advance_day() -> Dictionary:
+func sleep_and_advance_day(forced_late: bool = false) -> Dictionary:
 	if stall.is_open:
 		pack_up_stall()
 	is_begging = false
@@ -284,13 +284,14 @@ func sleep_and_advance_day() -> Dictionary:
 			family_flags["father_bond"] = int(family_flags.get("father_bond", 0)) + 2
 
 	var summary := economy.build_daily_summary(finished_day, cash)
+	summary["forced_late"] = forced_late
 	if not bill_res.is_empty():
 		summary["bill_outcome"] = bill_res
 	farm.advance_day()
 	clock.next_day()
 	foraged_spots_today.clear()
 	economy.reset_daily_ledger()
-	stamina.reset_morning(0.0)
+	stamina.reset_morning(20.0 if forced_late else 0.0)
 	_last_emitted_stamina_int = int(round(stamina.current))
 	if is_rainy_today():
 		auto_water_planted_plots()
@@ -322,13 +323,26 @@ func consume_stamina(amount: float) -> bool:
 func drain_sprint_stamina(delta: float) -> bool:
 	var rate := get_stamina_cost("sprint_per_sec")
 	if rate <= 0.0:
-		rate = 3.5
+		rate = 1.2
 	var ok := stamina.drain(rate, delta)
 	var cur_int := int(round(stamina.current))
 	if cur_int != _last_emitted_stamina_int or not ok:
 		_last_emitted_stamina_int = cur_int
 		EventBus.stamina_changed.emit(stamina.current, stamina.max_stamina)
 	return ok
+
+
+func recover_sitting_stamina(delta: float) -> void:
+	if delta <= 0.0 or stamina.current >= stamina.max_stamina:
+		return
+	var rate := get_stamina_cost("sit_recover_per_sec")
+	if rate <= 0.0:
+		rate = 0.5
+	stamina.restore(rate * delta)
+	var cur_int := int(round(stamina.current))
+	if cur_int != _last_emitted_stamina_int:
+		_last_emitted_stamina_int = cur_int
+		EventBus.stamina_changed.emit(stamina.current, stamina.max_stamina)
 
 
 func eat_consumable_slot(slot_idx: int) -> Dictionary:

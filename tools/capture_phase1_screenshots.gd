@@ -96,7 +96,7 @@ func _run_captures() -> void:
 	await _wait_frames(2)
 	await _snap("p1_03_mountain_forage.png")
 
-	# Town Market Day 4 Rainy Weather
+	# Town Market West Gate entry spawn (coming from HomeYard) & Day 4 Rainy Weather
 	var clk: Object = gs.get("clock")
 	clk.set("day", 4)
 	clk.set("minute_of_day", 620.0)
@@ -104,6 +104,21 @@ func _run_captures() -> void:
 	await _wait_frames(8)
 	eb.emit_signal("toast_requested", "", Color.WHITE)
 	await _wait_frames(2)
+	await _snap("p1_09_town_west_gate_spawn.png")
+
+	# Press M-equivalent WorldMapModal
+	eb.emit_signal("modal_requested", "world_map")
+	await _wait_frames(4)
+	await _snap("p1_08_world_map_modal.png")
+	_ui.call("_close_modal_panel")
+	await _wait_frames(2)
+
+	# Move to central market for rainy street shot
+	var t_ctrl: Node = _main.call("get_active_map")
+	var tp := t_ctrl.get_node_or_null("YSortWorld/Player") as CharacterBody2D if t_ctrl else null
+	if tp:
+		tp.global_position = Vector2(3280.0, 2402.0)
+	await _wait_frames(6)
 	await _snap("p1_04_town_rain_day4.png")
 
 	# Supply Coop modal with 今日行情小黑板 & goods catalog

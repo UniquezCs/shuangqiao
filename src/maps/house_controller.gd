@@ -17,6 +17,8 @@ var _sister_npc: FamilyNpc2D = null
 var _ui_blocked: bool = false
 var _door_grace_timer: float = 0.45
 var _exit_emitted: bool = false
+var _warned_2130_day: int = -1
+var _triggered_curfew_day: int = -1
 var _last_prompt_visible: bool = false
 var _last_prompt_text: String = ""
 var _last_prompt_pos: Vector2 = Vector2.ZERO
@@ -234,12 +236,18 @@ func _process(delta: float) -> void:
 		_door_grace_timer = maxf(0.0, _door_grace_timer - delta)
 
 	if not _ui_blocked:
-		GameSession.clock.tick(delta)
+		var reached_end := GameSession.clock.tick(delta)
 		var cm := int(floor(GameSession.clock.minute_of_day))
 		if cm != _last_clock_min:
 			_last_clock_min = cm
 			EventBus.clock_changed.emit(GameSession.clock.get_time_string(), GameSession.clock.get_phase_label())
 		_sync_lighting()
+		if GameSession.clock.minute_of_day >= 1290.0 and _warned_2130_day != GameSession.clock.day and not reached_end:
+			_warned_2130_day = GameSession.clock.day
+			EventBus.toast_requested.emit("已近晚间九点半，十点前请记得歇息睡觉！", Color(1.0, 0.88, 0.62, 1.0))
+		if reached_end and _triggered_curfew_day != GameSession.clock.day:
+			_triggered_curfew_day = GameSession.clock.day
+			EventBus.curfew_triggered.emit(false)
 
 	if _ui_blocked or player == null:
 		_emit_prompt_if_changed(false, "", Vector2.ZERO)
@@ -262,6 +270,12 @@ func _sync_lighting() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _ui_blocked or player == null:
+		return
+	if event.is_action_pressed("toggle_sit"):
+		player.call("set_sitting", not bool(player.get("is_sitting")))
+		var svp := get_viewport()
+		if svp != null:
+			svp.set_input_as_handled()
 		return
 	if event.is_action_pressed("interact"):
 		var vp := get_viewport()

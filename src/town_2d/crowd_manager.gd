@@ -95,18 +95,36 @@ func get_active_npcs() -> Array[Npc2D]:
 	return clean
 
 
+static func get_time_crowd_profile(minute_of_day: float) -> Dictionary:
+	## Dynamic pedestrian volume and commuter-route mode across the day (busiest at school/factory commute, sparse after 20:30).
+	if minute_of_day < 510.0:
+		return {"mode": "morning_rush", "target_base": 22, "interval": 0.75}
+	if minute_of_day < 690.0:
+		return {"mode": "normal", "target_base": 15, "interval": 1.25}
+	if minute_of_day < 810.0:
+		return {"mode": "lunch_peak", "target_base": 20, "interval": 0.90}
+	if minute_of_day < 960.0:
+		return {"mode": "normal", "target_base": 17, "interval": 1.05}
+	if minute_of_day < 1110.0:
+		return {"mode": "afternoon_rush", "target_base": 25, "interval": 0.65}
+	if minute_of_day < 1230.0:
+		return {"mode": "evening_home", "target_base": 10, "interval": 1.65}
+	return {"mode": "evening_home", "target_base": 5, "interval": 2.60}
+
+
 func _process(delta: float) -> void:
 	if _ysort_world == null:
 		return
+	var profile := get_time_crowd_profile(GameSession.clock.minute_of_day)
 	var traffic_mult := GameSession.rumor.get_zone_traffic_multiplier(GameSession.clock.day, GameSession.current_zone_id)
-	var desired_count := clampi(int(round(float(target_crowd_size) * traffic_mult)), 12, 28)
+	var desired_count := clampi(int(round(float(profile["target_base"]) * traffic_mult)), 4, 30)
 	max_crowd_size = maxi(24, desired_count + 4)
 	var active := get_active_npcs()
 	if active.size() < desired_count:
 		_spawn_timer -= delta
 		if _spawn_timer <= 0.0:
-			var interval := 0.9 / maxf(0.6, traffic_mult)
-			_spawn_timer = _rng.randf_range(interval, interval * 1.8)
+			var interval := float(profile["interval"]) / maxf(0.6, traffic_mult)
+			_spawn_timer = _rng.randf_range(interval, interval * 1.65)
 			spawn_pedestrian(false)
 
 
@@ -115,15 +133,19 @@ func spawn_pedestrian(start_midway: bool = false) -> Npc2D:
 		return null
 
 	var focus_pos := _player.global_position if _player else TownLayoutData.PLAYER_START_POS
-	var trip := TownLayoutData.pick_random_trip(focus_pos, _rng, 1750.0)
+	var profile := get_time_crowd_profile(GameSession.clock.minute_of_day)
+	var trip := TownLayoutData.pick_scheduled_trip(focus_pos, _rng, str(profile.get("mode", "normal")), 1850.0)
 	var waypoints: PackedVector2Array = trip.get("waypoints", PackedVector2Array())
 	if waypoints.size() < 2:
 		return null
 
 	var picked := GameSession.npc_flow.pick_customer_archetype(_archetype_list, _rng)
 	var arch_key := str(picked.get("id", _archetype_keys[0]))
+	var trip_pref := str(trip.get("preferred_archetype", ""))
 	var orig_cat := str(trip.get("origin_category", ""))
-	if orig_cat == "school" and _archetypes.has("student") and _rng.randf() < 0.7:
+	if not trip_pref.is_empty() and _archetypes.has(trip_pref) and _rng.randf() < 0.78:
+		arch_key = trip_pref
+	elif orig_cat == "school" and _archetypes.has("student") and _rng.randf() < 0.7:
 		arch_key = "student"
 	elif orig_cat == "factory" and _archetypes.has("worker") and _rng.randf() < 0.7:
 		arch_key = "worker"

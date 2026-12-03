@@ -1387,6 +1387,94 @@ static func pick_random_trip(near_pos: Vector2, rng: RandomNumberGenerator, pref
 	}
 
 
+static func pick_scheduled_trip(near_pos: Vector2, rng: RandomNumberGenerator, mode: String, prefer_near_radius: float = 1850.0) -> Dictionary:
+	## Time- and location-aware pedestrian trip scheduler (morning school/factory rush, noon lunch, afternoon school-out/shift-end, evening return home).
+	if mode == "normal" or mode.is_empty():
+		return pick_random_trip(near_pos, rng, prefer_near_radius)
+
+	var all_bldgs := get_buildings()
+	var homes: Array[Dictionary] = []
+	var shops: Array[Dictionary] = []
+	var school_b := get_building("b_school")
+	var factory_b := get_building("b_factory_gate")
+	var gov_b := get_building("b_town_gov")
+	for b in all_bldgs:
+		var cat := str(b.get("category", ""))
+		if cat == "home":
+			homes.append(b)
+		elif cat == "shop":
+			shops.append(b)
+
+	var orig: Dictionary = {}
+	var dest: Dictionary = {}
+	var pref_arch := ""
+	var r := rng.randf()
+
+	match mode:
+		"morning_rush":
+			# 06:00-08:30: Students toward Primary School, Workers toward Weaving Factory, Elders toward shops
+			if not homes.is_empty() and not school_b.is_empty() and r < 0.30:
+				orig = homes[rng.randi_range(0, homes.size() - 1)]
+				dest = school_b
+				pref_arch = "student"
+			elif not homes.is_empty() and not factory_b.is_empty() and r < 0.60:
+				orig = homes[rng.randi_range(0, homes.size() - 1)]
+				dest = factory_b
+				pref_arch = "worker"
+			elif not homes.is_empty() and not shops.is_empty() and r < 0.85:
+				orig = homes[rng.randi_range(0, homes.size() - 1)]
+				dest = shops[rng.randi_range(0, shops.size() - 1)]
+				pref_arch = "grandma"
+		"lunch_peak":
+			# 11:30-13:30: School / Factory / Gov commuters heading out for noodles & market
+			var hubs: Array[Dictionary] = []
+			for hb in [school_b, factory_b, gov_b]:
+				if not hb.is_empty():
+					hubs.append(hb)
+			if not hubs.is_empty() and not shops.is_empty() and r < 0.55:
+				orig = hubs[rng.randi_range(0, hubs.size() - 1)]
+				dest = shops[rng.randi_range(0, shops.size() - 1)]
+				if str(orig.get("id", "")) == "b_school":
+					pref_arch = "student"
+				elif str(orig.get("id", "")) == "b_factory_gate":
+					pref_arch = "worker"
+		"afternoon_rush":
+			# 16:00-18:30: School out & factory shift end streaming home & through market streets
+			if not homes.is_empty() and not school_b.is_empty() and r < 0.36:
+				orig = school_b
+				dest = homes[rng.randi_range(0, homes.size() - 1)]
+				pref_arch = "student"
+			elif not homes.is_empty() and not factory_b.is_empty() and r < 0.70:
+				orig = factory_b
+				dest = homes[rng.randi_range(0, homes.size() - 1)]
+				pref_arch = "worker"
+			elif not shops.is_empty() and not homes.is_empty() and r < 0.86:
+				orig = shops[rng.randi_range(0, shops.size() - 1)]
+				dest = homes[rng.randi_range(0, homes.size() - 1)]
+		"evening_home":
+			# 18:30-22:00: Thinning late pedestrians returning home
+			if not shops.is_empty() and not homes.is_empty() and r < 0.72:
+				orig = shops[rng.randi_range(0, shops.size() - 1)]
+				dest = homes[rng.randi_range(0, homes.size() - 1)]
+
+	if orig.is_empty() or dest.is_empty() or str(orig.get("id", "")) == str(dest.get("id", "")):
+		return pick_random_trip(near_pos, rng, prefer_near_radius)
+
+	var jitter := rng.randf_range(-20.0, 20.0)
+	var waypoints := find_route(str(orig["id"]), str(dest["id"]), jitter)
+	if waypoints.size() < 2:
+		return pick_random_trip(near_pos, rng, prefer_near_radius)
+
+	return {
+		"origin_id": str(orig["id"]),
+		"dest_id": str(dest["id"]),
+		"waypoints": waypoints,
+		"origin_category": str(orig.get("category", "")),
+		"dest_category": str(dest.get("category", "")),
+		"preferred_archetype": pref_arch,
+	}
+
+
 
 static func get_business_zone_at(pos: Vector2) -> Dictionary:
 	## Identifies dynamic commercial hotspot around blanket placement without restricting free grey-paver stalling.

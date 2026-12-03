@@ -131,7 +131,7 @@ func teardown_main(ctx: Dictionary) -> void:
 
 
 func _release_all_actions() -> void:
-	for act in ["move_left", "move_right", "move_up", "move_down", "interact", "toggle_backpack", "reject_trade", "manage_stall", "toggle_sit", "shout_hawk", "cancel"]:
+	for act in ["move_left", "move_right", "move_up", "move_down", "interact", "toggle_backpack", "reject_trade", "manage_stall", "toggle_sit", "shout_hawk", "toggle_map", "cancel"]:
 		if Input.is_action_pressed(act):
 			Input.action_release(act)
 

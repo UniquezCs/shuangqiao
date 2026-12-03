@@ -65,6 +65,8 @@ func _physics_process(delta: float) -> void:
 	else:
 		is_sprinting = false
 		velocity = Vector2.ZERO
+		if is_sitting:
+			GameSession.recover_sitting_stamina(delta)
 		_play_anim(("sit_" if is_sitting else "idle_") + facing_dir)
 
 	move_and_slide()

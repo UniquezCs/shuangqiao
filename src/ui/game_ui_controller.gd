@@ -6,6 +6,7 @@ const RetroTownTheme := preload("res://src/ui/retro_town_theme.gd")
 const BackpackModal := preload("res://src/ui/backpack_modal.gd")
 const StallModal := preload("res://src/ui/stall_modal.gd")
 const ShopModal := preload("res://src/ui/shop_modal.gd")
+const WorldMapModal := preload("res://src/ui/world_map_modal.gd")
 
 @onready var ledger_hud: PanelContainer = $LedgerHUD
 @onready var hud_vbox: VBoxContainer = $LedgerHUD/VBox
@@ -33,6 +34,7 @@ var _toast_timer: float = 0.0
 var _backpack_modal: BackpackModal = null
 var _stall_modal: StallModal = null
 var _shop_modal: ShopModal = null
+var _world_map_modal: WorldMapModal = null
 
 var _intro_overlay: ColorRect = null
 var _intro_title: Label = null
@@ -105,6 +107,10 @@ func get_haggle_modal() -> PanelContainer:
 	return _haggle_modal
 
 
+func get_world_map_modal() -> WorldMapModal:
+	return _world_map_modal
+
+
 func _process(delta: float) -> void:
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
@@ -168,6 +174,16 @@ func _unhandled_input(event: InputEvent) -> void:
 			_close_modal_panel()
 		else:
 			_open_modal_panel("backpack")
+		get_viewport().set_input_as_handled()
+		return
+
+	if (event.is_action_pressed("toggle_map") or (event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_M)) and not event.is_echo():
+		if _dialogue_open:
+			_close_dialogue()
+		if _active_panel == "world_map":
+			_close_modal_panel()
+		else:
+			_open_modal_panel("world_map")
 		get_viewport().set_input_as_handled()
 		return
 
@@ -275,6 +291,10 @@ func _build_modals() -> void:
 	_shop_modal = ShopModal.new()
 	_shop_modal.close_requested.connect(_close_modal_panel)
 	add_child(_shop_modal)
+
+	_world_map_modal = WorldMapModal.new()
+	_world_map_modal.close_requested.connect(_close_modal_panel)
+	add_child(_world_map_modal)
 
 
 func _build_phase1_overlays() -> void:
@@ -620,6 +640,9 @@ func _on_daily_summary_requested(summary: Dictionary) -> void:
 		"今日净收支：%s¥%d   |   手头现钱：¥%d" % ["+" if profit >= 0 else "", profit, end_cash],
 	])
 
+	if bool(summary.get("forced_late", false)):
+		lines.append("【晚间十点强制回家歇息 · 略有疲惫，次日清晨体力 80/100】")
+
 	if summary.has("bill_outcome") and summary["bill_outcome"] is Dictionary:
 		var bout := summary["bill_outcome"] as Dictionary
 		var fscripts := DataRegistry.get_day_scripts().get("father", {}) as Dictionary
@@ -835,6 +858,8 @@ func _open_modal_panel(panel_name: String) -> void:
 		_seed_modal.visible = (panel_name == "seed_picker")
 	if _ledger_modal:
 		_ledger_modal.visible = (panel_name == "ledger")
+	if _world_map_modal:
+		_world_map_modal.visible = (panel_name == "world_map")
 	if prompt_pill and not _active_panel.is_empty():
 		prompt_pill.visible = false
 	_refresh_open_panel()
@@ -857,6 +882,8 @@ func _close_modal_panel() -> void:
 		_seed_modal.visible = false
 	if _ledger_modal:
 		_ledger_modal.visible = false
+	if _world_map_modal:
+		_world_map_modal.visible = false
 	_emit_ui_state()
 
 
@@ -881,6 +908,18 @@ func _refresh_open_panel() -> void:
 		"ledger":
 			_refresh_home_ledger()
 			_center_panel(_ledger_modal)
+		"world_map":
+			if _world_map_modal:
+				_world_map_modal.refresh(_query_player_world_pos())
+
+
+func _query_player_world_pos() -> Vector2:
+	var p := get_parent()
+	if p != null and p.has_method("get_player_world_pos"):
+		var pos_v: Variant = p.call("get_player_world_pos")
+		if pos_v is Vector2:
+			return pos_v as Vector2
+	return Vector2.ZERO
 
 
 func _center_panel(panel: Control) -> void:
@@ -902,5 +941,5 @@ func _center_panel(panel: Control) -> void:
 
 
 func _emit_ui_state() -> void:
-	var blocks_movement := _dialogue_open or _intro_open or _active_panel in ["stall", "shop", "summary", "haggle", "seed_picker", "ledger"]
+	var blocks_movement := _dialogue_open or _intro_open or _active_panel in ["stall", "shop", "summary", "haggle", "seed_picker", "ledger", "world_map"]
 	EventBus.ui_state_changed.emit(_active_panel, _dialogue_open, blocks_movement)

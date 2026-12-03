@@ -13,10 +13,12 @@ const MAP_SCENES := {
 @onready var ui_layer: CanvasLayer = $UILayer
 
 var _active_map: Node = null
+var _curfew_handling_day: int = -1
 
 
 func _ready() -> void:
 	EventBus.scene_change_requested.connect(_on_scene_change_requested)
+	EventBus.curfew_triggered.connect(_on_curfew_triggered)
 	var initial_map := GameSession.current_map_id
 	if not MAP_SCENES.has(initial_map):
 		initial_map = "town_market"
@@ -40,9 +42,9 @@ func load_map(map_id: String, spawn_id: String = "default") -> bool:
 	if packed == null:
 		return false
 	_active_map = packed.instantiate()
-	map_container.add_child(_active_map)
 	GameSession.current_map_id = target_id
 	GameSession.current_spawn_id = spawn_id
+	map_container.add_child(_active_map)
 	if GameSession.intro_pending and target_id == "house":
 		GameSession.intro_pending = false
 		call_deferred("_emit_intro_overlay")
@@ -59,5 +61,29 @@ func get_active_map() -> Node:
 	return _active_map
 
 
+func get_player_world_pos() -> Vector2:
+	if _active_map != null and is_instance_valid(_active_map):
+		var p := _active_map.get_node_or_null("YSortWorld/Player") as Node2D
+		if p != null:
+			return p.global_position
+	return Vector2.ZERO
+
+
 func _on_scene_change_requested(map_id: String, spawn_id: String) -> void:
 	load_map(map_id, spawn_id)
+
+
+func _on_curfew_triggered(forced_outside: bool) -> void:
+	if _curfew_handling_day == GameSession.clock.day:
+		return
+	_curfew_handling_day = GameSession.clock.day
+	if forced_outside:
+		if _active_map != null and is_instance_valid(_active_map) and _active_map.has_method("pack_up_and_clear_blanket"):
+			_active_map.call("pack_up_and_clear_blanket")
+		elif GameSession.stall.is_open:
+			GameSession.pack_up_stall()
+		EventBus.modal_requested.emit("")
+		EventBus.toast_requested.emit("夜深十点，镇上打烊熄灯，你收拾东西赶回老屋歇息……", Color(1.0, 0.88, 0.62, 1.0))
+		load_map("house", "bed")
+	AudioManager.play_sfx("abacus", -3.0)
+	GameSession.sleep_and_advance_day(forced_outside)

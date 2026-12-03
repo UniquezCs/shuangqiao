@@ -34,8 +34,14 @@ enum State {
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 
+const PASSIVE_NOTICE_RADIUS: float = 120.0
+
 var state: State = State.EMERGING
 var buy_desire: float = 14.0
+var has_bought_this_trip: bool = false
+var passed_stall_without_buying: bool = false
+var knows_stall_open: bool = false
+var _trip_willing_roll: float = 0.5
 var archetype_config: Dictionary = {}
 var origin_bldg_id: String = ""
 var dest_bldg_id: String = ""
@@ -70,8 +76,9 @@ var _bubble_timer: float = 0.0
 func _ready() -> void:
 	_rng.randomize()
 	buy_desire = _rng.randf_range(8.0, 20.0)
-	_shop_cooldown = _rng.randf_range(3.0, 7.0)
-	_interest_check_timer = _rng.randf_range(2.5, 4.5)
+	_trip_willing_roll = _rng.randf()
+	_shop_cooldown = _rng.randf_range(1.5, 4.0)
+	_interest_check_timer = 0.3
 	_build_overhead_ui()
 	_stuck_anchor = global_position
 
@@ -99,6 +106,10 @@ func start_trip(waypoints: PackedVector2Array, p_origin_id: String, p_dest_id: S
 	route_waypoints = waypoints
 	origin_bldg_id = p_origin_id
 	dest_bldg_id = p_dest_id
+	has_bought_this_trip = false
+	passed_stall_without_buying = false
+	knows_stall_open = false
+	_trip_willing_roll = _rng.randf()
 	if route_waypoints.is_empty():
 		return
 
@@ -165,6 +176,10 @@ func cancel_pending_trade() -> void:
 
 func resolve_trade(accepted: bool, remark: String) -> void:
 	_clear_pending_offer()
+	knows_stall_open = true
+	passed_stall_without_buying = true
+	if accepted:
+		has_bought_this_trip = true
 	buy_desire = base_desire * 0.4
 	_shop_cooldown = _rng.randf_range(post_trade_cooldown - 2.0, post_trade_cooldown + 4.0)
 	if not remark.is_empty():
@@ -174,29 +189,55 @@ func resolve_trade(accepted: bool, remark: String) -> void:
 		_last_h_dir = -1.0 if global_position.x <= _stall_anchor.x else 1.0
 
 
-func on_hear_shout(origin: Vector2, max_radius: float = 520.0) -> Dictionary:
-	if state == State.WAITING_CONFIRM or state == State.TALKING or state == State.BROWSING or state == State.ENTERING_DEST:
+func _wants_to_buy_current_stall() -> bool:
+	if has_bought_this_trip or passed_stall_without_buying:
+		return false
+	if not _stall_active_on_ground or not GameSession.stall.is_open:
+		return false
+	var stocked := GameSession.stall.get_stocked_entries()
+	if stocked.is_empty():
+		return false
+	var threshold := 0.56
+	match archetype:
+		"grandma":
+			threshold = 0.44
+		"worker":
+			threshold = 0.52
+		"student":
+			threshold = 0.54
+		_:
+			threshold = 0.58
+	if _has_preferred_item_stocked():
+		threshold -= 0.22
+	var bonus: float = GameSession.npc_flow.desire_bonus_for_stock(stocked, preferred_items)
+	var eff_roll := _trip_willing_roll - clampf(bonus * 0.005, 0.0, 0.14)
+	return eff_roll <= (1.0 - threshold)
+
+
+func on_hear_shout(origin: Vector2, max_radius: float = 240.0) -> Dictionary:
+	if state == State.WAITING_CONFIRM or state == State.TALKING or state == State.BROWSING or state == State.ENTERING_DEST or state == State.APPROACH_STALL:
+		return {"heard": false, "desire": buy_desire, "approaching": false}
+	if has_bought_this_trip or passed_stall_without_buying:
 		return {"heard": false, "desire": buy_desire, "approaching": false}
 	var dist := global_position.distance_to(origin)
 	if dist > max_radius:
 		return {"heard": false, "desire": buy_desire, "approaching": false}
+	if knows_stall_open:
+		return {"heard": true, "desire": buy_desire, "approaching": false}
 
-	var falloff := clampf(1.0 - 0.35 * (dist / maxf(1.0, max_radius)), 0.55, 1.0)
-	var pref_bonus := 14.0 if _has_preferred_item_stocked() else 0.0
-	buy_desire = clampf(buy_desire + (36.0 + pref_bonus) * falloff, 0.0, 100.0)
-	_shop_cooldown = minf(_shop_cooldown, 1.8)
-
+	# Shouting only brings awareness of the stall; it never alters innate purchase willingness.
+	knows_stall_open = true
 	var stall_ready: bool = _stall_active_on_ground and GameSession.stall.is_open and not GameSession.stall.get_stocked_entries().is_empty()
-	if stall_ready and buy_desire >= desire_threshold:
+	if stall_ready and _wants_to_buy_current_stall():
 		state = State.APPROACH_STALL
 		_approach_timeout = 13.0
 		_shop_cooldown = 0.0
-		show_bubble("听着新鲜，过去瞧瞧~" if archetype == "grandma" else "吆喝得真起劲，我看看去！", 2.2)
+		show_bubble("听着新鲜，过去瞧瞧~" if archetype == "grandma" else "前面有摊子，过去看看！", 2.2)
 		return {"heard": true, "desire": buy_desire, "approaching": true}
 
+	passed_stall_without_buying = true
 	if global_position.x != origin.x:
 		_last_h_dir = 1.0 if origin.x > global_position.x else -1.0
-	show_bubble("嗯？声音挺响亮……", 1.6)
 	return {"heard": true, "desire": buy_desire, "approaching": false}
 
 
@@ -235,22 +276,20 @@ func show_bubble(text: String, duration: float = 2.4) -> void:
 
 
 func _evaluate_passive_interest(delta: float, stall_ready: bool) -> bool:
-	if not stall_ready or _shop_cooldown > 0.0:
+	if not stall_ready or _shop_cooldown > 0.0 or has_bought_this_trip or passed_stall_without_buying or knows_stall_open:
 		return false
 	_interest_check_timer -= delta
 	if _interest_check_timer > 0.0:
 		return false
-	_interest_check_timer = _rng.randf_range(3.2, 5.0)
+	_interest_check_timer = 0.35
 
 	var dist := global_position.distance_to(_stall_anchor)
-	if dist > 340.0:
+	if dist > PASSIVE_NOTICE_RADIUS:
 		return false
-	var gain := _rng.randf_range(4.0, 8.0) if _has_preferred_item_stocked() else _rng.randf_range(1.0, 3.0)
-	buy_desire = clampf(buy_desire + gain, 0.0, 100.0)
-	if buy_desire >= desire_threshold:
+	knows_stall_open = true
+	if _wants_to_buy_current_stall():
 		return true
-	if dist <= 240.0 and _rng.randf() < 0.08:
-		return true
+	passed_stall_without_buying = true
 	return false
 
 
@@ -408,6 +447,8 @@ func _physics_process(delta: float) -> void:
 			if _patience_left <= 0.0:
 				var expired := _active_offer.duplicate()
 				_clear_pending_offer()
+				knows_stall_open = true
+				passed_stall_without_buying = true
 				buy_desire = base_desire * 0.4
 				_shop_cooldown = _rng.randf_range(post_trade_cooldown - 2.0, post_trade_cooldown + 4.0)
 				show_bubble("老板人呢？不等了，忙别的去~", 2.6)

@@ -19,6 +19,10 @@ const PLOT_STEP := Vector2(106.0, 86.0)
 var _weather_layer: RainWeatherLayer = null
 var _plot_nodes: Dictionary = {}
 var _ui_blocked: bool = false
+var _portal_grace_timer: float = 0.45
+var _transitioning: bool = false
+var _warned_2130_day: int = -1
+var _triggered_curfew_day: int = -1
 var _last_prompt_visible: bool = false
 var _last_prompt_text: String = ""
 var _last_prompt_pos: Vector2 = Vector2.ZERO
@@ -82,11 +86,16 @@ func _setup_camera_and_spawn() -> void:
 	if player:
 		match GameSession.current_spawn_id:
 			"from_mountain":
-				player.global_position = Vector2(1265.0, 265.0)
+				player.global_position = Vector2(1280.0, 255.0)
+				player.facing_dir = "left"
 			"from_town":
-				player.global_position = Vector2(950.0, 815.0)
+				player.global_position = Vector2(960.0, 835.0)
+				player.facing_dir = "up"
 			_:
-				player.global_position = Vector2(510.0, 375.0)
+				player.global_position = Vector2(500.0, 372.0)
+				player.facing_dir = "down"
+		if camera:
+			camera.reset_smoothing()
 		GameSession.current_spawn_id = "default"
 
 
@@ -112,10 +121,13 @@ func _setup_walls() -> void:
 	wb.name = "Walls"
 	add_child(wb)
 	var rects := [
-		Rect2(0, 0, 1440, 185),
-		Rect2(0, 935, 1440, 45),
-		Rect2(0, 0, 145, 960),
-		Rect2(1405, 0, 45, 960),
+		Rect2(0, 0, 455, 290),     # Back left cottage wall (gap x=455..535 for front door)
+		Rect2(535, 0, 745, 225),    # Back middle wall (open upper-right x=1280..1440 for mountain path)
+		Rect2(0, 935, 845, 45),     # Bottom left wall (gap x=845..1075 for town road)
+		Rect2(1075, 935, 365, 45),  # Bottom right wall
+		Rect2(0, 0, 145, 960),      # Left wall
+		Rect2(1405, 305, 45, 655),  # Right wall below mountain path (open y=140..305)
+		Rect2(1405, 0, 45, 140),    # Right wall above mountain path
 		Rect2(150, 420, 200, 150),  # Well & water vat
 	]
 	for r in rects:
@@ -241,6 +253,35 @@ func _setup_portals() -> void:
 	_add_portal("to_mountain", Vector2(1345.0, 215.0), 72.0, "[E] 上后山秋林采山货")
 	_add_portal("to_town", Vector2(960.0, 885.0), 72.0, "[E] 进双桥镇老街")
 
+	_add_edge_trigger("Edge_to_house", Vector2(495.0, 286.0), Vector2(82.0, 26.0), "house", "from_yard")
+	_add_edge_trigger("Edge_to_mountain", Vector2(1388.0, 225.0), Vector2(32.0, 130.0), "mountain", "from_yard")
+	_add_edge_trigger("Edge_to_town", Vector2(960.0, 922.0), Vector2(210.0, 28.0), "town_market", "from_home")
+
+
+func _add_edge_trigger(node_name: String, pos: Vector2, sz: Vector2, target_map: String, spawn_id: String) -> void:
+	var area := Area2D.new()
+	area.name = node_name
+	area.position = pos
+	area.collision_layer = 0
+	area.collision_mask = 4
+	var col := CollisionShape2D.new()
+	var sh := RectangleShape2D.new()
+	sh.size = sz
+	col.shape = sh
+	area.add_child(col)
+	area.body_entered.connect(func(body: Node2D) -> void:
+		if _transitioning or _ui_blocked or _portal_grace_timer > 0.0:
+			return
+		if body == player:
+			_transitioning = true
+			call_deferred("_emit_map_transition", target_map, spawn_id)
+	)
+	add_child(area)
+
+
+func _emit_map_transition(target_map: String, spawn_id: String) -> void:
+	EventBus.scene_change_requested.emit(target_map, spawn_id)
+
 
 func _add_portal(iid: String, pos: Vector2, radius: float, prompt: String) -> void:
 	var area := Area2D.new()
@@ -279,13 +320,22 @@ func _get_cell_prompt(cell: Vector2i) -> String:
 
 
 func _process(delta: float) -> void:
+	if _portal_grace_timer > 0.0:
+		_portal_grace_timer = maxf(0.0, _portal_grace_timer - delta)
+
 	if not _ui_blocked:
-		GameSession.clock.tick(delta)
+		var reached_end := GameSession.clock.tick(delta)
 		var cm := int(floor(GameSession.clock.minute_of_day))
 		if cm != _last_clock_min:
 			_last_clock_min = cm
 			EventBus.clock_changed.emit(GameSession.clock.get_time_string(), GameSession.clock.get_phase_label())
 		_sync_lighting()
+		if GameSession.clock.minute_of_day >= 1290.0 and _warned_2130_day != GameSession.clock.day and not reached_end:
+			_warned_2130_day = GameSession.clock.day
+			EventBus.toast_requested.emit("已近晚间九点半，十点前请记得回老屋歇息！", Color(1.0, 0.88, 0.62, 1.0))
+		if reached_end and _triggered_curfew_day != GameSession.clock.day:
+			_triggered_curfew_day = GameSession.clock.day
+			EventBus.curfew_triggered.emit(true)
 
 	if _ui_blocked or player == null:
 		_emit_prompt_if_changed(false, "", Vector2.ZERO)
@@ -308,6 +358,12 @@ func _sync_lighting() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _ui_blocked or player == null:
+		return
+	if event.is_action_pressed("toggle_sit"):
+		player.call("set_sitting", not bool(player.get("is_sitting")))
+		var svp := get_viewport()
+		if svp != null:
+			svp.set_input_as_handled()
 		return
 	if event.is_action_pressed("interact"):
 		var vp := get_viewport()

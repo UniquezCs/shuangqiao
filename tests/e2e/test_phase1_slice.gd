@@ -261,4 +261,76 @@ func _run_all() -> void:
 	expect_true(GameSession.economy.lifetime_revenue >= 24, "Loaded economy stats intact")
 	end_case()
 
+	# P1-07: Stamina Sprint/Sit, Shout Awareness-Only/Single-Buy, West Gate Edge Spawn, KEY_M Map, Time Crowd, 22:00 Curfew
+	begin_case("P1-07", "Sprint 1.2/s, sit recover 0.5/s, shout 240px awareness-only, single-buy, West Gate, KEY_M map, time crowd & 22:00 curfew")
+	GameSession.start_story_new_game()
+	expect_true(absf(GameSession.get_stamina_cost("sprint_per_sec") - 1.2) < 0.05, "Sprint stamina rate tuned to 1.2/s")
+	expect_true(absf(GameSession.get_stamina_cost("sit_recover_per_sec") - 0.5) < 0.05, "Sit recovery rate tuned to 0.5/s")
+	GameSession.stamina.current = 40.0
+	GameSession.drain_sprint_stamina(2.0)
+	expect_true(absf(GameSession.stamina.current - 37.6) < 0.1, "2s sprint drains 2.4 stamina")
+	GameSession.recover_sitting_stamina(100.0)
+	expect_true(absf(GameSession.stamina.current - 87.6) < 0.1, "Sitting recovers +0.5/s without daily cap")
+
+	# Shout range = 240px & awareness-only / no-revisit / no-rebuy
+	var p7_ctx := await boot_main(true)
+	var m_main := p7_ctx["main"] as Node
+	var m_market := p7_ctx["market"] as Node
+	var m_ui := p7_ctx["ui"] as Node
+	var npcs: Array = m_market.call("get_all_npcs")
+	expect_true(npcs.size() >= 1, "Market spawns NPCs")
+	if not npcs.is_empty():
+		var test_npc := npcs[0] as Npc2D
+		var pre_desire := test_npc.buy_desire
+		test_npc.global_position = Vector2(3600.0, 2402.0)
+		var far_res: Dictionary = test_npc.on_hear_shout(Vector2(3280.0, 2402.0), 240.0)
+		expect_false(bool(far_res.get("heard", false)), "NPC at 320px ignores 240px shout")
+		expect_true(absf(test_npc.buy_desire - pre_desire) < 0.01, "Shout never inflates buy_desire")
+
+		# Passed without buying -> future shout does nothing
+		test_npc.passed_stall_without_buying = true
+		test_npc.global_position = Vector2(3350.0, 2402.0)
+		var passed_res: Dictionary = test_npc.on_hear_shout(Vector2(3280.0, 2402.0), 240.0)
+		expect_false(bool(passed_res.get("approaching", false)), "NPC who passed stall ignores shout")
+
+		# Bought once -> blocks future buying
+		test_npc.passed_stall_without_buying = false
+		test_npc.knows_stall_open = false
+		test_npc.resolve_trade(true, "谢谢")
+		expect_true(test_npc.has_bought_this_trip, "resolve_trade(true) marks has_bought_this_trip")
+		var rebuy_res: Dictionary = test_npc.on_hear_shout(Vector2(3280.0, 2402.0), 240.0)
+		expect_false(bool(rebuy_res.get("approaching", false)), "Customer who already bought never buys again on this trip")
+
+	# KEY_M opens & closes WorldMapModal
+	await send_key(KEY_M, 1)
+	expect_eq(str(m_ui.call("get_active_panel")), "world_map", "KEY_M opens WorldMapModal")
+	await send_key(KEY_M, 1)
+	expect_eq(str(m_ui.call("get_active_panel")), "", "KEY_M closes WorldMapModal")
+
+	# Time-based & location-aware crowd profiles
+	var CrowdMgr := preload("res://src/town_2d/crowd_manager.gd")
+	var prof_am: Dictionary = CrowdMgr.get_time_crowd_profile(450.0)
+	var prof_pm: Dictionary = CrowdMgr.get_time_crowd_profile(1020.0)
+	var prof_night: Dictionary = CrowdMgr.get_time_crowd_profile(1260.0)
+	expect_true(int(prof_am["target_base"]) >= 20 and int(prof_pm["target_base"]) >= 24 and int(prof_night["target_base"]) <= 6, "Crowd profile surges at commute & thins out late night")
+
+	# West/North Gate edge spawn & 22:00 curfew forced return home
+	m_main.call("_on_scene_change_requested", "town_market", "from_home")
+	await get_tree().process_frame
+	var m2 := m_main.call("get_active_map") as Node
+	var p2 := m2.get_node_or_null("YSortWorld/Player") as Node2D
+	var gate := m2.get_node_or_null("HomePortal") as Node2D
+	expect_true(p2 != null and p2.global_position.x < 520.0 and p2.global_position.y < 900.0, "Town spawn from_home lands at West/North edge near gate")
+	expect_true(gate != null and gate.position.x < 420.0, "HomePortal sits on town edge")
+
+	GameSession.clock.day = 2
+	GameSession.clock.minute_of_day = 1319.99
+	for _t in range(4):
+		await get_tree().process_frame
+	expect_eq(GameSession.current_map_id, "house", "22:00 curfew forces player home to House")
+	expect_eq(GameSession.clock.day, 3, "22:00 curfew advances day cleanly")
+	expect_true(absf(GameSession.stamina.current - 80.0) < 0.2, "Forced 22:00 sleep starts next day at 80 stamina")
+	await teardown_main(p7_ctx)
+	end_case()
+
 	finish_suite()

@@ -24,6 +24,10 @@ var _weather_layer: RainWeatherLayer = null
 var _spot_sprites: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _ui_blocked: bool = false
+var _portal_grace_timer: float = 0.45
+var _transitioning: bool = false
+var _warned_2130_day: int = -1
+var _triggered_curfew_day: int = -1
 var _last_prompt_visible: bool = false
 var _last_prompt_text: String = ""
 var _last_prompt_pos: Vector2 = Vector2.ZERO
@@ -69,7 +73,10 @@ func _setup_camera_and_spawn() -> void:
 		camera.limit_bottom = int(MAP_SIZE.y)
 		camera.make_current()
 	if player:
-		player.global_position = Vector2(235.0, 790.0)
+		player.global_position = Vector2(255.0, 795.0)
+		player.facing_dir = "right"
+		if camera:
+			camera.reset_smoothing()
 		GameSession.current_spawn_id = "default"
 
 
@@ -96,8 +103,8 @@ func _setup_walls() -> void:
 	add_child(wb)
 	var rects := [
 		Rect2(0, 0, 1440, 140),
-		Rect2(0, 935, 1440, 45),
-		Rect2(0, 0, 60, 960),
+		Rect2(240, 935, 1200, 45),  # Bottom wall leaving trail gap x=0..240
+		Rect2(0, 0, 60, 820),       # Left wall leaving trail gap y=820..960
 		Rect2(1380, 0, 60, 960),
 	]
 	for r in rects:
@@ -168,27 +175,59 @@ func _refresh_forage_visuals() -> void:
 func _setup_portal() -> void:
 	var area := Area2D.new()
 	area.name = "Portal_to_yard"
-	area.position = Vector2(185.0, 845.0)
+	area.position = Vector2(175.0, 855.0)
 	area.collision_layer = 1
 	area.collision_mask = 0
 	area.set_meta("interact_id", "to_yard")
 	area.set_meta("prompt_text", "[E] 下山回门前菜地")
 	var col := CollisionShape2D.new()
 	var sh := CircleShape2D.new()
-	sh.radius = 72.0
+	sh.radius = 74.0
 	col.shape = sh
 	area.add_child(col)
 	add_child(area)
 
+	var edge := Area2D.new()
+	edge.name = "Edge_to_yard"
+	edge.position = Vector2(135.0, 895.0)
+	edge.collision_layer = 0
+	edge.collision_mask = 4
+	var ecol := CollisionShape2D.new()
+	var esh := RectangleShape2D.new()
+	esh.size = Vector2(150.0, 56.0)
+	ecol.shape = esh
+	edge.add_child(ecol)
+	edge.body_entered.connect(func(body: Node2D) -> void:
+		if _transitioning or _ui_blocked or _portal_grace_timer > 0.0:
+			return
+		if body == player:
+			_transitioning = true
+			call_deferred("_emit_yard_transition")
+	)
+	add_child(edge)
+
+
+func _emit_yard_transition() -> void:
+	EventBus.scene_change_requested.emit("home_yard", "from_mountain")
+
 
 func _process(delta: float) -> void:
+	if _portal_grace_timer > 0.0:
+		_portal_grace_timer = maxf(0.0, _portal_grace_timer - delta)
+
 	if not _ui_blocked:
-		GameSession.clock.tick(delta)
+		var reached_end := GameSession.clock.tick(delta)
 		var cm := int(floor(GameSession.clock.minute_of_day))
 		if cm != _last_clock_min:
 			_last_clock_min = cm
 			EventBus.clock_changed.emit(GameSession.clock.get_time_string(), GameSession.clock.get_phase_label())
 		_sync_lighting()
+		if GameSession.clock.minute_of_day >= 1290.0 and _warned_2130_day != GameSession.clock.day and not reached_end:
+			_warned_2130_day = GameSession.clock.day
+			EventBus.toast_requested.emit("已近晚间九点半，十点前请记得下山回老屋！", Color(1.0, 0.88, 0.62, 1.0))
+		if reached_end and _triggered_curfew_day != GameSession.clock.day:
+			_triggered_curfew_day = GameSession.clock.day
+			EventBus.curfew_triggered.emit(true)
 
 	if _ui_blocked or player == null:
 		_emit_prompt_if_changed(false, "", Vector2.ZERO)
@@ -216,6 +255,12 @@ func _sync_lighting() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _ui_blocked or player == null:
+		return
+	if event.is_action_pressed("toggle_sit"):
+		player.call("set_sitting", not bool(player.get("is_sitting")))
+		var svp := get_viewport()
+		if svp != null:
+			svp.set_input_as_handled()
 		return
 	if event.is_action_pressed("interact"):
 		var vp := get_viewport()

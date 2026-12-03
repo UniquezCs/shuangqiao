@@ -80,7 +80,8 @@
     "water": 4,
     "harvest": 3,
     "forage": 12,
-    "sprint_per_sec": 3.5
+    "sprint_per_sec": 1.2,
+    "sit_recover_per_sec": 0.5
   },
   "bill": {
     "due_day": 5,
