@@ -669,8 +669,18 @@ def audit_strip_proportions(
 
     med_h = float(np.median(hs))
     med_hw = float(np.median(hws))
+    arm_note = ""
+    if mode == "locomotion" and ("right" in strip_name or "left" in strip_name):
+        spans = []
+        for f in frames:
+            fa = np.array(f.convert("RGBA"), dtype=np.uint8)[33:51, :, :]
+            r, g, b, a = fa[:, :, 0], fa[:, :, 1], fa[:, :, 2], fa[:, :, 3] > 0
+            _, sxs = np.where(a & (r > 165) & (g > 115) & (b < 160))
+            spans.append(int(sxs.max() - sxs.min()) if len(sxs) else 0)
+        d_spans = [abs(spans[(i + 1) % len(spans)] - spans[i]) for i in range(len(spans))]
+        arm_note = f" max_dspan={max(d_spans) if d_spans else 0}"
     summary = " ".join(f"f{i}:h{m['h']}/hw{m['head_w']}/p{m['outer_pale']}" for i, m in enumerate(metrics))
-    print(f"  [AUDIT {strip_name:14s}] med_h={med_h:.1f} med_hw={med_hw:.1f} (master_hw={master_head_w}) | {summary}")
+    print(f"  [AUDIT {strip_name:14s}] med_h={med_h:.1f} med_hw={med_hw:.1f} (master_hw={master_head_w}){arm_note} | {summary}")
 
     if mode == "locomotion":
         if not (53.5 <= med_h <= 56.0):
@@ -899,10 +909,11 @@ def _export_locomotion_visuals(
         _save_gif(gframes, os.path.join(ART_DIR, anim_name), fps=fps)
 
 
-def _symmetrize_fb_walk(frames: list[Image.Image]) -> list[Image.Image]:
-    """Builds [f3, f4, f5] from [f0, f1, f2] by flipping y>=27 body and re-centering onto torso axis."""
-    out = [frames[0], frames[1], frames[2]]
-    for src in (frames[0], frames[1], frames[2]):
+def _symmetrize_fb_walk(frames: list[Image.Image], source_half: int = 0) -> list[Image.Image]:
+    """Synthesizes clean half-cycle mirror across [f0..f5] from half 0 or half 1 while keeping torso centered."""
+    src_slice = (frames[0], frames[1], frames[2]) if source_half == 0 else (frames[3], frames[4], frames[5])
+    mirrored: list[Image.Image] = []
+    for src in src_slice:
         arr = np.array(src.convert("RGBA"), dtype=np.uint8)
         tx = np.where(arr[30:44, :, 3] > 0)[1]
         src_tcx = float(tx.mean()) if len(tx) else 31.5
@@ -914,8 +925,8 @@ def _symmetrize_fb_walk(frames: list[Image.Image]) -> list[Image.Image]:
         comb = Image.new("RGBA", (CANVAS_ART, CANVAS_ART), (0, 0, 0, 0))
         comb.paste(head, (0, 0))
         comb.paste(body, (shift_x, 27))
-        out.append(comb)
-    return out
+        mirrored.append(comb)
+    return list(src_slice) + mirrored if source_half == 0 else mirrored + list(src_slice)
 
 
 def _load_locomotion_v2(master_hws: dict[str, int], strict: bool = True) -> tuple[dict[str, list[Image.Image]], dict[str, list[Image.Image]]]:
@@ -1399,14 +1410,11 @@ def generate_v3_prep_assets() -> None:
     idle, _ = _load_v3_idle()
     _ensure_v3_master_ref(idle)
 
-    # 2. Lean-sturdy v3 locomotion guides (Walk & Run x Down/Right/Up)
+    # 2. Lean-sturdy v3 locomotion guides with strict cosine phase progression
+    cos_phase = [float(np.cos(2.0 * np.pi * k / 6.0)) for k in range(6)]
     walk_side_poses = [
-        (1.0, 0.06, -0.30, 0.10, 0.34, 0.08, 0.24, -0.22),
-        (0.0, 0.07, -0.12, 0.24, 0.14, 0.18, 0.10, -0.08),
-        (2.0, 0.06, 0.14, 0.32, -0.18, 0.06, -0.14, 0.16),
-        (1.0, 0.06, 0.34, 0.08, -0.30, 0.10, -0.22, 0.24),
-        (0.0, 0.07, 0.14, 0.18, -0.12, 0.24, -0.08, 0.10),
-        (2.0, 0.06, -0.18, 0.06, 0.14, 0.32, 0.16, -0.14),
+        (1.0 - ph, 0.06, -0.30 * ph, 0.14 - 0.06 * ph, 0.30 * ph, 0.14 + 0.06 * ph, 0.28 * ph, -0.28 * ph)
+        for ph in cos_phase
     ]
     walk_fb_poses = [
         (0.0, 14.0, 0.0, -8.0, 8.0),
@@ -1417,12 +1425,8 @@ def generate_v3_prep_assets() -> None:
         (2.0, 0.0, 0.0, 0.0, 0.0),
     ]
     run_side_poses = [
-        (0.0, 0.16, -0.52, 0.30, 0.62, 0.20, 0.52, -0.48),
-        (0.0, 0.16, -0.20, 0.65, 0.24, 0.46, 0.20, -0.18),
-        (4.0, 0.16, 0.30, 0.74, -0.40, 0.20, -0.32, 0.36),
-        (0.0, 0.16, 0.62, 0.20, -0.52, 0.30, -0.48, 0.52),
-        (0.0, 0.16, 0.24, 0.46, -0.20, 0.65, -0.18, 0.20),
-        (4.0, 0.16, -0.40, 0.20, 0.30, 0.74, 0.36, -0.32),
+        (2.0 * (1.0 - abs(ph)), 0.16, -0.58 * ph, 0.45 - 0.22 * ph, 0.58 * ph, 0.45 + 0.22 * ph, 0.52 * ph, -0.52 * ph)
+        for ph in cos_phase
     ]
     run_fb_poses = [
         (0.0, 22.0, 0.0, -14.0, 16.0),
@@ -1615,6 +1619,238 @@ def _lock_head_from_idle(
     return locked
 
 
+def _render_pixel_arm(
+    canvas_arr: np.ndarray,
+    sh_pt: tuple[float, float],
+    upper_ang: float,
+    elbow_bend: float,
+    upper_len: float,
+    fore_len: float,
+    is_front: bool,
+    min_y: int,
+    torso_mask: np.ndarray,
+    block_mask: np.ndarray | None = None,
+) -> None:
+    """Rasterizes a crisp 16-bit pixel-art sleeve, cuff, hand, and 1px outline onto canvas_arr."""
+    sx, sy = sh_pt
+    ex = sx + float(np.sin(upper_ang)) * upper_len
+    ey = sy + float(np.cos(upper_ang)) * upper_len
+    fa = upper_ang + elbow_bend
+    hx = ex + float(np.sin(fa)) * fore_len
+    hy = ey + float(np.cos(fa)) * fore_len
+
+    yy, xx = np.mgrid[0:CANVAS_ART, 0:CANVAS_ART].astype(np.float32)
+
+    def _seg_dt(x0: float, y0: float, x1: float, y1: float) -> tuple[np.ndarray, np.ndarray]:
+        dx, dy = x1 - x0, y1 - y0
+        d2 = max(1e-6, dx * dx + dy * dy)
+        t = np.clip(((xx - x0) * dx + (yy - y0) * dy) / d2, 0.0, 1.0)
+        dist = np.hypot(xx - (x0 + t * dx), yy - (y0 + t * dy))
+        return dist, t
+
+    d_up, t_up = _seg_dt(sx, sy, ex, ey)
+    d_fo, t_fo = _seg_dt(ex, ey, hx, hy)
+    d_hand = np.hypot(xx - hx, yy - hy)
+
+    sleeve_mask = (d_up <= 1.38) | ((d_fo <= 1.38) & (t_fo <= 0.42))
+    cuff_mask = (d_fo <= 1.42) & (t_fo > 0.35) & (t_fo <= 0.62) & (~sleeve_mask)
+    hand_mask = ((d_hand <= 1.45) | ((d_fo <= 1.35) & (t_fo > 0.58))) & (~sleeve_mask) & (~cuff_mask)
+    arm_fill = (sleeve_mask | cuff_mask | hand_mask) & (yy >= min_y)
+
+    # 4-connected dilation for crisp 1px dark pixel outline
+    dil = np.zeros_like(arm_fill)
+    dil[1:, :] |= arm_fill[:-1, :]
+    dil[:-1, :] |= arm_fill[1:, :]
+    dil[:, 1:] |= arm_fill[:, :-1]
+    dil[:, :-1] |= arm_fill[:, 1:]
+    arm_outline = dil & (~arm_fill) & (yy >= min_y)
+
+    if is_front:
+        sh_dist = np.hypot(xx - sx, yy - sy)
+        # Keep seamless shoulder blend inside torso navy without dark cutout ring, preserving top shoulder edge
+        arm_outline &= ~((sh_dist <= 2.3) & (yy >= sy - 0.5) & torso_mask)
+
+    def _hex(h: str) -> tuple[int, int, int, int]:
+        return (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255)
+
+    col_out = _hex("#040406")
+    if is_front:
+        col_slv_hi, col_slv, col_slv_lo = _hex("#3F5064"), _hex("#2D3B55"), _hex("#222A3E")
+        col_cuff = _hex("#727F8B")
+        col_hand_hi, col_hand, col_hand_lo = _hex("#E9AD76"), _hex("#DA9F6C"), _hex("#B07C63")
+    else:
+        col_slv_hi, col_slv, col_slv_lo = _hex("#2D3B55"), _hex("#222A3E"), _hex("#222A3E")
+        col_cuff = _hex("#586675")
+        col_hand_hi, col_hand, col_hand_lo = _hex("#C68964"), _hex("#C68964"), _hex("#88513D")
+
+    paint_ok = np.ones((CANVAS_ART, CANVAS_ART), dtype=bool)
+    if block_mask is not None:
+        paint_ok &= ~block_mask
+
+    out_px = arm_outline & paint_ok
+    slv_px = sleeve_mask & (yy >= min_y) & paint_ok
+    cuf_px = cuff_mask & (yy >= min_y) & paint_ok
+    hnd_px = hand_mask & (yy >= min_y) & paint_ok
+
+    canvas_arr[out_px] = col_out
+    canvas_arr[slv_px] = col_slv
+    # Highlight front-facing edge of sleeve / shade back edge
+    canvas_arr[slv_px & (xx >= sx + np.sin(upper_ang) * (t_up * upper_len) + 0.4)] = col_slv_hi
+    canvas_arr[slv_px & (xx <= sx + np.sin(upper_ang) * (t_up * upper_len) - 0.6)] = col_slv_lo
+    canvas_arr[cuf_px] = col_cuff
+    canvas_arr[hnd_px] = col_hand
+    canvas_arr[hnd_px & (yy < hy - 0.4)] = col_hand_hi
+    canvas_arr[hnd_px & (yy > hy + 0.5)] = col_hand_lo
+
+
+def _synthesize_smooth_side_arms(frames: list[Image.Image], mode: str = "walk") -> list[Image.Image]:
+    """
+    Replaces abrupt AI side arms on right-facing Walk/Run strips with clean 16-bit sinusoidal arms
+    anchored to each frame's moving shoulder while preserving the head, torso core, and leg strides.
+    """
+    n = len(frames)
+    if mode == "run":
+        amp, elbow_bend, upper_len, fore_len = 0.78, 0.95, 5.2, 4.6
+    else:
+        amp, elbow_bend, upper_len, fore_len = 0.62, 0.25, 5.4, 4.4
+
+    def _rgb(h: str) -> tuple[int, int, int, int]:
+        return (int(h[1:3], 16), int(h[3:5], 16), int(h[5:7], 16), 255)
+
+    c_out = _rgb("#040406")
+    c_nlo = _rgb("#222A3E")
+    c_nmd = _rgb("#2D3B55")
+    c_nhi = _rgb("#3F5064")
+    c_trousers = {(51, 51, 56), (75, 75, 77), (98, 101, 106)}
+
+    out_frames: list[Image.Image] = []
+    for k, fr in enumerate(frames):
+        arr = np.array(fr.convert("RGBA"), dtype=np.uint8)
+        collar_y = _find_collar_top(arr)
+        navy = _is_navy_jacket(arr)
+        fg = arr[:, :, 3] > 0
+
+        # Anchor torso core around jacket chest median
+        chest_band = navy[collar_y + 2:min(CANVAS_ART, collar_y + 9), 24:40]
+        _, nxs = np.where(chest_band)
+        tcx = int(round(float(np.median(nxs + 24)))) if len(nxs) else 31
+        tx_lo = max(24, tcx - 5)
+        tx_hi = min(40, tcx + 5)
+
+        waist_y = min(44, collar_y + 12)
+        clean_bot = 46
+
+        # Build downward-connected trouser mask seeded from y>=47 so real legs/thighs at y=43..46 survive cleanly
+        is_dark = fg & (arr[:, :, 0] < 35) & (arr[:, :, 1] < 40) & (arr[:, :, 2] < 50)
+        trouser_px = np.zeros((CANVAS_ART, CANVAS_ART), dtype=bool)
+        for tr_rgb in c_trousers:
+            trouser_px |= fg & (arr[:, :, 0] == tr_rgb[0]) & (arr[:, :, 1] == tr_rgb[1]) & (arr[:, :, 2] == tr_rgb[2])
+
+        leg_connected = np.zeros((CANVAS_ART, CANVAS_ART), dtype=bool)
+        q_bfs: list[tuple[int, int]] = []
+        sy_pts, sx_pts = np.where(trouser_px[47:60, :])
+        for sy, sx in zip((sy_pts + 47).tolist(), sx_pts.tolist()):
+            leg_connected[sy, sx] = True
+            q_bfs.append((sy, sx))
+        qi = 0
+        while qi < len(q_bfs):
+            cy, cx = q_bfs[qi]
+            qi += 1
+            for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                ny, nx = cy + dy, cx + dx
+                if 38 <= ny < CANVAS_ART and 0 <= nx < CANVAS_ART and trouser_px[ny, nx] and not leg_connected[ny, nx]:
+                    leg_connected[ny, nx] = True
+                    q_bfs.append((ny, nx))
+
+        # Erase everything outside [tx_lo, tx_hi] on y = collar_y+1..46 except leg_connected trouser pixels & dark outlines
+        for y in range(collar_y + 1, clean_bot + 1):
+            for x in range(CANVAS_ART):
+                if (tx_lo <= x <= tx_hi) or not fg[y, x]:
+                    continue
+                if leg_connected[y, x] or is_dark[y, x]:
+                    continue
+                arr[y, x] = (0, 0, 0, 0)
+
+        # Second pass: keep dark outline outside [tx_lo, tx_hi] ONLY if adjacent to torso core or leg_connected (or y>=47)
+        fg_now = arr[:, :, 3] > 0
+        for y in range(collar_y + 1, clean_bot + 1):
+            for x in range(CANVAS_ART):
+                if (tx_lo <= x <= tx_hi) or not fg_now[y, x] or not is_dark[y, x]:
+                    continue
+                keep_dark = False
+                for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    ny, nx = y + dy, x + dx
+                    if 0 <= ny < CANVAS_ART and 0 <= nx < CANVAS_ART:
+                        if (collar_y + 1 <= ny <= waist_y and tx_lo <= nx <= tx_hi) or leg_connected[ny, nx] or (ny >= clean_bot + 1 and fg_now[ny, nx]):
+                            keep_dark = True
+                            break
+                if not keep_dark:
+                    arr[y, x] = (0, 0, 0, 0)
+
+        # Clean interior torso skin/cuff/outline remnants across jacket rows and ensure solid navy torso
+        for y in range(collar_y + 2, waist_y + 1):
+            row_left = max(tx_lo, int(tx_lo + (1 if y <= collar_y + 2 else 0)))
+            row_right = min(tx_hi, int(tx_hi - (1 if y <= collar_y + 2 else 0)))
+            for x in range(row_left, row_right + 1):
+                is_edge = (x == row_left or x == row_right)
+                cur = arr[y, x]
+                is_fg = cur[3] > 0
+                is_skin_or_cuff = is_fg and (
+                    (cur[0] > 160 and cur[2] < 165)
+                    or (abs(int(cur[0]) - int(cur[1])) < 18 and cur[0] > 80)
+                    or (cur[0] < 35 and cur[2] < 50)
+                )
+                if is_edge:
+                    if is_fg or y >= collar_y + 3:
+                        arr[y, x] = c_out
+                elif (not is_fg) or is_skin_or_cuff:
+                    if x <= row_left + 2:
+                        arr[y, x] = c_nlo
+                    elif x >= row_right - 1:
+                        arr[y, x] = c_nhi
+                    else:
+                        arr[y, x] = c_nmd
+
+        body_mask = arr[:, :, 3] > 0
+        torso_mask = np.zeros((CANVAS_ART, CANVAS_ART), dtype=bool)
+        torso_mask[collar_y + 1:waist_y + 1, tx_lo:tx_hi + 1] = True
+
+        phase = float(np.cos(2.0 * np.pi * k / float(n)))
+        front_ang = -amp * phase
+        back_ang = +amp * phase
+        sh_y = float(collar_y + 3)
+
+        # Painter's order: Back arm strictly behind torso/legs -> Front arm cleanly in front below chin
+        _render_pixel_arm(
+            arr,
+            (float(tcx + 2.0), sh_y),
+            back_ang,
+            elbow_bend,
+            upper_len,
+            fore_len,
+            is_front=False,
+            min_y=collar_y + 2,
+            torso_mask=torso_mask,
+            block_mask=body_mask,
+        )
+        _render_pixel_arm(
+            arr,
+            (float(tcx - 0.5), sh_y),
+            front_ang,
+            elbow_bend,
+            upper_len,
+            fore_len,
+            is_front=True,
+            min_y=collar_y + 2,
+            torso_mask=torso_mask,
+            block_mask=None,
+        )
+
+        clean = _fill_enclosed_pinholes(Image.fromarray(arr))
+        out_frames.append(snap_to_palette(clean, PALETTE_24))
+    return out_frames
+
+
 def build_v3_locomotion() -> None:
     os.makedirs(PLAYER_OUT_DIR, exist_ok=True)
     os.makedirs(SCRATCH_DIR, exist_ok=True)
@@ -1632,10 +1868,13 @@ def build_v3_locomotion() -> None:
             bob_dy_seq=walk_bob,
             crown_sway_dx_seq=walk_sway,
         ),
-        "right": _lock_head_from_idle(
-            _slice_v3_strip(_find_latest_artifact("raw_v3_walk_right_6f"), PALETTE_24, tag="v3_walk_right"),
-            idle["right"],
-            "right",
+        "right": _synthesize_smooth_side_arms(
+            _lock_head_from_idle(
+                _slice_v3_strip(_find_latest_artifact("raw_v3_walk_right_6f"), PALETTE_24, tag="v3_walk_right"),
+                idle["right"],
+                "right",
+            ),
+            mode="walk",
         ),
         "up": _lock_head_from_idle(
             _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_walk_up_6f"), PALETTE_24, tag="v3_walk_up")),
@@ -1645,22 +1884,28 @@ def build_v3_locomotion() -> None:
             bob_dy_seq=walk_bob,
         ),
     }
-    walk["right"][5] = walk["right"][0].copy()
     walk["left"] = _mirror_lr(walk["right"])
+
+    raw_run_r = _slice_v3_strip(_find_latest_artifact("raw_v3_run_right_6f"), PALETTE_24, tag="v3_run_right")
+    # Reorder Run Right leg frames [0, 1, 2, 5, 4, 3] so leg stride forms a continuous 1-cycle pendulum matching arm phase
+    ordered_run_r = [raw_run_r[0], raw_run_r[1], raw_run_r[2], raw_run_r[5], raw_run_r[4], raw_run_r[3]]
 
     run = {
         "down": _lock_head_from_idle(
-            _slice_v3_strip(_find_latest_artifact("raw_v3_run_down_6f"), PALETTE_24, tag="v3_run_down"),
+            _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_run_down_6f"), PALETTE_24, tag="v3_run_down"), source_half=0),
             idle["down"],
             "down",
         ),
-        "right": _lock_head_from_idle(
-            _slice_v3_strip(_find_latest_artifact("raw_v3_run_right_6f"), PALETTE_24, tag="v3_run_right"),
-            idle["right"],
-            "right",
+        "right": _synthesize_smooth_side_arms(
+            _lock_head_from_idle(
+                ordered_run_r,
+                idle["right"],
+                "right",
+            ),
+            mode="run",
         ),
         "up": _lock_head_from_idle(
-            _slice_v3_strip(_find_latest_artifact("raw_v3_run_up_6f"), PALETTE_24, tag="v3_run_up"),
+            _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_run_up_6f"), PALETTE_24, tag="v3_run_up"), source_half=1),
             idle["up"],
             "up",
         ),

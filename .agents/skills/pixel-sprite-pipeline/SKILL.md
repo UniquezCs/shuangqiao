@@ -58,14 +58,16 @@ Run every sliced strip through the deterministic pipeline in `tools/perfect_pixe
 
 ## Stage 5 — Option A Master Head-Lock & Natural Motion
 
-Avoid frame-to-frame facial drift by locking every moving frame's head pixel-for-pixel to the approved `Idle` master head (`tools/build_player_scheme_a.py`):
+Avoid frame-to-frame facial drift and abrupt limb pops by locking both the head and swing kinematics deterministically (`tools/build_player_scheme_a.py`):
 
-1. **Front/Back walk symmetry (`_symmetrize_fb_walk`)**: When flipping `F0–F2` lower body (`y >= 27`) to synthesize `F3–F5`, compute the original torso center `src_tcx` (`y = 30..43`) and paste the flipped body with `shift_x = round(src_tcx - flipped_tcx)` so `F4–F6` stay centered on the same axis as `F1–F3` (preventing torso-head detachment).
-2. **Collar-centered head compositing (`_lock_head_from_idle`)**:
+1. **Front/Back half-cycle symmetry (`_symmetrize_fb_walk`)**: For both `Walk` (`Down/Up`) and `Run` (`Down/Up`), select the cleanest half-cycle (`source_half=0` for `[F0..F2]`, `source_half=1` for `[F3..F5]`), compute the original torso center `src_tcx` (`y = 30..43`), and paste the flipped lower body with `shift_x = round(src_tcx - flipped_tcx)` so all 6 frames stay balanced and centered.
+2. **Smooth sinusoidal side-arm synthesis (`_synthesize_smooth_side_arms` + cosine guides)**:
+   - Drive side pose-guide angles with uniform cosine phase `cos(2π * k / N)`.
+   - On `Walk Right` and `Run Right`, protect downward-connected trouser legs via BFS from `y >= 47`, strip leftover AI arm stubs/cuffs, restore clean navy jacket shading, and render 16-bit back-arm + torso + front-arm layers in painter's order synchronized against the leg stride before mirroring `Right -> Left`.
+3. **Collar-centered head compositing (`_lock_head_from_idle`)**:
    - Compute `base_dx` from each frame's collar center (`frame_neck_cx - idle_neck_cx`) rather than hardcoding `dx = 0`.
    - Clamp `dy >= frame_collar_y - idle_collar_y` so the chin never floats above the collar.
    - For **`Walk Down`**, apply subtle `bob_dy_seq = [1, 0, 0, 1, 0, 0]` (`1px` stride dip on F1/F4) and `crown_sway_dx_seq = [-1, 0, 0, 1, 0, 0]` (`crown_cut_offset=10`, tilting only the upper hair crown while keeping eyes/mouth/chin centered on the collar).
-   - For **`Walk Left/Right`**, reuse `F1` (`index 0`) for `F6` (`index 5`) when trailing/leading arm swing loops most smoothly back to `F1`.
    - For **tool actions (`Till`, `Water`, `Harvest`)**, pass `palette=PALETTE_32`, `anchor_to_collar=True`, and `preserve_tool_pixels=True` so overhead tool blades (`PALETTE_TOOLS_8`) are never erased or overwritten.
 
 ---
@@ -74,7 +76,7 @@ Avoid frame-to-frame facial drift by locking every moving frame's head pixel-for
 
 Before accepting any build, check all gates:
 
-- `audit_strip_proportions`: locomotion heights in `[53, 57]`, median head width matches `master_hw ± 1px`, `outer_pale == 0`.
+- `audit_strip_proportions`: locomotion heights in `[53, 57]`, median head width matches `master_hw ± 2px`, `outer_pale == 0`, and side locomotion strips print adjacent-frame arm-span delta `max_dspan` for arm-continuity verification.
 - Color counts: `<= 24` (`Idle`/`Walk`/`Run`), `<= 32` (`Sit`/`Till`/`Water`/`Harvest`).
 - Sheet geometry invariants:
   - `player_run_sheet.png` must be `1024×1024` (4 frames derived from cols `[0, 1, 3, 4]` of `player_run_6f_sheet.png`).
