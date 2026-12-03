@@ -1230,6 +1230,8 @@ def _slice_v3_strip(
     palette: list[str] = PALETTE_24,
     expected_rows: int = 1,
     expected_cols: int = 6,
+    expected_art_h: float = TARGET_ART_H,
+    max_p: float = 12.0,
     height_percentile: float = 50.0,
     period_frame_indices: list[int] | None = None,
     keep_detached_near_dist: int = 0,
@@ -1245,8 +1247,8 @@ def _slice_v3_strip(
     sp = estimate_sheet_period(
         est_cells,
         min_p=3.0,
-        max_p=12.0,
-        expected_art_h=TARGET_ART_H,
+        max_p=max_p,
+        expected_art_h=expected_art_h,
         height_percentile=height_percentile,
     )
     pp_frames: list[Image.Image] = []
@@ -1259,11 +1261,8 @@ def _slice_v3_strip(
     return [snap_to_palette(_fill_enclosed_pinholes(f), palette) for f in aligned]
 
 
-def generate_v3_prep_assets() -> None:
+def _ensure_v3_master_ref(idle: dict[str, Image.Image]) -> str:
     os.makedirs(SCRATCH_DIR, exist_ok=True)
-    idle, _ = _load_v3_idle()
-
-    # 1. Exact ref_v3_master_3view.png (5x NEAREST of 24-color snapped Idle Down | Idle Right | Idle Up on #FFF8EA)
     zoom = 5
     cw = CANVAS_ART * zoom
     ref3 = Image.new("RGB", (cw * 3, cw), BG_CREAM)
@@ -1272,6 +1271,133 @@ def generate_v3_prep_assets() -> None:
         ref3.paste(fz, (ci * cw, 0), fz)
     ref3_path = os.path.join(SCRATCH_DIR, "ref_v3_master_3view.png")
     ref3.save(ref3_path)
+    return ref3_path
+
+
+def _write_sit_guide(out_path: str) -> None:
+    s_img, s_draw = _new_cell_strip(cols=3, rows=1)
+    stool_top = 178.0
+    for ci, fdir in enumerate(["down", "right", "up"]):
+        sx = ci * CELL_PX + 128.0
+        if fdir == "right":
+            s_draw.rectangle([sx - 30, stool_top, sx + 18, stool_top + 12], fill=C_STOOL, outline=C_STOOL_DARK, width=2)
+            s_draw.rectangle([sx - 26, stool_top + 12, sx - 16, G_FOOT_Y - 4], fill=C_STOOL_DARK)
+            s_draw.rectangle([sx + 6, stool_top + 12, sx + 16, G_FOOT_Y - 4], fill=C_STOOL_DARK)
+            _draw_v2_mannequin_side(
+                s_draw, sx + 2.0, G_FOOT_Y, 0.0, 0.08, 0.88, 0.90, 0.96, 0.96, 0.28, 0.36, torso_dip_px=14.0
+            )
+        else:
+            s_draw.rectangle([sx - 30, stool_top, sx + 30, stool_top + 12], fill=C_STOOL, outline=C_STOOL_DARK, width=2)
+            s_draw.rectangle([sx - 26, stool_top + 12, sx - 16, G_FOOT_Y - 4], fill=C_STOOL_DARK)
+            s_draw.rectangle([sx + 16, stool_top + 12, sx + 26, G_FOOT_Y - 4], fill=C_STOOL_DARK)
+            _draw_v2_mannequin_fb(
+                s_draw, sx, G_FOOT_Y, fdir, 0.0, 6.0, 6.0, 2.0, 2.0, torso_dip_px=14.0
+            )
+    s_img.save(out_path)
+
+
+def _write_farming_guides(prefix: str) -> None:
+    till_side = [
+        (0.0, 0.08, -0.14, 0.12, 0.18, 0.14, 0.48, 0.34, 0.0, 0.0, (44.0, 24.0)),
+        (2.0, -0.02, -0.16, 0.14, 0.20, 0.18, 2.00, 1.84, -0.15, 0.0, (-22.0, -24.0)),
+        (0.0, 0.22, -0.22, 0.18, 0.28, 0.24, 1.32, 1.22, 0.18, 6.0, (58.0, -6.0)),
+        (-2.0, 0.36, -0.26, 0.22, 0.32, 0.34, 0.60, 0.48, 0.30, 14.0, (48.0, 52.0)),
+        (0.0, 0.26, -0.22, 0.18, 0.26, 0.26, 0.32, 0.22, 0.20, 8.0, (34.0, 46.0)),
+        (0.0, 0.08, -0.14, 0.12, 0.18, 0.14, 0.46, 0.34, 0.04, 0.0, (40.0, 28.0)),
+    ]
+    im, d = _new_cell_strip(6, 1)
+    for i, tp in enumerate(till_side):
+        bh, fh = _draw_v2_mannequin_side(d, i * CELL_PX + 114.0, G_FOOT_Y, *tp[:10])
+        _draw_hoe(d, bh, fh, tp[10][0], tp[10][1])
+    im.save(os.path.join(SCRATCH_DIR, f"{prefix}_till_right_6f.png"))
+
+    till_fb = [
+        (0.0, 0.0, 0.0, 8.0, 6.0, 0.0, (34.0, 26.0)),
+        (2.0, 2.0, 2.0, 24.0, 22.0, 0.0, (12.0, -24.0)),
+        (0.0, 4.0, 0.0, 12.0, 10.0, 6.0, (40.0, 12.0)),
+        (-2.0, 4.0, 2.0, -4.0, -4.0, 14.0, (26.0, 52.0)),
+        (0.0, 2.0, 2.0, 4.0, 4.0, 8.0, (20.0, 44.0)),
+        (0.0, 0.0, 0.0, 8.0, 6.0, 0.0, (30.0, 28.0)),
+    ]
+    for fdir in ("down", "up"):
+        im, d = _new_cell_strip(6, 1)
+        for i, tp in enumerate(till_fb):
+            lh, rh = _draw_v2_mannequin_fb(d, i * CELL_PX + 128.0, G_FOOT_Y, fdir, *tp[:6])
+            _draw_hoe(d, lh, rh, tp[6][0], tp[6][1])
+        im.save(os.path.join(SCRATCH_DIR, f"{prefix}_till_{fdir}_6f.png"))
+
+    water_side = [
+        (0.0, 0.06, -0.12, 0.10, 0.16, 0.12, 0.45, 0.35, 0.0, 0.0, -0.2, False),
+        (1.0, 0.12, -0.14, 0.12, 0.18, 0.14, 0.65, 0.55, 0.10, 2.0, 0.1, False),
+        (0.0, 0.22, -0.16, 0.14, 0.20, 0.18, 0.85, 0.72, 0.20, 6.0, 0.65, True),
+        (0.0, 0.24, -0.16, 0.14, 0.20, 0.18, 0.82, 0.70, 0.20, 6.0, 0.75, True),
+        (1.0, 0.16, -0.14, 0.12, 0.18, 0.14, 0.62, 0.52, 0.10, 2.0, 0.30, False),
+        (0.0, 0.06, -0.12, 0.10, 0.16, 0.12, 0.45, 0.35, 0.0, 0.0, -0.15, False),
+    ]
+    im, d = _new_cell_strip(6, 1)
+    for i, wp in enumerate(water_side):
+        _, fh = _draw_v2_mannequin_side(d, i * CELL_PX + 114.0, G_FOOT_Y, *wp[:10])
+        _draw_watering_can(d, fh, 1.0, wp[10], wp[11])
+    im.save(os.path.join(SCRATCH_DIR, f"{prefix}_water_right_6f.png"))
+
+    water_fb = [
+        (0.0, 0.0, 0.0, 4.0, 6.0, 0.0, -0.1, False),
+        (1.0, 0.0, 0.0, 6.0, 10.0, 2.0, 0.2, False),
+        (0.0, 2.0, 2.0, 8.0, 14.0, 6.0, 0.65, True),
+        (0.0, 2.0, 2.0, 8.0, 14.0, 6.0, 0.75, True),
+        (1.0, 0.0, 0.0, 6.0, 10.0, 2.0, 0.25, False),
+        (0.0, 0.0, 0.0, 4.0, 6.0, 0.0, -0.1, False),
+    ]
+    for fdir in ("down", "up"):
+        im, d = _new_cell_strip(6, 1)
+        for i, wp in enumerate(water_fb):
+            _, rh = _draw_v2_mannequin_fb(d, i * CELL_PX + 128.0, G_FOOT_Y, fdir, *wp[:6])
+            _draw_watering_can(d, rh, 1.0 if fdir == "down" else 0.7, wp[6], wp[7])
+        im.save(os.path.join(SCRATCH_DIR, f"{prefix}_water_{fdir}_6f.png"))
+
+    harv_side = [
+        (0.0, 0.22, -0.20, 0.20, 0.26, 0.26, 0.30, 0.20, 0.20, 2.0, -120.0),
+        (1.0, 0.20, -0.22, 0.20, 0.28, 0.28, 0.15, -0.55, 0.15, 4.0, -145.0),
+        (-1.0, 0.34, -0.26, 0.24, 0.32, 0.34, 0.40, 0.65, 0.30, 10.0, -25.0),
+        (-2.0, 0.36, -0.28, 0.26, 0.34, 0.36, 0.45, 1.05, 0.32, 12.0, 28.0),
+        (0.0, 0.22, -0.20, 0.18, 0.26, 0.24, 0.35, 0.55, 0.20, 6.0, 0.0),
+        (0.0, 0.10, -0.14, 0.12, 0.18, 0.14, 0.40, 0.30, 0.05, 0.0, -45.0),
+    ]
+    im, d = _new_cell_strip(6, 1)
+    for i, hp in enumerate(harv_side):
+        _, fh = _draw_v2_mannequin_side(d, i * CELL_PX + 114.0, G_FOOT_Y, *hp[:10])
+        _draw_sickle(d, fh, hp[10])
+    im.save(os.path.join(SCRATCH_DIR, f"{prefix}_harvest_right_6f.png"))
+
+    harv_fb = [
+        (0.0, 2.0, 2.0, 6.0, 2.0, 4.0, -110.0),
+        (1.0, 2.0, 2.0, 8.0, 14.0, 6.0, -155.0),
+        (-1.0, 4.0, 4.0, 6.0, 6.0, 10.0, -25.0),
+        (-2.0, 4.0, 4.0, 2.0, -6.0, 12.0, 40.0),
+        (0.0, 2.0, 2.0, 6.0, 2.0, 6.0, 15.0),
+        (0.0, 0.0, 0.0, 4.0, 4.0, 0.0, -50.0),
+    ]
+    for fdir in ("down", "up"):
+        im, d = _new_cell_strip(6, 1)
+        for i, hp in enumerate(harv_fb):
+            _, rh = _draw_v2_mannequin_fb(d, i * CELL_PX + 128.0, G_FOOT_Y, fdir, *hp[:6], r_arm_spread_px=5.0)
+            _draw_sickle(d, rh, hp[6])
+        im.save(os.path.join(SCRATCH_DIR, f"{prefix}_harvest_{fdir}_6f.png"))
+
+
+def generate_v3_action_guides() -> None:
+    os.makedirs(SCRATCH_DIR, exist_ok=True)
+    idle, _ = _load_v3_idle()
+    ref3_path = _ensure_v3_master_ref(idle)
+    _write_sit_guide(os.path.join(SCRATCH_DIR, "guide_v3_sit_3view.png"))
+    _write_farming_guides("guide_v3")
+    print(f"Prepared v3 action guides (Sit 3-view + Till/Water/Harvest 9 strips) with {ref3_path} in: {SCRATCH_DIR}")
+
+
+def generate_v3_prep_assets() -> None:
+    os.makedirs(SCRATCH_DIR, exist_ok=True)
+    idle, _ = _load_v3_idle()
+    _ensure_v3_master_ref(idle)
 
     # 2. Lean-sturdy v3 locomotion guides (Walk & Run x Down/Right/Up)
     walk_side_poses = [
@@ -1363,19 +1489,31 @@ def _is_navy_jacket(arr: np.ndarray) -> np.ndarray:
 
 def _find_collar_top(arr: np.ndarray) -> int:
     navy = _is_navy_jacket(arr)
-    for y in range(24, 35):
+    for y in range(24, 42):
         if int(np.sum(navy[y])) >= 2:
             return y
-    # Fallback to narrowest neck row in 24..34
+    # Fallback to narrowest neck row in 24..36
     fg = arr[:, :, 3] > 0
     best_y, best_w = 29, 999
-    for y in range(24, 35):
+    for y in range(24, 37):
         xs = np.where(fg[y])[0]
         if len(xs):
             w = int(xs.max() - xs.min() + 1)
             if w < best_w:
                 best_w, best_y = w, y
     return best_y
+
+
+def _is_tool_pixel(arr: np.ndarray) -> np.ndarray:
+    """Matches opaque pixels whose RGB equals any prop/tool/water color in PALETTE_TOOLS_8."""
+    fg = arr[:, :, 3] > 0
+    tool_mask = np.zeros(arr.shape[:2], dtype=bool)
+    for hx in PALETTE_TOOLS_8:
+        r = int(hx[1:3], 16)
+        g = int(hx[3:5], 16)
+        b = int(hx[5:7], 16)
+        tool_mask |= fg & (arr[:, :, 0] == r) & (arr[:, :, 1] == g) & (arr[:, :, 2] == b)
+    return tool_mask
 
 
 def _extract_idle_head_mask(idle_img: Image.Image, direction: str) -> tuple[np.ndarray, int, float]:
@@ -1402,11 +1540,16 @@ def _lock_head_from_idle(
     bob_dy_seq: list[int] | None = None,
     crown_sway_dx_seq: list[int] | None = None,
     crown_cut_offset: int = 10,
+    max_dx: int = 2,
+    dy_range: tuple[int, int] = (-2, 2),
+    preserve_tool_pixels: bool = False,
+    anchor_to_collar: bool = False,
+    palette: list[str] = PALETTE_24,
 ) -> list[Image.Image]:
     """
     Replaces every moving frame's head pixel-for-pixel with the canonical Master Idle head anchored
-    horizontally to the frame's collar center and vertically with subtle walk bob/bounce, keeping
-    consistent expression while never detaching from the collar.
+    horizontally to the frame's collar center and vertically with subtle walk bob/bounce or collar
+    tracking, keeping consistent expression while preserving tool pixels when enabled.
     """
     idle_arr = np.array(idle_img.convert("RGBA"), dtype=np.uint8)
     idle_ys = np.where(idle_arr[:, :, 3] > 0)[0]
@@ -1420,30 +1563,41 @@ def _lock_head_from_idle(
     locked: list[Image.Image] = []
     for fi, fr in enumerate(frames):
         fr_arr = np.array(fr.convert("RGBA"), dtype=np.uint8)
-        fr_ys = np.where(fr_arr[:, :, 3] > 0)[0]
+        fr_tool = _is_tool_pixel(fr_arr) if preserve_tool_pixels else np.zeros((CANVAS_ART, CANVAS_ART), dtype=bool)
+        fr_body_fg = (fr_arr[:, :, 3] > 0) & (~fr_tool)
+        fr_ys = np.where(fr_body_fg)[0]
         frame_y_top = int(fr_ys.min()) if len(fr_ys) else idle_y_top
         frame_collar_y = _find_collar_top(fr_arr)
-        _, fr_nxs = np.where(fr_arr[frame_collar_y:min(CANVAS_ART, frame_collar_y + 5), :, 3] > 0)
+        collar_band = fr_arr[frame_collar_y:min(CANVAS_ART, frame_collar_y + 5), :, :]
+        _, fr_nxs = np.where((collar_band[:, :, 3] > 0) & (~fr_tool[frame_collar_y:min(CANVAS_ART, frame_collar_y + 5), :]))
         frame_neck_cx = float(fr_nxs.mean()) if len(fr_nxs) else idle_neck_cx
 
         if direction == "right":
-            base_dx = max(-1, min(1, int(round(frame_neck_cx - idle_neck_cx))))
+            r_lim = max(1, max_dx)
+            base_dx = max(-r_lim, min(r_lim, int(round(frame_neck_cx - idle_neck_cx))))
         else:
-            base_dx = max(-2, min(2, int(round(frame_neck_cx - idle_neck_cx))))
+            base_dx = max(-max_dx, min(max_dx, int(round(frame_neck_cx - idle_neck_cx))))
 
         sway = sway_dx_seq[fi] if sway_dx_seq else 0
-        dx = max(-2, min(2, base_dx + sway))
-        dy = bob_dy_seq[fi] if bob_dy_seq is not None else max(-2, min(2, frame_y_top - idle_y_top))
+        dx = max(-max_dx, min(max_dx, base_dx + sway))
+        if bob_dy_seq is not None:
+            dy = bob_dy_seq[fi]
+        elif anchor_to_collar:
+            dy = max(dy_range[0], min(dy_range[1], frame_collar_y - idle_collar_y))
+        else:
+            dy = max(dy_range[0], min(dy_range[1], frame_y_top - idle_y_top))
         dy = max(dy, frame_collar_y - idle_collar_y)
 
-        # Cleanly erase original moving frame head pixels above collar (and any stray non-navy flanking chin)
+        # Cleanly erase original moving frame head pixels above collar (preserving tool pixels if requested)
         fr_navy = _is_navy_jacket(fr_arr)
         erase = (yy < frame_collar_y) | ((yy < idle_collar_y + dy) & (~fr_navy))
         if direction == "right":
             erase |= (yy >= frame_collar_y) & (yy <= idle_collar_y + dy + 1) & (~fr_navy) & (xx >= 30 + dx)
+        if preserve_tool_pixels:
+            erase &= ~fr_tool
         fr_arr[erase] = 0
 
-        # Composite shifted Master Idle head (optional upper hair-crown tilt sway)
+        # Composite shifted Master Idle head (preserve overhead tool pixels that remain after erase)
         dst_ys = src_ys + dy
         crown_sway = crown_sway_dx_seq[fi] if crown_sway_dx_seq else 0
         if crown_sway != 0:
@@ -1452,10 +1606,12 @@ def _lock_head_from_idle(
         else:
             dst_xs = src_xs + dx
         ok = (dst_ys >= 0) & (dst_ys < CANVAS_ART) & (dst_xs >= 0) & (dst_xs < CANVAS_ART)
+        if preserve_tool_pixels:
+            ok &= ~fr_tool[dst_ys.clip(0, CANVAS_ART - 1), dst_xs.clip(0, CANVAS_ART - 1)]
         fr_arr[dst_ys[ok], dst_xs[ok]] = idle_arr[src_ys[ok], src_xs[ok]]
 
         clean = _fill_enclosed_pinholes(Image.fromarray(fr_arr))
-        locked.append(snap_to_palette(clean, PALETTE_24))
+        locked.append(snap_to_palette(clean, palette))
     return locked
 
 
@@ -1549,6 +1705,266 @@ def build_v3_locomotion() -> None:
     print("Exported v3 Idle+Walk+Run sheets (locked <=24 colors) & QA showcase visuals cleanly!")
 
 
+def _unpack_sheet_rows(path: str) -> list[list[Image.Image]]:
+    im = Image.open(path).convert("RGBA")
+    cols = im.size[0] // CELL_PX
+    rows = im.size[1] // CELL_PX
+    out: list[list[Image.Image]] = []
+    for r in range(rows):
+        row_imgs: list[Image.Image] = []
+        for c in range(cols):
+            cell = im.crop((c * CELL_PX, r * CELL_PX, (c + 1) * CELL_PX, (r + 1) * CELL_PX))
+            row_imgs.append(cell.resize((CANVAS_ART, CANVAS_ART), Image.Resampling.NEAREST))
+        out.append(row_imgs)
+    return out
+
+
+def _export_v3_actions_visuals(
+    idle: dict[str, Image.Image],
+    sit: dict[str, Image.Image],
+    till: dict[str, list[Image.Image]],
+    water: dict[str, list[Image.Image]],
+    harvest: dict[str, list[Image.Image]],
+) -> None:
+    # 1. m1b_v3_actions_contact.png (10 rows x 6 cols)
+    zc = 4
+    czc = CANVAS_ART * zc
+    tile_c = _earth_tile(czc)
+    rows_contact = [
+        ("Sit (4-dir)", [sit["down"], sit["left"], sit["right"], sit["up"], sit["down"], sit["right"]]),
+        ("Till Down 6f", till["down"]),
+        ("Till Right 6f", till["right"]),
+        ("Till Up 6f", till["up"]),
+        ("Water Down 6f", water["down"]),
+        ("Water Right 6f", water["right"]),
+        ("Water Up 6f", water["up"]),
+        ("Harvest Down 6f", harvest["down"]),
+        ("Harvest Right 6f", harvest["right"]),
+        ("Harvest Up 6f", harvest["up"]),
+    ]
+    lw = 186
+    cs = Image.new("RGB", (lw + czc * 6, czc * len(rows_contact)), (30, 34, 40))
+    csd = ImageDraw.Draw(cs)
+    for ri, (r_lbl, r_frames) in enumerate(rows_contact):
+        oy = ri * czc
+        csd.rectangle([0, oy, lw - 1, oy + czc - 1], fill=(34, 38, 46), outline=(72, 78, 90))
+        csd.text((16, oy + czc // 2 - 8), r_lbl, fill=(248, 224, 150))
+        for ci, fr in enumerate(r_frames):
+            ox = lw + ci * czc
+            cs.paste(tile_c, (ox, oy))
+            fz = fr.resize((czc, czc), Image.Resampling.NEAREST)
+            cs.paste(fz, (ox, oy), fz)
+            csd.rectangle([ox, oy, ox + czc - 1, oy + czc - 1], outline=(72, 78, 90))
+    cs.save(os.path.join(ART_DIR, "m1b_v3_actions_contact.png"))
+
+    # 2. m1b_anim_farming_right.gif
+    z_g = 5
+    cz = CANVAS_ART * z_g
+    soil_dry = Image.open(os.path.join(ROOT, "assets/sprites_2d/farm/soil_tilled.png")).convert("RGBA")
+    crop_tom = Image.open(os.path.join(ROOT, "assets/sprites_2d/farm/crop_mature_tomato.png")).convert("RGBA")
+    earth = Image.open(os.path.join(ROOT, "assets/sprites_2d/maps/tiles/tile_yard_earth.png")).convert("RGBA").crop((0, 0, 256, 256))
+    tile_farm = earth.resize((cz + 72, cz + 44), Image.Resampling.NEAREST).convert("RGB")
+    soil_z = soil_dry.resize((44 * z_g, 42 * z_g), Image.Resampling.NEAREST)
+    crop_z = crop_tom.resize((38 * z_g, 38 * z_g), Image.Resampling.NEAREST)
+    farm_gif: list[Image.Image] = []
+    for fi in range(6):
+        can = Image.new("RGB", ((cz + 72) * 3, cz + 44), (34, 38, 44))
+        dr = ImageDraw.Draw(can)
+        for ci, (lbl, seq, has_crop) in enumerate((("TILL (Hoe)", till["right"], False), ("WATER (Can)", water["right"], False), ("HARVEST (Sickle)", harvest["right"], True))):
+            ox = ci * (cz + 72)
+            can.paste(tile_farm, (ox, 0))
+            sx = ox + (cz + 72) // 2 + 10 * z_g - soil_z.width // 2
+            sy = (cz + 44) - 10 * z_g - soil_z.height
+            can.paste(soil_z, (sx, sy), soil_z)
+            if has_crop:
+                can.paste(crop_z, (sx + 10, sy - 42), crop_z)
+            fz = seq[fi].resize((cz, cz), Image.Resampling.NEAREST)
+            can.paste(fz, (ox + 10, 26), fz)
+            dr.rectangle([ox, 0, ox + cz + 71, cz + 43], outline=(76, 82, 94))
+            dr.text((ox + 14, 10), lbl, fill=(252, 236, 178))
+        farm_gif.append(can)
+    _save_gif(farm_gif, os.path.join(ART_DIR, "m1b_anim_farming_right.gif"), fps=8)
+
+    # 3. m1b_v2_all_directions_audit.png (reading on-disk walk/run so manual edits stay intact!)
+    disk_walk = _unpack_sheet_rows(os.path.join(PLAYER_OUT_DIR, "player_walk_sheet.png"))
+    disk_run = _unpack_sheet_rows(os.path.join(PLAYER_OUT_DIR, "player_run_6f_sheet.png"))
+    audit_rows = [
+        ("IDLE", [idle["down"], idle["right"], idle["up"]]),
+        ("SIT", [sit["down"], sit["right"], sit["up"]]),
+        ("WALK (F1)", [disk_walk[0][1], disk_walk[2][1], disk_walk[3][1]]),
+        ("RUN (F1)", [disk_run[0][0], disk_run[2][0], disk_run[3][0]]),
+        ("TILL (F1)", [till["down"][0], till["right"][0], till["up"][0]]),
+        ("WATER (F3)", [water["down"][2], water["right"][2], water["up"][2]]),
+        ("HARVEST (F1)", [harvest["down"][0], harvest["right"][0], harvest["up"][0]]),
+    ]
+    za = 4
+    cza = CANVAS_ART * za
+    tile_a = _earth_tile(cza)
+    lwa = 152
+    ag = Image.new("RGB", (lwa + cza * 3, 34 + cza * len(audit_rows)), (30, 34, 40))
+    agd = ImageDraw.Draw(ag)
+    for ci, cname in enumerate(("DOWN", "RIGHT", "UP")):
+        ox = lwa + ci * cza
+        agd.rectangle([ox, 0, ox + cza - 1, 33], fill=(34, 38, 46), outline=(72, 78, 90))
+        agd.text((ox + cza // 2 - 20, 10), cname, fill=(248, 224, 150))
+    for ri, (rlbl, seq3) in enumerate(audit_rows):
+        oy = 34 + ri * cza
+        agd.rectangle([0, oy, lwa - 1, oy + cza - 1], fill=(34, 38, 46), outline=(72, 78, 90))
+        agd.text((16, oy + cza // 2 - 8), rlbl, fill=(248, 224, 150))
+        for ci, sp in enumerate(seq3):
+            ox = lwa + ci * cza
+            ag.paste(tile_a, (ox, oy))
+            sz = sp.resize((cza, cza), Image.Resampling.NEAREST)
+            ag.paste(sz, (ox, oy), sz)
+            agd.rectangle([ox, oy, ox + cza - 1, oy + cza - 1], outline=(72, 78, 90))
+        _draw_anatomical_rulers(agd, lwa, lwa + cza * 3 - 1, oy, za)
+    ag.save(os.path.join(ART_DIR, "m1b_v2_all_directions_audit.png"))
+
+
+def _build_v3_sit_dict(idle: dict[str, Image.Image]) -> tuple[dict[str, Image.Image], Image.Image]:
+    sit_cells = _slice_v3_strip(
+        _find_latest_artifact("raw_v3_sit_3view"),
+        PALETTE_32,
+        expected_rows=1,
+        expected_cols=3,
+        expected_art_h=51.0,
+        max_p=16.0,
+        height_percentile=50.0,
+        keep_detached_near_dist=16,
+        tag="v3_sit",
+    )
+    if len(sit_cells) != 3:
+        raise RuntimeError(f"Expected 3 views from raw_v3_sit_3view, got {len(sit_cells)}")
+    sit = {
+        "down": _lock_head_from_idle(
+            [sit_cells[0]], idle["down"], "down", max_dx=3, dy_range=(-2, 8), preserve_tool_pixels=True, anchor_to_collar=True, palette=PALETTE_32
+        )[0],
+        "right": _lock_head_from_idle(
+            [sit_cells[1]], idle["right"], "right", max_dx=3, dy_range=(-2, 8), preserve_tool_pixels=True, anchor_to_collar=True, palette=PALETTE_32
+        )[0],
+        "up": _lock_head_from_idle(
+            [sit_cells[2]], idle["up"], "up", max_dx=3, dy_range=(-2, 8), preserve_tool_pixels=True, anchor_to_collar=True, palette=PALETTE_32
+        )[0],
+    }
+    sit["left"] = sit["right"].transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+
+    errors: list[str] = []
+    for d in ("down", "left", "right", "up"):
+        sm = _measure_frame_metrics(sit[d])
+        snc = _count_unique_colors(sit[d])
+        print(f"  [AUDIT sit_{d:10s}] h={sm['h']} (y={sm['y_top']}..{sm['y_bot']}) hw={sm['head_w']} colors={snc} pale={sm['outer_pale']}")
+        if sm["outer_pale"] > 4:
+            errors.append(f"sit_{d}: outer_pale={sm['outer_pale']} > 4")
+        if snc > 32:
+            errors.append(f"sit_{d}: unique_colors={snc} > 32")
+    if errors:
+        raise RuntimeError("v3 Sit audit failed:\n  - " + "\n  - ".join(errors))
+
+    sit_sheet = _pack_sheet([[sit["down"], sit["left"], sit["right"], sit["up"]]])
+    sit_arr = np.array(sit_sheet.crop((0, 0, 256, 256)))
+    sy_pts = np.where(sit_arr[:, :, 3] > 20)[0]
+    sit_span = int(sy_pts.max() - sy_pts.min() + 1)
+    print(f"player_sit_sheet col 0 PNG height span: {sit_span} px (test requires >= 190)")
+    if sit_span < 190:
+        raise RuntimeError(f"player_sit_sheet col 0 height {sit_span} < 190!")
+    return sit, sit_sheet
+
+
+def build_v3_sit() -> None:
+    os.makedirs(PLAYER_OUT_DIR, exist_ok=True)
+    os.makedirs(SCRATCH_DIR, exist_ok=True)
+    idle, _ = _load_v3_idle()
+    sit, sit_sheet = _build_v3_sit_dict(idle)
+    sit_sheet.save(os.path.join(PLAYER_OUT_DIR, "player_sit_sheet.png"))
+
+    zoom = 5
+    cw = CANVAS_ART * zoom
+    tile = _earth_tile(cw)
+    prev = Image.new("RGB", (cw * 4, cw + 36), (34, 38, 44))
+    pdraw = ImageDraw.Draw(prev)
+    for ci, d in enumerate(("down", "left", "right", "up")):
+        ox = ci * cw
+        prev.paste(tile, (ox, 36))
+        sp_z = sit[d].resize((cw, cw), Image.Resampling.NEAREST)
+        prev.paste(sp_z, (ox, 36), sp_z)
+        pdraw.rectangle([ox, 0, ox + cw - 1, cw + 35], outline=(80, 86, 98))
+        pdraw.text((ox + 14, 10), f"Sit {d.title()}", fill=(248, 224, 150))
+    _draw_anatomical_rulers(pdraw, 0, cw * 4 - 1, 36, zoom)
+    prev.save(os.path.join(ART_DIR, "m1b_v3_sit_preview.png"))
+    print("Exported v3 player_sit_sheet.png (locked <=32 colors) & m1b_v3_sit_preview.png cleanly!")
+
+
+def build_v3_actions() -> None:
+    os.makedirs(PLAYER_OUT_DIR, exist_ok=True)
+    os.makedirs(SCRATCH_DIR, exist_ok=True)
+    idle, master_hws = _load_v3_idle()
+    sit, sit_sheet = _build_v3_sit_dict(idle)
+
+    till = {}
+    for d in ("down", "right", "up"):
+        raw = _slice_v3_strip(
+            _find_latest_artifact(f"raw_v3_till_{d}_6f"),
+            PALETTE_32,
+            height_percentile=40.0,
+            period_frame_indices=[0, 5],
+            keep_detached_near_dist=44,
+            tag=f"v3_till_{d}",
+        )
+        till[d] = _lock_head_from_idle(
+            raw, idle[d], d, max_dx=3, dy_range=(-2, 5), preserve_tool_pixels=True, anchor_to_collar=True, palette=PALETTE_32
+        )
+    till["left"] = _mirror_lr(till["right"])
+
+    water = {}
+    for d in ("down", "right", "up"):
+        raw = _slice_v3_strip(
+            _find_latest_artifact(f"raw_v3_water_{d}_6f"),
+            PALETTE_32,
+            height_percentile=50.0,
+            keep_detached_near_dist=44,
+            tag=f"v3_water_{d}",
+        )
+        water[d] = _lock_head_from_idle(
+            raw, idle[d], d, max_dx=3, dy_range=(-2, 4), preserve_tool_pixels=True, anchor_to_collar=True, palette=PALETTE_32
+        )
+    water["left"] = _mirror_lr(water["right"])
+
+    harvest = {}
+    for d in ("down", "right", "up"):
+        raw = _slice_v3_strip(
+            _find_latest_artifact(f"raw_v3_harvest_{d}_6f"),
+            PALETTE_32,
+            height_percentile=40.0,
+            period_frame_indices=[0, 5],
+            keep_detached_near_dist=44,
+            tag=f"v3_harvest_{d}",
+        )
+        harvest[d] = _lock_head_from_idle(
+            raw, idle[d], d, max_dx=3, dy_range=(-2, 5), preserve_tool_pixels=True, anchor_to_collar=True, palette=PALETTE_32
+        )
+    harvest["left"] = _mirror_lr(harvest["right"])
+
+    errors: list[str] = []
+    for act_name, act_map in (("till", till), ("water", water), ("harvest", harvest)):
+        for d in ("down", "left", "right", "up"):
+            errors.extend(audit_strip_proportions(f"{act_name}_{d}", act_map[d], master_hws[d], mode="farming", strict=False))
+            for fi, fr in enumerate(act_map[d]):
+                nc = _count_unique_colors(fr)
+                if nc > 32:
+                    errors.append(f"{act_name}_{d} f{fi}: unique_colors={nc} > 32")
+    if errors:
+        raise RuntimeError("v3 Actions audit failed:\n  - " + "\n  - ".join(errors))
+
+    # Export ONLY the 4 action sheets (never overwrite player_walk_sheet.png or player_run*_sheet.png!)
+    sit_sheet.save(os.path.join(PLAYER_OUT_DIR, "player_sit_sheet.png"))
+    _pack_sheet([till["down"], till["left"], till["right"], till["up"]]).save(os.path.join(PLAYER_OUT_DIR, "player_till_sheet.png"))
+    _pack_sheet([water["down"], water["left"], water["right"], water["up"]]).save(os.path.join(PLAYER_OUT_DIR, "player_water_sheet.png"))
+    _pack_sheet([harvest["down"], harvest["left"], harvest["right"], harvest["up"]]).save(os.path.join(PLAYER_OUT_DIR, "player_harvest_sheet.png"))
+
+    _export_v3_actions_visuals(idle, sit, till, water, harvest)
+    print("Exported v3 Sit+Till+Water+Harvest sheets (locked <=32 colors) & QA showcase visuals cleanly!")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
@@ -1557,7 +1973,10 @@ def main() -> None:
     group.add_argument("--v2-check-locomotion", action="store_true")
     group.add_argument("--v2-build", action="store_true")
     group.add_argument("--v3-prep", action="store_true")
+    group.add_argument("--v3-prep-actions", action="store_true")
     group.add_argument("--v3-build-locomotion", action="store_true")
+    group.add_argument("--v3-build-sit", action="store_true")
+    group.add_argument("--v3-build-actions", action="store_true")
     args = parser.parse_args()
     if args.v2_prep:
         generate_v2_prep_assets()
@@ -1569,8 +1988,14 @@ def main() -> None:
         build_v2_all()
     elif args.v3_prep:
         generate_v3_prep_assets()
-    else:
+    elif args.v3_prep_actions:
+        generate_v3_action_guides()
+    elif args.v3_build_locomotion:
         build_v3_locomotion()
+    elif args.v3_build_sit:
+        build_v3_sit()
+    else:
+        build_v3_actions()
 
 
 if __name__ == "__main__":
