@@ -57,11 +57,14 @@ func _face_player_toward(player: Node2D, target_pos: Vector2) -> String:
 
 func play_farm_action(action: String, cell_pos: Vector2, player: Node2D, payload: Dictionary = {}) -> void:
 	var dir := _face_player_toward(player, cell_pos)
+	var played_anim := false
 	if action in ["till", "water", "harvest"] and player != null and is_instance_valid(player) and player.has_method("play_action_anim"):
-		player.call("play_action_anim", action, 0.40, dir)
+		player.call("play_action_anim", action, 0.50, dir)
+		played_anim = true
 	match action:
 		"till":
-			_spawn_tool_swing(HOE_TEX, player, cell_pos, -0.85, 0.75, 0.28)
+			if not played_anim:
+				_spawn_tool_swing(HOE_TEX, player, cell_pos, -0.85, 0.75, 0.28)
 			_slash_arcs.append({
 				"pos": cell_pos + Vector2(0.0, -6.0),
 				"radius": 28.0,
@@ -74,7 +77,8 @@ func play_farm_action(action: String, cell_pos: Vector2, player: Node2D, payload
 			_spawn_seed_arc(player, cell_pos, 9)
 			_spawn_burst(cell_pos, 6, Color(0.78, 0.64, 0.42, 0.7), Color(0.62, 0.48, 0.28, 0.7), Vector2(18.0, 68.0), -50.0, -10.0, 130.0, 2.4, 4.0, 0.38)
 		"water":
-			_spawn_tool_swing(WATERING_CAN_TEX, player, cell_pos, 0.15, -0.62, 0.34)
+			if not played_anim:
+				_spawn_tool_swing(WATERING_CAN_TEX, player, cell_pos, 0.15, -0.62, 0.34)
 			_spawn_burst(cell_pos + Vector2(0.0, -12.0), 16, Color(0.36, 0.68, 0.88, 0.92), Color(0.64, 0.86, 0.96, 0.9), Vector2(22.0, 82.0), -80.0, -15.0, 210.0, 2.8, 4.8, 0.46)
 			_rings.append({
 				"pos": cell_pos,
@@ -85,7 +89,8 @@ func play_farm_action(action: String, cell_pos: Vector2, player: Node2D, payload
 				"color": Color(0.38, 0.72, 0.92, 0.78),
 			})
 		"harvest":
-			_spawn_tool_swing(SICKLE_TEX, player, cell_pos, -1.1, 0.9, 0.28)
+			if not played_anim:
+				_spawn_tool_swing(SICKLE_TEX, player, cell_pos, -1.1, 0.9, 0.28)
 			_slash_arcs.append({
 				"pos": cell_pos + Vector2(0.0, -8.0),
 				"radius": 34.0,
