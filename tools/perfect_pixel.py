@@ -121,6 +121,7 @@ def remove_bg_clean(
     min_cc_ratio: float = 0.02,
     remove_interior_holes: bool = True,
     hole_tol: float = 20.0,
+    min_hole_area: int = 160,
 ) -> Image.Image:
     """Border BFS background removal + 1px anti-aliased fringe pruning while protecting dark outlines."""
     rgba = np.array(img.convert("RGBA"), dtype=np.uint8)
@@ -157,8 +158,29 @@ def remove_bg_clean(
                 q.append((ny, nx))
 
     if remove_interior_holes:
-        holes = (~visited) & (dist <= hole_tol) & (luma >= 204.0)
-        visited |= holes
+        holes_cand = (~visited) & (dist <= hole_tol) & (luma >= 204.0)
+        if min_hole_area <= 1:
+            visited |= holes_cand
+        else:
+            seen_h = np.zeros((h, w), dtype=bool)
+            hys, hxs = np.where(holes_cand)
+            for sy, sx in zip(hys.tolist(), hxs.tolist()):
+                if seen_h[sy, sx]:
+                    continue
+                hq: deque[tuple[int, int]] = deque([(sy, sx)])
+                seen_h[sy, sx] = True
+                pts: list[tuple[int, int]] = []
+                while hq:
+                    py, px = hq.popleft()
+                    pts.append((py, px))
+                    for ny, nx in ((py - 1, px), (py + 1, px), (py, px - 1), (py, px + 1)):
+                        if 0 <= ny < h and 0 <= nx < w and not seen_h[ny, nx] and holes_cand[ny, nx]:
+                            seen_h[ny, nx] = True
+                            hq.append((ny, nx))
+                # Preserve tiny interior whites such as eye sclera (< min_hole_area raw px)
+                if len(pts) >= min_hole_area:
+                    for py, px in pts:
+                        visited[py, px] = True
 
     fg = ~visited
 
@@ -423,14 +445,43 @@ def _merge_near_duplicate_colors(img: Image.Image, dist_thresh: float = 14.0) ->
     return Image.fromarray(out)
 
 
+def _exterior_mask(fg: np.ndarray) -> np.ndarray:
+    """4-connected flood fill from image borders over ~fg to distinguish exterior background from interior holes."""
+    h, w = fg.shape
+    trans = ~fg
+    ext = np.zeros((h, w), dtype=bool)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(w):
+        if trans[0, x] and not ext[0, x]:
+            ext[0, x] = True
+            q.append((0, x))
+        if trans[h - 1, x] and not ext[h - 1, x]:
+            ext[h - 1, x] = True
+            q.append((h - 1, x))
+    for y in range(h):
+        if trans[y, 0] and not ext[y, 0]:
+            ext[y, 0] = True
+            q.append((y, 0))
+        if trans[y, w - 1] and not ext[y, w - 1]:
+            ext[y, w - 1] = True
+            q.append((y, w - 1))
+    while q:
+        cy, cx = q.popleft()
+        for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+            if 0 <= ny < h and 0 <= nx < w and not ext[ny, nx] and trans[ny, nx]:
+                ext[ny, nx] = True
+                q.append((ny, nx))
+    return ext
+
+
 def purify_outer_fringe(
     img: Image.Image,
     bg_rgb: tuple[int, int, int] = (255, 248, 234),
     max_passes: int = 3,
 ) -> Image.Image:
     """
-    Iteratively removes stray outer-contour cream/white anti-aliased fringe pixels on the 1:1
-    art-pixel grid while strictly protecting dark outlines, warm peach skin tones, and cool water/metal.
+    Iteratively removes stray exterior-contour cream/white/pale-gray anti-aliased fringe pixels on the 1:1
+    art-pixel grid while strictly protecting interior eye whites, dark outlines, skin tones, and cool water/metal.
     """
     arr = np.array(img.convert("RGBA"), dtype=np.uint8)
     bg_vec = np.array(bg_rgb, dtype=np.float32)
@@ -438,13 +489,13 @@ def purify_outer_fringe(
         fg = arr[:, :, 3] > 0
         if not np.any(fg):
             break
-        trans = ~fg
+        ext = _exterior_mask(fg)
         adj_bg = np.zeros_like(fg)
-        adj_bg[1:, :] |= trans[:-1, :]
-        adj_bg[:-1, :] |= trans[1:, :]
-        adj_bg[:, 1:] |= trans[:, :-1]
-        adj_bg[:, :-1] |= trans[:, 1:]
-        # Image outer edges also count as outer contour
+        adj_bg[1:, :] |= ext[:-1, :]
+        adj_bg[:-1, :] |= ext[1:, :]
+        adj_bg[:, 1:] |= ext[:, :-1]
+        adj_bg[:, :-1] |= ext[:, 1:]
+        # Image outer edges also count as exterior contour
         adj_bg[0, :] = True
         adj_bg[-1, :] = True
         adj_bg[:, 0] = True
@@ -456,9 +507,25 @@ def purify_outer_fringe(
         chroma = np.max(rgb_f, axis=2) - np.min(rgb_f, axis=2)
         not_cool = rgb_f[:, :, 2] <= (rgb_f[:, :, 0] + 15.0)
 
-        is_cream_fringe = (luma >= 158.0) & (dist_bg <= 84.0) & not_cool
+        is_cream_fringe = (luma >= 158.0) & (dist_bg <= 90.0) & not_cool
+        is_neutral_fringe = (luma >= 150.0) & (dist_bg <= 122.0) & (chroma <= 40.0) & not_cool
         is_white_fringe = (luma >= 195.0) & (chroma <= 38.0) & not_cool
-        drop = fg & adj_bg & (is_cream_fringe | is_white_fringe)
+
+        # Also catch trapped 1-2px cream bg pockets (under ear / between ankles) not touching peach face skin
+        is_skin = fg & ((rgb_f[:, :, 0] - rgb_f[:, :, 2]) >= 32.0) & (rgb_f[:, :, 0] >= 165.0) & (luma <= 212.0)
+        near_skin = np.zeros_like(fg)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dy == 0 and dx == 0:
+                    continue
+                ys0 = max(0, dy)
+                ys1 = fg.shape[0] + min(0, dy)
+                xs0 = max(0, dx)
+                xs1 = fg.shape[1] + min(0, dx)
+                near_skin[ys0:ys1, xs0:xs1] |= is_skin[ys0 - dy : ys1 - dy, xs0 - dx : xs1 - dx]
+        trapped_cream = fg & (dist_bg <= 28.0) & (luma >= 225.0) & (~near_skin)
+
+        drop = (fg & adj_bg & (is_cream_fringe | is_neutral_fringe | is_white_fringe)) | trapped_cream
         if not np.any(drop):
             break
         arr[:, :, 3] = np.where(fg & (~drop), 255, 0).astype(np.uint8)

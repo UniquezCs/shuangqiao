@@ -84,42 +84,52 @@ def _draw_mannequin_right(
     front_arm_ang: float,
     head_tilt: float = 0.0,
     scale: float = 1.85,
+    chunky: bool = False,
 ) -> tuple[tuple[float, float], tuple[float, float]]:
     S = scale
-    hip = (cx + lean * 7.0, foot_y - 52.0 * S - bob * S)
-    shoulder = (hip[0] + lean * 18.0 * S + 7.0, hip[1] - 42.0 * S)
-    head_c = (shoulder[0] + 10.0 + head_tilt * 9.0, shoulder[1] - 28.0 * S)
+    if chunky:
+        # 2.2-head chunky Q-chibi proportions matching pilot_run_right_6f (~40% head, compact torso, sturdy legs)
+        hip = (cx + lean * 6.0, foot_y - 41.0 * S - bob * S)
+        shoulder = (hip[0] + lean * 14.0 * S + 5.0, hip[1] - 33.0 * S)
+        head_c = (shoulder[0] + 9.0 + head_tilt * 8.0, shoulder[1] - 28.0 * S)
+        thigh, shin = 21.0 * S, 20.0 * S
+        torso_w = int(round(32.5 * S))
+        hr = int(round(29.0 * S))
+    else:
+        hip = (cx + lean * 7.0, foot_y - 52.0 * S - bob * S)
+        shoulder = (hip[0] + lean * 18.0 * S + 7.0, hip[1] - 42.0 * S)
+        head_c = (shoulder[0] + 10.0 + head_tilt * 9.0, shoulder[1] - 28.0 * S)
+        thigh, shin = 26.0 * S, 25.0 * S
+        torso_w = int(round(27.0 * S))
+        hr = int(round(24.0 * S))
 
     def _leg(hip_pt: tuple[float, float], hip_a: float, knee_b: float, col: tuple[int, int, int]) -> None:
-        thigh = 26.0 * S
-        shin = 25.0 * S
         kx = hip_pt[0] + np.sin(hip_a) * thigh
         ky = hip_pt[1] + np.cos(hip_a) * thigh
         fx = kx + np.sin(hip_a - knee_b) * shin
         fy = ky + np.cos(hip_a - knee_b) * shin
-        _draw_thick_seg(draw, hip_pt, (kx, ky), int(round(13.5 * S)), col)
-        _draw_thick_seg(draw, (kx, ky), (fx, fy), int(round(11.3 * S)), col)
-        draw.ellipse([fx - 12, fy - 7, fx + 19, fy + 10], fill=C_SHOE)
+        _draw_thick_seg(draw, hip_pt, (kx, ky), int(round(14.5 * S if chunky else 13.5 * S)), col)
+        _draw_thick_seg(draw, (kx, ky), (fx, fy), int(round(12.2 * S if chunky else 11.3 * S)), col)
+        draw.ellipse([fx - 13, fy - 7, fx + 20, fy + 10], fill=C_SHOE)
 
     def _arm(sh_pt: tuple[float, float], arm_a: float, col: tuple[int, int, int]) -> tuple[float, float]:
-        ux = sh_pt[0] + np.sin(arm_a) * 20.0 * S
-        uy = sh_pt[1] + np.cos(arm_a) * 20.0 * S
-        hx = ux + np.sin(arm_a + 0.45) * 18.0 * S
-        hy = uy + np.cos(arm_a + 0.45) * 18.0 * S
-        _draw_thick_seg(draw, sh_pt, (ux, uy), int(round(10.2 * S)), col)
-        _draw_thick_seg(draw, (ux, uy), (hx, hy), int(round(8.6 * S)), col)
+        ux = sh_pt[0] + np.sin(arm_a) * (17.0 if chunky else 20.0) * S
+        uy = sh_pt[1] + np.cos(arm_a) * (17.0 if chunky else 20.0) * S
+        hx = ux + np.sin(arm_a + 0.45) * (15.0 if chunky else 18.0) * S
+        hy = uy + np.cos(arm_a + 0.45) * (15.0 if chunky else 18.0) * S
+        _draw_thick_seg(draw, sh_pt, (ux, uy), int(round(10.8 * S if chunky else 10.2 * S)), col)
+        _draw_thick_seg(draw, (ux, uy), (hx, hy), int(round(9.0 * S if chunky else 8.6 * S)), col)
         draw.ellipse([hx - 9, hy - 9, hx + 9, hy + 9], fill=C_SKIN)
         return (hx, hy)
 
     _leg((hip[0] + 4.0, hip[1]), back_hip_ang, back_knee_bend, C_BACK_LEG)
     bh = _arm((shoulder[0] + 5.0, shoulder[1] + 4.0), back_arm_ang, C_BACK_ARM)
-    _draw_thick_seg(draw, hip, shoulder, int(round(27.0 * S)), C_TORSO)
+    _draw_thick_seg(draw, hip, shoulder, torso_w, C_TORSO)
     _leg((hip[0] - 4.0, hip[1]), front_hip_ang, front_knee_bend, C_FRONT_LEG)
 
-    hr = int(round(24.0 * S))
-    draw.ellipse([head_c[0] - hr, head_c[1] - hr, head_c[0] + hr, head_c[1] + hr], fill=C_SKIN)
+    draw.ellipse([head_c[0] - hr - (4 if chunky else 0), head_c[1] - hr, head_c[0] + hr + (2 if chunky else 0), head_c[1] + hr], fill=C_SKIN)
     draw.pieslice(
-        [head_c[0] - hr - 3, head_c[1] - hr - 5, head_c[0] + hr + 1, head_c[1] + int(15 * S)],
+        [head_c[0] - hr - (8 if chunky else 3), head_c[1] - hr - 6, head_c[0] + hr + (5 if chunky else 1), head_c[1] + int(16 * S)],
         start=150,
         end=20,
         fill=C_HAIR,
@@ -297,19 +307,34 @@ def generate_prep_assets() -> None:
     # 3. Helper for 1-row 6-frame guides (1376x768)
     step_x = 1376.0 / 6.0
 
-    # WALK Right/Down/Up (calm natural stride, gentle arm swing)
+    # WALK Right (chunky ~2.2-head Q-chibi matching pilot_run_right_6f, calm stride)
     w_right_poses = [
-        (1.0, 0.08, -0.32, 0.12, 0.36, 0.10, 0.28, -0.26),
-        (0.0, 0.09, -0.14, 0.30, 0.16, 0.22, 0.12, -0.10),
-        (4.0, 0.08, 0.14, 0.42, -0.18, 0.08, -0.14, 0.18),
-        (1.0, 0.08, 0.36, 0.10, -0.32, 0.12, -0.26, 0.28),
-        (0.0, 0.09, 0.16, 0.22, -0.14, 0.30, -0.10, 0.12),
-        (4.0, 0.08, -0.18, 0.08, 0.14, 0.42, 0.18, -0.14),
+        (1.0, 0.08, -0.30, 0.10, 0.34, 0.08, 0.25, -0.24),
+        (0.0, 0.09, -0.12, 0.24, 0.14, 0.18, 0.10, -0.08),
+        (3.0, 0.08, 0.12, 0.34, -0.16, 0.06, -0.12, 0.15),
+        (1.0, 0.08, 0.34, 0.08, -0.30, 0.10, -0.24, 0.25),
+        (0.0, 0.09, 0.14, 0.18, -0.12, 0.24, -0.08, 0.10),
+        (3.0, 0.08, -0.16, 0.06, 0.12, 0.34, 0.15, -0.12),
     ]
     im, d = _save_blank_guide()
     for i, p in enumerate(w_right_poses):
-        _draw_mannequin_right(d, step_x * (i + 0.5), 530.0, *p)
+        _draw_mannequin_right(d, step_x * (i + 0.5), 528.0, *p, scale=1.92, chunky=True)
     im.save(os.path.join(SCRATCH_DIR, "guide_walk_right_6f.png"))
+
+    # Build ref_chenming_walk_chunky.png (walk_down F0 + pilot_run F0 + pilot_run F1 at exact same pixel scale)
+    wd_f0 = None
+    wd_cands = sorted(glob.glob(os.path.join(ART_DIR, "raw_a_walk_down_6f_1*.jpg")))
+    if wd_cands:
+        wd_f0 = _slice_strip(wd_cands[-1], expected_rows=1, expected_cols=6, expected_art_h=52.0)[0]
+    rr_frames = _slice_strip(PILOT_RUN_RIGHT_JPG, expected_rows=1, expected_cols=6, expected_art_h=50.5)
+    z_ref = 5
+    cz_r = 64 * z_ref
+    panels_ref = [fr for fr in ([wd_f0] if wd_f0 is not None else [])] + [rr_frames[0], rr_frames[1]]
+    ref_chunky = Image.new("RGB", (cz_r * len(panels_ref), cz_r), BG_CREAM)
+    for ci, fr in enumerate(panels_ref):
+        fz = fr.resize((cz_r, cz_r), Image.Resampling.NEAREST)
+        ref_chunky.paste(fz, (ci * cz_r, 0), fz)
+    ref_chunky.save(os.path.join(SCRATCH_DIR, "ref_chenming_walk_chunky.png"))
 
     fb_walk_poses = [
         (0.0, 10.0, 0.0, -5.0, 5.0),
@@ -683,7 +708,7 @@ def build_all() -> None:
 
     # 2. Walk 6f
     walk_down = _slice_strip(_find_latest_artifact("raw_a_walk_down_6f"), expected_rows=1, expected_cols=6, expected_art_h=52.0, tag="walk_down")
-    walk_right = _slice_strip(_find_latest_artifact("raw_a_walk_right_6f"), expected_rows=1, expected_cols=6, expected_art_h=52.0, tag="walk_right")
+    walk_right = _slice_strip(_find_latest_artifact("raw_a_walk_right_6f"), expected_rows=1, expected_cols=6, expected_art_h=51.0, tag="walk_right")
     walk_left = _mirror_lr(walk_right)
     walk_up = _slice_strip(_find_latest_artifact("raw_a_walk_up_6f"), expected_rows=1, expected_cols=6, expected_art_h=52.0, tag="walk_up")
 
@@ -871,6 +896,28 @@ def build_all() -> None:
     render_onionskin_strip(till_right, foot_y=60, zoom=4).save(os.path.join(SCRATCH_DIR, "onion_till_right.png"))
     render_onionskin_strip(water_right, foot_y=60, zoom=4).save(os.path.join(SCRATCH_DIR, "onion_water_right.png"))
     render_onionskin_strip(harvest_right, foot_y=60, zoom=4).save(os.path.join(SCRATCH_DIR, "onion_harvest_right.png"))
+
+    # 4-dir walk vs approved run F0 proportion check collage (6x zoom)
+    zv = 6
+    czv = 64 * zv
+    tile_v = earth.resize((czv, czv), Image.Resampling.NEAREST).convert("RGB")
+    v_cols = [
+        ("Walk Down F0", walk_down[0]),
+        ("Walk Right F0", walk_right[0]),
+        ("Walk Left F0", walk_left[0]),
+        ("Walk Up F0", walk_up[0]),
+        ("Approved Run R F0", run_right[0]),
+    ]
+    chk_w = Image.new("RGB", (czv * len(v_cols), czv + 40), (34, 38, 44))
+    chkd = ImageDraw.Draw(chk_w)
+    for ci, (lbl, sp) in enumerate(v_cols):
+        ox = ci * czv
+        chk_w.paste(tile_v, (ox, 36))
+        sz = sp.resize((czv, czv), Image.Resampling.NEAREST)
+        chk_w.paste(sz, (ox, 36), sz)
+        chkd.rectangle([ox, 0, ox + czv - 1, czv + 39], outline=(80, 86, 98))
+        chkd.text((ox + 14, 10), lbl, fill=(248, 224, 150))
+    chk_w.save(os.path.join(SCRATCH_DIR, "walk_4dir_vs_run_check.png"))
     print("Exported all 7 player sheets & QA showcase visuals cleanly!")
 
 
