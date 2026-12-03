@@ -3,6 +3,7 @@
 [ext_resource type="Texture2D" uid="uid://cm5wt0n6ku3fd" path="res://assets/sprites_2d/player/player_walk_sheet.png" id="1_sheet"]
 [ext_resource type="Texture2D" uid="uid://ea6awnvwwpi4" path="res://assets/sprites_2d/player/player_sit_sheet.png" id="2_sit"]
 [ext_resource type="Texture2D" uid="uid://132k6bxkhmfq" path="res://assets/sprites_2d/player/player_run_sheet.png" id="3_run"]
+[ext_resource type="Texture2D" path="res://assets/sprites_2d/player/player_farm_sheet.png" id="4_farm"]
 
 [sub_resource type="AtlasTexture" id="Atlas_down_0"]
 atlas = ExtResource("1_sheet")
@@ -163,6 +164,54 @@ region = Rect2(768, 768, 256, 256)
 [sub_resource type="AtlasTexture" id="Atlas_up_4"]
 atlas = ExtResource("1_sheet")
 region = Rect2(1024, 768, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_till_down"]
+atlas = ExtResource("4_farm")
+region = Rect2(0, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_till_left"]
+atlas = ExtResource("4_farm")
+region = Rect2(256, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_till_right"]
+atlas = ExtResource("4_farm")
+region = Rect2(512, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_till_up"]
+atlas = ExtResource("4_farm")
+region = Rect2(768, 0, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_water_down"]
+atlas = ExtResource("4_farm")
+region = Rect2(0, 256, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_water_left"]
+atlas = ExtResource("4_farm")
+region = Rect2(256, 256, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_water_right"]
+atlas = ExtResource("4_farm")
+region = Rect2(512, 256, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_water_up"]
+atlas = ExtResource("4_farm")
+region = Rect2(768, 256, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_harvest_down"]
+atlas = ExtResource("4_farm")
+region = Rect2(0, 512, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_harvest_left"]
+atlas = ExtResource("4_farm")
+region = Rect2(256, 512, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_harvest_right"]
+atlas = ExtResource("4_farm")
+region = Rect2(512, 512, 256, 256)
+
+[sub_resource type="AtlasTexture" id="Atlas_harvest_up"]
+atlas = ExtResource("4_farm")
+region = Rect2(768, 512, 256, 256)
 
 [resource]
 animations = [{
@@ -365,4 +414,136 @@ animations = [{
 "loop": 1,
 "name": &"walk_up",
 "speed": 5.2
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_down_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_till_down")
+}],
+"loop": false,
+"name": &"till_down",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_left_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_till_left")
+}],
+"loop": false,
+"name": &"till_left",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_right_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_till_right")
+}],
+"loop": false,
+"name": &"till_right",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_up_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_till_up")
+}],
+"loop": false,
+"name": &"till_up",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_down_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_water_down")
+}],
+"loop": false,
+"name": &"water_down",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_left_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_water_left")
+}],
+"loop": false,
+"name": &"water_left",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_right_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_water_right")
+}],
+"loop": false,
+"name": &"water_right",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_up_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_water_up")
+}],
+"loop": false,
+"name": &"water_up",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_down_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_harvest_down")
+}],
+"loop": false,
+"name": &"harvest_down",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_left_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_harvest_left")
+}],
+"loop": false,
+"name": &"harvest_left",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_right_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_harvest_right")
+}],
+"loop": false,
+"name": &"harvest_right",
+"speed": 6.0
+}, {
+"frames": [{
+"duration": 0.15,
+"texture": SubResource("Atlas_up_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("Atlas_harvest_up")
+}],
+"loop": false,
+"name": &"harvest_up",
+"speed": 6.0
 }]

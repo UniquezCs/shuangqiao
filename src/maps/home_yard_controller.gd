@@ -8,6 +8,7 @@ const FarmModel := preload("res://src/domain/farm_model.gd")
 const HomeYardLayoutData := preload("res://src/maps/home_yard_layout_data.gd")
 const HomeYardGroundLayer := preload("res://src/maps/home_yard_ground_layer.gd")
 const FarmVfxLayer := preload("res://src/maps/farm_vfx_layer.gd")
+const PixelAtmosphereLayer := preload("res://src/maps/pixel_atmosphere_layer.gd")
 
 @onready var canvas_modulate: CanvasModulate = $CanvasModulate
 @onready var ysort_world: Node2D = $YSortWorld
@@ -16,6 +17,7 @@ const FarmVfxLayer := preload("res://src/maps/farm_vfx_layer.gd")
 
 var _weather_layer: RainWeatherLayer = null
 var _vfx_layer: FarmVfxLayer = null
+var _atmo_layer: PixelAtmosphereLayer = null
 var _plot_nodes: Dictionary = {}
 var _ui_blocked: bool = false
 var _portal_grace_timer: float = 0.45
@@ -120,14 +122,18 @@ func _setup_camera_and_spawn() -> void:
 
 
 func _make_shadow_tex() -> ImageTexture:
-	var sh_img := Image.create(48, 24, false, Image.FORMAT_RGBA8)
-	for y in range(24):
-		for x in range(48):
-			var nx := (float(x) - 23.5) / 22.0
-			var ny := (float(y) - 11.5) / 10.5
-			var a := clampf((1.0 - (nx * nx + ny * ny)) * 0.36, 0.0, 0.36)
-			sh_img.set_pixel(x, y, Color(0.16, 0.11, 0.07, a))
-	return ImageTexture.create_from_image(sh_img)
+	var sh_small := Image.create(24, 12, false, Image.FORMAT_RGBA8)
+	for y in range(12):
+		for x in range(24):
+			var nx := (float(x) - 11.5) / 10.5
+			var ny := (float(y) - 5.5) / 5.0
+			var d2 := nx * nx + ny * ny
+			if d2 <= 0.58:
+				sh_small.set_pixel(x, y, Color(0.14, 0.10, 0.07, 0.34))
+			elif d2 <= 0.96:
+				sh_small.set_pixel(x, y, Color(0.14, 0.10, 0.07, 0.18))
+	sh_small.resize(48, 24, Image.INTERPOLATE_NEAREST)
+	return ImageTexture.create_from_image(sh_small)
 
 
 func _setup_walls() -> void:
@@ -278,10 +284,10 @@ func _setup_farm_plots() -> void:
 			marker.color = Color(0.48, 0.34, 0.19, 0.24)
 			holder.add_child(marker)
 
-			# Layered Soil bed (always crisp top-down dry vs watered moist furrows)
+			# Layered Soil bed (always crisp top-down dry vs watered moist furrows at exact 1 art px = 2 world units)
 			var soil_sp := Sprite2D.new()
 			soil_sp.name = "SoilSprite"
-			soil_sp.scale = Vector2(0.70, 0.66)
+			soil_sp.scale = Vector2(1.0, 1.0)
 			holder.add_child(soil_sp)
 
 			# Separate Y-Sorted Crop plant node on top of soil bed
@@ -293,8 +299,8 @@ func _setup_farm_plots() -> void:
 			var crop_sp := Sprite2D.new()
 			crop_sp.name = "CropSprite"
 			crop_sp.centered = true
-			crop_sp.offset = Vector2(0.0, -48.0)
-			crop_sp.scale = Vector2(0.62, 0.62)
+			crop_sp.offset = Vector2(0.0, -36.0)
+			crop_sp.scale = Vector2(1.0, 1.0)
 			crop_holder.add_child(crop_sp)
 
 			var area := Area2D.new()
@@ -315,11 +321,17 @@ func _setup_farm_plots() -> void:
 				"empty": marker,
 				"soil": soil_sp,
 				"crop": crop_sp,
-				"crop_base_scale": Vector2(0.62, 0.62),
+				"crop_base_scale": Vector2(1.0, 1.0),
 			}
 
 
 func _setup_vfx_and_weather() -> void:
+	_atmo_layer = PixelAtmosphereLayer.new()
+	_atmo_layer.name = "PixelAtmosphereLayer"
+	_atmo_layer.z_index = 35
+	add_child(_atmo_layer)
+	_atmo_layer.setup("home_yard")
+
 	_vfx_layer = FarmVfxLayer.new()
 	_vfx_layer.name = "FarmVfxLayer"
 	add_child(_vfx_layer)
@@ -335,6 +347,8 @@ func _on_weather_changed(weather: String) -> void:
 	var rainy := (weather == "rain")
 	if _weather_layer:
 		_weather_layer.set_rain(rainy)
+	if _atmo_layer:
+		_atmo_layer.set_weather_rainy(rainy)
 	AudioManager.set_ambient("rain" if rainy else "")
 
 
@@ -364,27 +378,23 @@ func _refresh_farm_visuals() -> void:
 			continue
 
 		crop_sp.visible = true
-		var base_sc := Vector2(0.56, 0.56)
-		var y_off := -34.0
+		var base_sc := Vector2(1.0, 1.0)
+		var y_off := -26.0
 		if st == FarmModel.STATE_SEEDED:
 			crop_sp.texture = _stage_crop_textures.get("seeds", null) as Texture2D
-			base_sc = Vector2(0.58, 0.54)
-			y_off = -24.0
+			y_off = -16.0
 		elif st == FarmModel.STATE_GROWING:
 			var days_grown := int(plot.get("days_grown", 0))
 			if days_grown >= 1 or watered:
 				crop_sp.texture = _stage_crop_textures.get("growing", null) as Texture2D
-				base_sc = Vector2(0.60, 0.60)
-				y_off = -44.0
+				y_off = -34.0
 			else:
 				crop_sp.texture = _stage_crop_textures.get("sprout", null) as Texture2D
-				base_sc = Vector2(0.56, 0.56)
-				y_off = -34.0
+				y_off = -26.0
 		elif st == FarmModel.STATE_MATURE:
 			var mtex := _mature_textures.get(crop_id, _stage_crop_textures.get("mature_veg", null)) as Texture2D
 			crop_sp.texture = mtex
-			base_sc = Vector2(0.66, 0.66)
-			y_off = -58.0
+			y_off = -40.0
 
 		var tex := crop_sp.texture
 		if tex != null:
@@ -402,13 +412,13 @@ func _on_farm_action_performed(cell: Vector2i, action: String, payload: Dictiona
 		var refs := _plot_nodes[cell] as Dictionary
 		var soil_sp := refs["soil"] as Sprite2D
 		if soil_sp and soil_sp.visible:
-			soil_sp.scale = Vector2(0.76, 0.58)
+			soil_sp.scale = Vector2(1.08, 0.88)
 			var stw := soil_sp.create_tween()
-			stw.tween_property(soil_sp, "scale", Vector2(0.70, 0.66), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			stw.tween_property(soil_sp, "scale", Vector2(1.0, 1.0), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		var crop_sp := refs["crop"] as Sprite2D
 		if crop_sp and crop_sp.visible:
-			var target_sc: Vector2 = refs.get("crop_base_scale", Vector2(0.60, 0.60))
-			crop_sp.scale = Vector2(target_sc.x * 1.15, target_sc.y * 0.72)
+			var target_sc: Vector2 = refs.get("crop_base_scale", Vector2(1.0, 1.0))
+			crop_sp.scale = Vector2(target_sc.x * 1.12, target_sc.y * 0.78)
 			var ctw := crop_sp.create_tween()
 			ctw.tween_property(crop_sp, "scale", target_sc, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 

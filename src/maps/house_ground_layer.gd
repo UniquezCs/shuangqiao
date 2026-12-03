@@ -16,7 +16,7 @@ func _ready() -> void:
 	queue_redraw()
 
 
-func _draw_tiled_rect(tex: Texture2D, rect: Rect2, uv_scale: float = 0.55, tint: Color = Color.WHITE) -> void:
+func _draw_tiled_rect(tex: Texture2D, rect: Rect2, uv_scale: float = 0.50, tint: Color = Color.WHITE) -> void:
 	if tex == null or rect.size.x <= 0.0 or rect.size.y <= 0.0:
 		return
 	var tw := maxf(1.0, float(tex.get_width()) * uv_scale)
@@ -42,86 +42,66 @@ func _draw() -> void:
 	var h := HouseLayoutData.MAP_SIZE.y
 	var ink := Color(0.24, 0.16, 0.10, 0.92)
 
-	# 1. Warm timber interior floorboards across entire house floor
-	_draw_tiled_rect(TEX_WOOD, Rect2(70.0, 200.0, w - 140.0, h - 255.0), 0.52)
+	# 1. Warm timber interior floorboards across entire house floor (512 * 0.50 = 256 world = 128 art px * 2)
+	_draw_tiled_rect(TEX_WOOD, Rect2(70.0, 200.0, w - 140.0, h - 246.0), 0.50)
 
-	# 2. Kitchen hearth clay-brick pad in NE corner with clean wood edging strip
+	# 2. Kitchen hearth clay-brick pad in NE corner with crisp pixel wood edging strip
 	var hr := HouseLayoutData.HEARTH_FLOOR_RECT
-	_draw_tiled_rect(TEX_HEARTH, hr, 0.48)
-	draw_rect(hr, Color(0.30, 0.20, 0.12, 0.85), false, 3.0)
+	_draw_tiled_rect(TEX_HEARTH, hr, 0.50)
+	draw_rect(hr, Color(0.24, 0.16, 0.10, 0.92), false, 4.0)
 
-	# 3. Woven straw bedroom mat & central living hall cotton-linen rug (warm opaque weave)
+	# 3. Woven straw bedroom mat & central living hall cotton-linen rug (2px pixel-stepped borders)
 	var rug := HouseLayoutData.RUG_RECT
-	draw_rect(rug, Color(0.87, 0.78, 0.59, 0.94), true)
+	draw_rect(rug, Color(0.87, 0.78, 0.59, 0.96), true)
 	for ry in range(int(rug.position.y) + 12, int(rug.end.y) - 8, 14):
-		draw_line(Vector2(rug.position.x + 8.0, float(ry)), Vector2(rug.end.x - 8.0, float(ry)), Color(0.75, 0.64, 0.44, 0.48), 1.5)
-	draw_rect(rug.grow(-7.0), Color(0.74, 0.40, 0.24, 0.80), false, 3.5)
-	draw_rect(rug, ink, false, 2.2)
+		draw_rect(Rect2(rug.position.x + 8.0, float(ry), rug.size.x - 16.0, 2.0), Color(0.75, 0.64, 0.44, 0.48), true)
+	draw_rect(rug.grow(-6.0), Color(0.74, 0.40, 0.24, 0.82), false, 4.0)
+	draw_rect(rug, ink, false, 2.0)
 
 	var hall_rug := Rect2(640.0, 515.0, 320.0, 170.0)
-	draw_rect(hall_rug, Color(0.83, 0.72, 0.54, 0.92), true)
+	draw_rect(hall_rug, Color(0.83, 0.72, 0.54, 0.94), true)
 	for rx in range(int(hall_rug.position.x) + 14, int(hall_rug.end.x) - 10, 18):
-		draw_line(Vector2(float(rx), hall_rug.position.y + 8.0), Vector2(float(rx), hall_rug.end.y - 8.0), Color(0.72, 0.58, 0.40, 0.42), 1.4)
-	draw_rect(hall_rug.grow(-7.0), Color(0.60, 0.28, 0.19, 0.78), false, 3.0)
+		draw_rect(Rect2(float(rx), hall_rug.position.y + 8.0, 2.0, hall_rug.size.y - 16.0), Color(0.72, 0.58, 0.40, 0.44), true)
+	draw_rect(hall_rug.grow(-6.0), Color(0.60, 0.28, 0.19, 0.80), false, 4.0)
 	draw_rect(hall_rug, ink, false, 2.0)
 
-	# 4. North plaster wall (y=0..124) + warm wooden wainscoting (y=124..216)
-	draw_rect(Rect2(0.0, 0.0, w, 126.0), Color(0.92, 0.88, 0.79, 1.0), true)
-	draw_rect(Rect2(0.0, 126.0, w, 90.0), Color(0.62, 0.43, 0.27, 1.0), true)
+	# 4. North plaster wall (y=16..126) + warm wooden wainscoting (y=126..216)
+	draw_rect(Rect2(68.0, 16.0, w - 136.0, 110.0), Color(0.90, 0.85, 0.75, 1.0), true)
+	draw_rect(Rect2(68.0, 126.0, w - 136.0, 90.0), Color(0.58, 0.40, 0.25, 1.0), true)
 	for x in range(84, int(w) - 70, 36):
-		draw_line(Vector2(float(x), 126.0), Vector2(float(x), 216.0), Color(0.40, 0.26, 0.16, 0.55), 1.5)
-	draw_line(Vector2(0.0, 126.0), Vector2(w, 126.0), ink, 3.0)
-	draw_line(Vector2(0.0, 216.0), Vector2(w, 216.0), ink, 3.0)
+		draw_rect(Rect2(float(x), 126.0, 2.0, 90.0), Color(0.36, 0.24, 0.15, 0.58), true)
+	draw_rect(Rect2(68.0, 124.0, w - 136.0, 4.0), ink, true)
+	draw_rect(Rect2(68.0, 214.0, w - 136.0, 4.0), ink, true)
 
-	# Sunlit wooden lattice windows along north wall + warm light pools on floor
+	# Sunlit wooden lattice windows along north wall
 	for wx in [300.0, 800.0, 1290.0]:
 		var win_r := Rect2(wx - 74.0, 34.0, 148.0, 80.0)
-		draw_rect(win_r, Color(0.84, 0.92, 0.90, 0.95), true)
-		draw_rect(win_r, Color(0.38, 0.25, 0.15, 1.0), false, 4.0)
-		draw_line(Vector2(wx, win_r.position.y), Vector2(wx, win_r.end.y), ink, 3.0)
-		draw_line(Vector2(wx - 37.0, win_r.position.y), Vector2(wx - 37.0, win_r.end.y), ink, 1.8)
-		draw_line(Vector2(wx + 37.0, win_r.position.y), Vector2(wx + 37.0, win_r.end.y), ink, 1.8)
-		draw_line(Vector2(win_r.position.x, win_r.position.y + 40.0), Vector2(win_r.end.x, win_r.position.y + 40.0), ink, 2.0)
-		var sun_pts := PackedVector2Array([
-			Vector2(wx - 70.0, 218.0),
-			Vector2(wx + 70.0, 218.0),
-			Vector2(wx + 98.0, 335.0),
-			Vector2(wx - 98.0, 335.0),
-		])
-		draw_colored_polygon(sun_pts, Color(1.0, 0.95, 0.78, 0.16))
+		draw_rect(win_r, Color(0.86, 0.93, 0.88, 0.96), true)
+		draw_rect(win_r, Color(0.34, 0.22, 0.14, 1.0), false, 4.0)
+		draw_rect(Rect2(wx - 2.0, win_r.position.y, 4.0, win_r.size.y), ink, true)
+		draw_rect(Rect2(wx - 38.0, win_r.position.y, 2.0, win_r.size.y), ink, true)
+		draw_rect(Rect2(wx + 36.0, win_r.position.y, 2.0, win_r.size.y), ink, true)
+		draw_rect(Rect2(win_r.position.x, win_r.position.y + 38.0, win_r.size.x, 4.0), ink, true)
 
 	# Center wall scroll calligraphy plaque above Baxiang table
 	draw_rect(Rect2(752.0, 28.0, 96.0, 118.0), Color(0.95, 0.91, 0.80, 1.0), true)
-	draw_rect(Rect2(752.0, 28.0, 96.0, 118.0), Color(0.52, 0.24, 0.16, 0.92), false, 3.0)
+	draw_rect(Rect2(752.0, 28.0, 96.0, 118.0), Color(0.46, 0.24, 0.16, 0.95), false, 4.0)
 	draw_rect(Rect2(764.0, 44.0, 72.0, 82.0), Color(0.88, 0.84, 0.72, 1.0), true)
 
-	# 5. Thick perimeter walls (left, right, and south retaining doorway gap x=710..890)
-	var wall_col := Color(0.42, 0.30, 0.20, 1.0)
-	draw_rect(Rect2(0.0, 0.0, 78.0, h), wall_col, true)
-	draw_rect(Rect2(w - 78.0, 0.0, 78.0, h), wall_col, true)
-	draw_rect(Rect2(0.0, h - 58.0, 710.0, 58.0), wall_col, true)
-	draw_rect(Rect2(890.0, h - 58.0, w - 890.0, 58.0), wall_col, true)
-	draw_line(Vector2(78.0, 216.0), Vector2(78.0, h - 58.0), ink, 3.0)
-	draw_line(Vector2(w - 78.0, 216.0), Vector2(w - 78.0, h - 58.0), ink, 3.0)
-	draw_line(Vector2(78.0, h - 58.0), Vector2(710.0, h - 58.0), ink, 3.0)
-	draw_line(Vector2(890.0, h - 58.0), Vector2(w - 78.0, h - 58.0), ink, 3.0)
+	# 5. Cutaway perimeter walls (left, right, south flanking doorway gap x=706..894)
+	var wall_col := Color(0.10, 0.08, 0.07, 1.0)
+	draw_rect(Rect2(66.0, 14.0, 12.0, h - 60.0), wall_col, true)
+	draw_rect(Rect2(w - 78.0, 14.0, 12.0, h - 60.0), wall_col, true)
+	draw_rect(Rect2(66.0, h - 58.0, 644.0, 12.0), wall_col, true)
+	draw_rect(Rect2(890.0, h - 58.0, w - 890.0 - 66.0, 12.0), wall_col, true)
+	draw_rect(Rect2(78.0, 216.0, 2.0, h - 274.0), ink, true)
+	draw_rect(Rect2(w - 80.0, 216.0, 2.0, h - 274.0), ink, true)
 
 	# 6. South limestone threshold & wooden sill leading out to HomeYard
-	_draw_tiled_rect(TEX_THRESHOLD, Rect2(710.0, h - 62.0, 180.0, 62.0), 0.45)
-	draw_rect(Rect2(704.0, h - 64.0, 192.0, 12.0), Color(0.52, 0.36, 0.22, 1.0), true)
+	_draw_tiled_rect(TEX_THRESHOLD, Rect2(710.0, h - 62.0, 180.0, 62.0), 0.50)
+	draw_rect(Rect2(704.0, h - 64.0, 192.0, 12.0), Color(0.48, 0.34, 0.21, 1.0), true)
 	draw_rect(Rect2(704.0, h - 64.0, 192.0, 12.0), ink, false, 2.0)
 
-	# 7. Subtle wall-floor contact ambient occlusion shadow strip along north wall
-	var ao_pts := PackedVector2Array([
-		Vector2(78.0, 216.0),
-		Vector2(w - 78.0, 216.0),
-		Vector2(w - 78.0, 240.0),
-		Vector2(78.0, 240.0),
-	])
-	var ao_cols := PackedColorArray([
-		Color(0.14, 0.09, 0.06, 0.22),
-		Color(0.14, 0.09, 0.06, 0.22),
-		Color(0.14, 0.09, 0.06, 0.0),
-		Color(0.14, 0.09, 0.06, 0.0),
-	])
-	draw_polygon(ao_pts, ao_cols)
+	# 7. Crisp stepped pixel AO band along north wainscoting base
+	draw_rect(Rect2(78.0, 216.0, w - 156.0, 6.0), Color(0.14, 0.09, 0.06, 0.24), true)
+	draw_rect(Rect2(78.0, 222.0, w - 156.0, 6.0), Color(0.14, 0.09, 0.06, 0.12), true)

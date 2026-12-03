@@ -34,12 +34,16 @@ func set_highlight_target(active: bool, world_pos: Vector2, rect_size: Vector2 =
 	queue_redraw()
 
 
-func _face_player_toward(player: Node2D, target_pos: Vector2) -> void:
+func _snap2(v: Vector2) -> Vector2:
+	return Vector2(roundf(v.x * 0.5) * 2.0, roundf(v.y * 0.5) * 2.0)
+
+
+func _face_player_toward(player: Node2D, target_pos: Vector2) -> String:
 	if player == null or not is_instance_valid(player):
-		return
+		return "down"
 	var d := target_pos - player.global_position
 	if d.length_squared() < 4.0:
-		return
+		return str(player.get("facing_dir")) if player.get("facing_dir") != null else "down"
 	var dir := "down"
 	if absf(d.x) > absf(d.y):
 		dir = "right" if d.x >= 0.0 else "left"
@@ -48,10 +52,13 @@ func _face_player_toward(player: Node2D, target_pos: Vector2) -> void:
 	player.set("facing_dir", dir)
 	if player.has_method("set_sitting"):
 		player.call("set_sitting", false, dir)
+	return dir
 
 
 func play_farm_action(action: String, cell_pos: Vector2, player: Node2D, payload: Dictionary = {}) -> void:
-	_face_player_toward(player, cell_pos)
+	var dir := _face_player_toward(player, cell_pos)
+	if action in ["till", "water", "harvest"] and player != null and is_instance_valid(player) and player.has_method("play_action_anim"):
+		player.call("play_action_anim", action, 0.40, dir)
 	match action:
 		"till":
 			_spawn_tool_swing(HOE_TEX, player, cell_pos, -0.85, 0.75, 0.28)
@@ -127,8 +134,8 @@ func _spawn_tool_swing(tex: Texture2D, player: Node2D, cell_pos: Vector2, rot_fr
 	var flip := (cell_pos.x < origin.x)
 	var sp := Sprite2D.new()
 	sp.texture = tex
-	sp.scale = Vector2(0.24, 0.24)
-	sp.position = mid + Vector2(0.0, -14.0)
+	sp.scale = Vector2(0.45, 0.45)
+	sp.position = _snap2(mid + Vector2(0.0, -14.0))
 	sp.flip_h = flip
 	sp.rotation = -rot_from if flip else rot_from
 	sp.z_index = 45
@@ -162,8 +169,8 @@ func _spawn_flying_pickups(tex: Texture2D, origin: Vector2, player: Node2D, coun
 	for i in range(count):
 		var sp := Sprite2D.new()
 		sp.texture = tex
-		sp.scale = Vector2(0.22, 0.22)
-		sp.position = origin + Vector2(float(i - count / 2) * 14.0, 0.0)
+		sp.scale = Vector2(0.28, 0.28)
+		sp.position = _snap2(origin + Vector2(float(i - count / 2) * 14.0, 0.0))
 		sp.z_index = 48
 		add_child(sp)
 		var apex := sp.position + Vector2(_rng.randf_range(-18.0, 18.0), -_rng.randf_range(34.0, 50.0))
@@ -172,7 +179,7 @@ func _spawn_flying_pickups(tex: Texture2D, origin: Vector2, player: Node2D, coun
 		tw.tween_interval(float(i) * 0.05)
 		tw.tween_property(sp, "position", apex, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(sp, "position", end_pos, 0.26).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		tw.parallel().tween_property(sp, "scale", Vector2(0.11, 0.11), 0.26)
+		tw.parallel().tween_property(sp, "scale", Vector2(0.16, 0.16), 0.26)
 		tw.parallel().tween_property(sp, "modulate:a", 0.15, 0.26)
 		tw.tween_callback(sp.queue_free)
 
@@ -281,41 +288,52 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	if _hl_active:
-		var pulse := 1.0 + 0.03 * sin(_pulse_time * 5.2)
-		var sz := _hl_size * pulse
-		var top_left := _hl_pos - sz * 0.5
+		var step_pulse := 2.0 * roundf(sin(_pulse_time * 5.2))
+		var sz := _snap2(_hl_size) + Vector2(step_pulse, step_pulse)
+		var top_left := _snap2(_hl_pos - sz * 0.5)
 		var br := top_left + sz
 		var cl := 14.0
-		var col := Color(0.98, 0.90, 0.55, 0.92)
-		var out := Color(0.28, 0.18, 0.10, 0.85)
-		draw_rect(Rect2(top_left, sz), Color(0.98, 0.92, 0.65, 0.10), true)
+		var col := Color(0.98, 0.90, 0.55, 0.95)
+		var out := Color(0.24, 0.15, 0.09, 0.92)
+		draw_rect(Rect2(top_left, sz), Color(0.98, 0.92, 0.65, 0.09), true)
 		var corners := [
 			[top_left, Vector2(1, 0), Vector2(0, 1)],
-			[Vector2(br.x, top_left.y), Vector2(-1, 0), Vector2(0, 1)],
-			[Vector2(top_left.x, br.y), Vector2(1, 0), Vector2(0, -1)],
-			[br, Vector2(-1, 0), Vector2(0, -1)],
+			[Vector2(br.x - 2.0, top_left.y), Vector2(-1, 0), Vector2(0, 1)],
+			[Vector2(top_left.x, br.y - 2.0), Vector2(1, 0), Vector2(0, -1)],
+			[br - Vector2(2.0, 2.0), Vector2(-1, 0), Vector2(0, -1)],
 		]
 		for c in corners:
 			var pt: Vector2 = c[0]
-			var dx: Vector2 = c[1] * cl
-			var dy: Vector2 = c[2] * cl
-			draw_line(pt, pt + dx, out, 4.5, true)
-			draw_line(pt, pt + dy, out, 4.5, true)
-			draw_line(pt, pt + dx, col, 2.4, true)
-			draw_line(pt, pt + dy, col, 2.4, true)
+			var sx: float = c[1].x
+			var sy: float = c[2].y
+			var rx := Rect2(pt.x if sx > 0.0 else pt.x - cl + 2.0, pt.y, cl, 2.0)
+			var ry := Rect2(pt.x, pt.y if sy > 0.0 else pt.y - cl + 2.0, 2.0, cl)
+			draw_rect(rx.grow(2.0), out, true)
+			draw_rect(ry.grow(2.0), out, true)
+			draw_rect(rx, col, true)
+			draw_rect(ry, col, true)
 
 	for rg in _rings:
 		var t := clampf(float(rg["age"]) / maxf(0.01, float(rg["life"])), 0.0, 1.0)
 		var rad := lerpf(float(rg["r0"]), float(rg["r1"]), t)
 		var c: Color = rg["color"]
 		c.a *= (1.0 - t)
-		draw_arc(rg["pos"] as Vector2, rad, 0.0, TAU, 32, c, 2.5, true)
+		var center := rg["pos"] as Vector2
+		for idx in range(20):
+			var ang := (float(idx) / 20.0) * TAU
+			var pt := _snap2(center + Vector2(cos(ang) * rad, sin(ang) * rad * 0.72))
+			draw_rect(Rect2(pt, Vector2(4.0, 2.0)), c, true)
 
 	for sa in _slash_arcs:
 		var t := clampf(float(sa["age"]) / maxf(0.01, float(sa["life"])), 0.0, 1.0)
 		var c: Color = sa["color"]
 		c.a *= (1.0 - t)
-		draw_arc(sa["pos"] as Vector2, float(sa["radius"]), -2.4, -0.35, 20, c, 3.2, true)
+		var center := sa["pos"] as Vector2
+		var rad := float(sa["radius"])
+		for idx in range(12):
+			var ang := lerpf(-2.4, -0.35, float(idx) / 11.0)
+			var pt := _snap2(center + Vector2(cos(ang) * rad, sin(ang) * rad))
+			draw_rect(Rect2(pt, Vector2(4.0, 4.0)), c, true)
 
 	for fi in _fly_items:
 		var age := float(fi["age"])
@@ -326,12 +344,14 @@ func _draw() -> void:
 		var dst: Vector2 = fi["target"]
 		var pos := s.lerp(dst, t)
 		pos.y -= sin(t * PI) * float(fi["arc_h"])
-		var c: Color = fi["color"]
-		draw_circle(pos, 2.8, c)
-		draw_arc(pos, 2.8, 0.0, TAU, 10, Color(0.28, 0.18, 0.10, 0.75), 1.0)
+		var p2 := _snap2(pos)
+		draw_rect(Rect2(p2 - Vector2(2.0, 2.0), Vector2(6.0, 6.0)), Color(0.24, 0.15, 0.09, 0.85), true)
+		draw_rect(Rect2(p2, Vector2(2.0, 2.0)), fi["color"] as Color, true)
 
 	for p in _particles:
 		var t := clampf(float(p["age"]) / maxf(0.01, float(p["life"])), 0.0, 1.0)
 		var c: Color = p["col"]
 		c.a *= (1.0 - t)
-		draw_circle(p["pos"] as Vector2, float(p["r"]) * (1.0 - 0.35 * t), c)
+		var psz := 4.0 if float(p["r"]) >= 4.2 else 2.0
+		var p2 := _snap2(p["pos"] as Vector2)
+		draw_rect(Rect2(p2, Vector2(psz, psz)), c, true)

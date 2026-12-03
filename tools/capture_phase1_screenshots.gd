@@ -81,7 +81,7 @@ func _run_captures() -> void:
 			await _wait_frames(2)
 			await _snap("p1_01b_house_door_exit_prompt.png")
 			if hp:
-				await _teleport_player(house, Vector2(460.0, 415.0))
+				await _teleport_player(house, Vector2(1240.0, 520.0))
 			await _wait_frames(2)
 			await _snap("p1_01c_house_bedroom_hearth.png")
 			if hp and f_npc:

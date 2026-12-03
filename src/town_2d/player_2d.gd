@@ -8,6 +8,8 @@ var movement_locked: bool = false
 var is_sitting: bool = false
 var is_sprinting: bool = false
 var _nearby_interactables: Array[Node] = []
+var _action_anim_timer: float = 0.0
+var _action_anim_name: String = ""
 
 @onready var anim_sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var interact_sensor: Area2D = $InteractSensor
@@ -21,10 +23,25 @@ func _ready() -> void:
 
 
 func set_sitting(active: bool, face_dir: String = "") -> void:
+	_action_anim_timer = 0.0
 	is_sitting = active
 	if not face_dir.is_empty():
 		facing_dir = face_dir
 	_play_anim(("sit_" if is_sitting else "idle_") + facing_dir)
+
+
+func play_action_anim(action_prefix: String, duration: float = 0.38, face_dir: String = "") -> void:
+	if not face_dir.is_empty():
+		facing_dir = face_dir
+	is_sitting = false
+	var aname := action_prefix + "_" + facing_dir
+	if anim_sprite != null and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation(aname):
+		_action_anim_name = aname
+		_action_anim_timer = duration
+		anim_sprite.stop()
+		anim_sprite.play(aname)
+	else:
+		_play_anim("idle_" + facing_dir)
 
 
 func get_facing_vector() -> Vector2:
@@ -43,11 +60,13 @@ func _physics_process(delta: float) -> void:
 	if movement_locked:
 		velocity = Vector2.ZERO
 		is_sprinting = false
+		_action_anim_timer = 0.0
 		_play_anim(("sit_" if is_sitting else "idle_") + facing_dir)
 		return
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if input_vec.length() > 0.05:
+		_action_anim_timer = 0.0
 		is_sitting = false
 		var shift_held := Input.is_action_pressed("sprint") or Input.is_key_pressed(KEY_SHIFT)
 		var can_sprint := shift_held and GameSession.stamina.current > 0.05
@@ -62,6 +81,14 @@ func _physics_process(delta: float) -> void:
 			facing_dir = "down" if input_vec.y > 0.0 else "up"
 		var anim_prefix := "run_" if (is_sprinting and anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("run_" + facing_dir)) else "walk_"
 		_play_anim(anim_prefix + facing_dir)
+	elif _action_anim_timer > 0.0:
+		is_sprinting = false
+		velocity = Vector2.ZERO
+		_action_anim_timer = maxf(0.0, _action_anim_timer - delta)
+		if _action_anim_timer <= 0.0:
+			_play_anim(("sit_" if is_sitting else "idle_") + facing_dir)
+		elif anim_sprite and anim_sprite.animation != _action_anim_name:
+			anim_sprite.play(_action_anim_name)
 	else:
 		is_sprinting = false
 		velocity = Vector2.ZERO

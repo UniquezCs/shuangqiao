@@ -6,6 +6,7 @@ extends Node2D
 const FamilyNpc2D := preload("res://src/maps/family_npc_2d.gd")
 const HouseLayoutData := preload("res://src/maps/house_layout_data.gd")
 const HouseGroundLayer := preload("res://src/maps/house_ground_layer.gd")
+const PixelAtmosphereLayer := preload("res://src/maps/pixel_atmosphere_layer.gd")
 
 @onready var canvas_modulate: CanvasModulate = $CanvasModulate
 @onready var ysort_world: Node2D = $YSortWorld
@@ -49,6 +50,15 @@ func _setup_ground() -> void:
 	g.name = "HouseGroundLayer"
 	add_child(g)
 	move_child(g, 1)
+
+	var old_atmo := get_node_or_null("PixelAtmosphereLayer")
+	if old_atmo != null:
+		old_atmo.queue_free()
+	var atmo := PixelAtmosphereLayer.new()
+	atmo.name = "PixelAtmosphereLayer"
+	atmo.z_index = 60
+	add_child(atmo)
+	atmo.setup("house")
 
 
 func _connect_signals() -> void:
@@ -112,14 +122,18 @@ func _setup_walls() -> void:
 
 
 func _make_shadow_tex() -> ImageTexture:
-	var sh_img := Image.create(48, 24, false, Image.FORMAT_RGBA8)
-	for y in range(24):
-		for x in range(48):
-			var nx := (float(x) - 23.5) / 22.0
-			var ny := (float(y) - 11.5) / 10.5
-			var a := clampf((1.0 - (nx * nx + ny * ny)) * 0.36, 0.0, 0.36)
-			sh_img.set_pixel(x, y, Color(0.16, 0.11, 0.07, a))
-	return ImageTexture.create_from_image(sh_img)
+	var sh_small := Image.create(24, 12, false, Image.FORMAT_RGBA8)
+	for y in range(12):
+		for x in range(24):
+			var nx := (float(x) - 11.5) / 10.5
+			var ny := (float(y) - 5.5) / 5.0
+			var d2 := nx * nx + ny * ny
+			if d2 <= 0.58:
+				sh_small.set_pixel(x, y, Color(0.14, 0.10, 0.07, 0.34))
+			elif d2 <= 0.96:
+				sh_small.set_pixel(x, y, Color(0.14, 0.10, 0.07, 0.18))
+	sh_small.resize(48, 24, Image.INTERPOLATE_NEAREST)
+	return ImageTexture.create_from_image(sh_small)
 
 
 func _setup_furniture_and_family() -> void:
