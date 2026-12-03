@@ -900,14 +900,20 @@ def _export_locomotion_visuals(
 
 
 def _symmetrize_fb_walk(frames: list[Image.Image]) -> list[Image.Image]:
-    """Builds [f3, f4, f5] from [f0, f1, f2] by flipping only y>=27 body so head hair/eyes stay steady while steps alternate."""
+    """Builds [f3, f4, f5] from [f0, f1, f2] by flipping y>=27 body and re-centering onto torso axis."""
     out = [frames[0], frames[1], frames[2]]
     for src in (frames[0], frames[1], frames[2]):
+        arr = np.array(src.convert("RGBA"), dtype=np.uint8)
+        tx = np.where(arr[30:44, :, 3] > 0)[1]
+        src_tcx = float(tx.mean()) if len(tx) else 31.5
+        flipped_tcx = (CANVAS_ART - 1) - src_tcx
+        shift_x = int(round(src_tcx - flipped_tcx))
+
         head = src.crop((0, 0, CANVAS_ART, 27))
         body = src.crop((0, 27, CANVAS_ART, CANVAS_ART)).transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         comb = Image.new("RGBA", (CANVAS_ART, CANVAS_ART), (0, 0, 0, 0))
         comb.paste(head, (0, 0))
-        comb.paste(body, (0, 27))
+        comb.paste(body, (shift_x, 27))
         out.append(comb)
     return out
 
@@ -1388,36 +1394,49 @@ def _extract_idle_head_mask(idle_img: Image.Image, direction: str) -> tuple[np.n
     return head_mask, idle_collar_y, idle_hcx
 
 
-def _lock_head_from_idle(frames: list[Image.Image], idle_img: Image.Image, direction: str) -> list[Image.Image]:
+def _lock_head_from_idle(
+    frames: list[Image.Image],
+    idle_img: Image.Image,
+    direction: str,
+    sway_dx_seq: list[int] | None = None,
+    bob_dy_seq: list[int] | None = None,
+) -> list[Image.Image]:
     """
     Replaces every moving frame's head pixel-for-pixel with the canonical Master Idle head anchored
-    to the frame's exact vertical head-top bounce (dy = frame_y_top - idle_y_top), preserving uniform
-    frame heights while overlapping cleanly onto the frame's moving collar.
+    horizontally to the frame's collar center and vertically with subtle walk bob/bounce, keeping
+    consistent expression while never detaching from the collar.
     """
     idle_arr = np.array(idle_img.convert("RGBA"), dtype=np.uint8)
     idle_ys = np.where(idle_arr[:, :, 3] > 0)[0]
     idle_y_top = int(idle_ys.min()) if len(idle_ys) else 6
-    head_mask, idle_collar_y, idle_hcx = _extract_idle_head_mask(idle_img, direction)
+    head_mask, idle_collar_y, _ = _extract_idle_head_mask(idle_img, direction)
     src_ys, src_xs = np.where(head_mask)
+    _, idle_nxs = np.where(idle_arr[idle_collar_y:min(CANVAS_ART, idle_collar_y + 5), :, 3] > 0)
+    idle_neck_cx = float(idle_nxs.mean()) if len(idle_nxs) else 32.0
     yy, xx = np.indices((CANVAS_ART, CANVAS_ART))
 
     locked: list[Image.Image] = []
-    for fr in frames:
+    for fi, fr in enumerate(frames):
         fr_arr = np.array(fr.convert("RGBA"), dtype=np.uint8)
         fr_ys = np.where(fr_arr[:, :, 3] > 0)[0]
         frame_y_top = int(fr_ys.min()) if len(fr_ys) else idle_y_top
         frame_collar_y = _find_collar_top(fr_arr)
-        dy = max(-2, min(2, frame_y_top - idle_y_top))
-        if direction == "right":
-            _, fxs = np.where((fr_arr[:, :, 3] > 0) & (yy < frame_collar_y))
-            frame_hcx = float(np.median(fxs)) if len(fxs) else idle_hcx
-            dx = max(-1, min(2, int(round(frame_hcx - idle_hcx))))
-        else:
-            dx = 0
+        _, fr_nxs = np.where(fr_arr[frame_collar_y:min(CANVAS_ART, frame_collar_y + 5), :, 3] > 0)
+        frame_neck_cx = float(fr_nxs.mean()) if len(fr_nxs) else idle_neck_cx
 
-        # Cleanly erase original moving frame head pixels above collar (plus chin region on right)
+        if direction == "right":
+            base_dx = max(-1, min(1, int(round(frame_neck_cx - idle_neck_cx))))
+        else:
+            base_dx = max(-2, min(2, int(round(frame_neck_cx - idle_neck_cx))))
+
+        sway = sway_dx_seq[fi] if sway_dx_seq else 0
+        dx = max(-2, min(2, base_dx + sway))
+        dy = bob_dy_seq[fi] if bob_dy_seq is not None else max(-2, min(2, frame_y_top - idle_y_top))
+        dy = max(dy, frame_collar_y - idle_collar_y)
+
+        # Cleanly erase original moving frame head pixels above collar (and any stray non-navy flanking chin)
         fr_navy = _is_navy_jacket(fr_arr)
-        erase = yy < frame_collar_y
+        erase = (yy < frame_collar_y) | ((yy < idle_collar_y + dy) & (~fr_navy))
         if direction == "right":
             erase |= (yy >= frame_collar_y) & (yy <= idle_collar_y + dy + 1) & (~fr_navy) & (xx >= 30 + dx)
         fr_arr[erase] = 0
@@ -1438,11 +1457,16 @@ def build_v3_locomotion() -> None:
     os.makedirs(SCRATCH_DIR, exist_ok=True)
     idle, master_hws = _load_v3_idle()
 
+    walk_bob = [1, 0, 0, 1, 0, 0]
+    walk_sway = [-1, 0, 0, 1, 0, 0]
+
     walk = {
         "down": _lock_head_from_idle(
             _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_walk_down_6f"), PALETTE_24, tag="v3_walk_down")),
             idle["down"],
             "down",
+            sway_dx_seq=walk_sway,
+            bob_dy_seq=walk_bob,
         ),
         "right": _lock_head_from_idle(
             _slice_v3_strip(_find_latest_artifact("raw_v3_walk_right_6f"), PALETTE_24, tag="v3_walk_right"),
@@ -1453,6 +1477,8 @@ def build_v3_locomotion() -> None:
             _symmetrize_fb_walk(_slice_v3_strip(_find_latest_artifact("raw_v3_walk_up_6f"), PALETTE_24, tag="v3_walk_up")),
             idle["up"],
             "up",
+            sway_dx_seq=walk_sway,
+            bob_dy_seq=walk_bob,
         ),
     }
     walk["left"] = _mirror_lr(walk["right"])
