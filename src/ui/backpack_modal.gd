@@ -38,7 +38,10 @@ func _ready() -> void:
 
 	var close_x := RetroTownTheme.make_icon_button("×", "wood", Vector2(26.0, 26.0))
 	close_x.name = "CloseButton"
-	close_x.pressed.connect(func() -> void: close_requested.emit())
+	close_x.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		close_requested.emit()
+	)
 	header.add_child(close_x)
 
 	var divider := VBoxContainer.new()
@@ -81,11 +84,20 @@ func _on_backpack_slot_clicked(slot_idx: int) -> void:
 	if item_id.is_empty():
 		return
 	var info := DataRegistry.get_item(item_id)
-	if float(info.get("restore_stamina", 0.0)) > 0.0:
+	var is_consumable := str(info.get("category", "")) == "consumable"
+	var can_eat_here := float(info.get("restore_stamina", 0.0)) > 0.0 and (
+		is_consumable or GameSession.stamina.current < GameSession.stamina.max_stamina - 0.5
+	)
+	if can_eat_here:
 		var res := GameSession.eat_consumable_slot(slot_idx)
 		if bool(res.get("ok", false)):
+			AudioManager.play_sfx("eat", -4.0)
 			EventBus.toast_requested.emit(
 				"吃了一份%s，恢复体力 +%d！" % [str(res.get("name", item_id)), int(round(float(res.get("restored", 0.0))))],
 				Color(0.76, 0.96, 0.72, 1.0)
 			)
 			refresh()
+		else:
+			AudioManager.play_sfx("ui_click", -6.0)
+	else:
+		AudioManager.play_sfx("ui_click", -6.0)

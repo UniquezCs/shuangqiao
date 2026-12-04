@@ -63,6 +63,54 @@
       "yield_min": 2,
       "yield_max": 4,
       "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_potato.png"
+    },
+    "plum": {
+      "seed_id": "plum_seed",
+      "harvest_item_id": "plum",
+      "days_to_mature": 1,
+      "yield_min": 3,
+      "yield_max": 4,
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_plum.png"
+    },
+    "loquat": {
+      "seed_id": "loquat_seed",
+      "harvest_item_id": "loquat",
+      "days_to_mature": 2,
+      "yield_min": 2,
+      "yield_max": 4,
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_loquat.png"
+    },
+    "orange": {
+      "seed_id": "orange_seed",
+      "harvest_item_id": "orange",
+      "days_to_mature": 2,
+      "yield_min": 2,
+      "yield_max": 3,
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_orange.png"
+    },
+    "persimmon": {
+      "seed_id": "persimmon_seed",
+      "harvest_item_id": "persimmon",
+      "days_to_mature": 2,
+      "yield_min": 2,
+      "yield_max": 3,
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_persimmon.png"
+    },
+    "peach": {
+      "seed_id": "peach_seed",
+      "harvest_item_id": "peach",
+      "days_to_mature": 3,
+      "yield_min": 2,
+      "yield_max": 3,
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_peach.png"
+    },
+    "watermelon": {
+      "seed_id": "watermelon_seed",
+      "harvest_item_id": "watermelon",
+      "days_to_mature": 3,
+      "yield_min": 1,
+      "yield_max": 2,
+      "mature_sprite": "res://assets/sprites_2d/farm/crop_mature_watermelon.png"
     }
   },
   "stage_sprites": {

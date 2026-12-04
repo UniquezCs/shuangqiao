@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://brkwj1f3tmk3c"
-path="res://.godot/imported/sister_sheet.png-f384083b298c7f5a38c162d63b01b8b3.ctex"
+uid="uid://8m4bicp16f88"
+path="res://.godot/imported/portrait_vendor_man.png-b99422c4b0ef70744f592d32ab7e2d7d.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites_2d/npcs/sister_sheet.png"
-dest_files=["res://.godot/imported/sister_sheet.png-f384083b298c7f5a38c162d63b01b8b3.ctex"]
+source_file="res://assets/sprites_2d/portraits/portrait_vendor_man.png"
+dest_files=["res://.godot/imported/portrait_vendor_man.png-b99422c4b0ef70744f592d32ab7e2d7d.ctex"]
 
 [params]
 

@@ -96,7 +96,7 @@ func build_daily_summary(day_num: int, ending_cash: int) -> Dictionary:
 func build_slice_report(days_played: int, ending_cash: int, bill_dict: Dictionary, family_flags: Dictionary) -> Dictionary:
 	var bill_paid := str(bill_dict.get("status", "pending")) == "paid"
 	var debt := int(bill_dict.get("favor_debt", 0))
-	var sister_gifts: Array = family_flags.get("sister_gifts", []) as Array
+	var daughter_gifts: Array = family_flags.get("daughter_gifts", family_flags.get("sister_gifts", [])) as Array
 	var titles: Array[String] = []
 	if bill_paid and debt == 0:
 		titles.append("双桥孝子")
@@ -106,8 +106,8 @@ func build_slice_report(days_played: int, ending_cash: int, bill_dict: Dictionar
 		titles.append("飞毛腿摊主")
 	if lifetime_haggle_wins >= 2:
 		titles.append("算盘小机灵")
-	if not sister_gifts.is_empty():
-		titles.append("暖心好兄长")
+	if not daughter_gifts.is_empty():
+		titles.append("暖心好父亲")
 	if titles.is_empty():
 		titles.append("双桥新秀")
 	return {
@@ -119,7 +119,7 @@ func build_slice_report(days_played: int, ending_cash: int, bill_dict: Dictionar
 		"haggle_wins": lifetime_haggle_wins,
 		"bill_paid": bill_paid,
 		"favor_debt": debt,
-		"sister_gifts": sister_gifts.duplicate(),
+		"daughter_gifts": daughter_gifts.duplicate(),
 		"titles": titles,
 	}
 

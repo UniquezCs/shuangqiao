@@ -43,7 +43,10 @@ func _ready() -> void:
 	header.add_child(title)
 
 	var close_b := RetroTownTheme.make_button("关闭 [R]", "wood")
-	close_b.pressed.connect(func() -> void: close_requested.emit())
+	close_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		close_requested.emit()
+	)
 	header.add_child(close_b)
 
 	var split := HBoxContainer.new()
@@ -90,9 +93,18 @@ func _ready() -> void:
 	right_col.add_child(board_frame)
 
 	_grid_canvas = StallGridCanvas.new()
-	_grid_canvas.item_selected.connect(_on_grid_item_selected)
-	_grid_canvas.placement_returned.connect(func(_uid: int) -> void: refresh())
-	_grid_canvas.grid_changed.connect(refresh)
+	_grid_canvas.item_selected.connect(func(item_id: String, uid: int) -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		_on_grid_item_selected(item_id, uid)
+	)
+	_grid_canvas.placement_returned.connect(func(_uid: int) -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		refresh()
+	)
+	_grid_canvas.grid_changed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		refresh()
+	)
 	board_frame.add_child(_grid_canvas)
 
 	_price_card = PanelContainer.new()
@@ -119,19 +131,29 @@ func _ready() -> void:
 	pbar.add_child(_price_label)
 
 	_minus_btn = RetroTownTheme.make_button("-1", "wood")
-	_minus_btn.pressed.connect(func() -> void: _adjust_selected_price(-1))
+	_minus_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		_adjust_selected_price(-1)
+	)
 	pbar.add_child(_minus_btn)
 
 	_plus_btn = RetroTownTheme.make_button("+1", "wood")
-	_plus_btn.pressed.connect(func() -> void: _adjust_selected_price(1))
+	_plus_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		_adjust_selected_price(1)
+	)
 	pbar.add_child(_plus_btn)
 
 	_rotate_btn = RetroTownTheme.make_button("旋转 [Space]", "wood")
-	_rotate_btn.pressed.connect(rotate_selection)
+	_rotate_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		rotate_selection()
+	)
 	pbar.add_child(_rotate_btn)
 
 	_return_btn = RetroTownTheme.make_button("退回", "wood")
 	_return_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
 		if _selected_uid > 0 and GameSession.return_stall_placement_to_inventory(_selected_uid):
 			_selected_uid = -1
 			refresh()
@@ -151,7 +173,10 @@ func _ready() -> void:
 	_hint_label = hint
 
 	var done_btn := RetroTownTheme.make_button("完成", "green")
-	done_btn.pressed.connect(func() -> void: close_requested.emit())
+	done_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		close_requested.emit()
+	)
 	footer.add_child(done_btn)
 
 
@@ -198,6 +223,7 @@ func _on_grid_item_selected(item_id: String, uid: int) -> void:
 
 
 func _on_backpack_slot_clicked(slot_idx: int) -> void:
+	AudioManager.play_sfx("ui_click", -6.0)
 	var rotated := _grid_canvas.drag_rotated if _grid_canvas != null else false
 	var res := GameSession.auto_place_inventory_item_on_stall(slot_idx, rotated)
 	if not bool(res.get("ok", false)):

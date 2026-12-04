@@ -1,0 +1,248 @@
+[gd_scene format=3 uid="uid://d25wamaxoqmgp"]
+
+[ext_resource type="Script" path="res://src/town_2d/town_2d_controller.gd" id="1_ctrl"]
+[ext_resource type="Script" uid="uid://b2db3un4h8w16" path="res://src/town_2d/player_2d.gd" id="2_player_gd"]
+[ext_resource type="Shader" uid="uid://53iajfcmx3o3" path="res://assets/shaders/water_ripple_2d.gdshader" id="3_water_sh"]
+[ext_resource type="Script" uid="uid://cayrydg11amit" path="res://src/town_2d/blanket_stall_2d.gd" id="4_blanket_gd"]
+[ext_resource type="SpriteFrames" uid="uid://6vefplqt1eti" path="res://assets/sprites_2d/player/player_sprite_frames.tres" id="5_player_sf"]
+
+[sub_resource type="ShaderMaterial" id="Mat_water"]
+shader = ExtResource("3_water_sh")
+shader_parameter/water_deep = Color(0.18, 0.42, 0.44, 0.42)
+shader_parameter/water_shallow = Color(0.32, 0.58, 0.56, 0.25)
+shader_parameter/ripple_color = Color(0.92, 0.96, 0.9, 0.45)
+shader_parameter/time_speed = 0.75
+shader_parameter/dusk_mix = 0.0
+
+[sub_resource type="CircleShape2D" id="Circ_npc"]
+radius = 16.0
+
+[sub_resource type="CircleShape2D" id="Circ_player_sensor"]
+radius = 48.0
+
+[sub_resource type="StyleBoxFlat" id="Style_ledger_panel"]
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+bg_color = Color(0.961, 0.933, 0.878, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.231, 0.165, 0.118, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.14, 0.09, 0.06, 0.22)
+shadow_size = 4
+shadow_offset = Vector2(2, 3)
+
+[sub_resource type="StyleBoxFlat" id="Style_pill_dark"]
+content_margin_left = 12.0
+content_margin_top = 6.0
+content_margin_right = 12.0
+content_margin_bottom = 6.0
+bg_color = Color(0.196, 0.145, 0.114, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.84, 0.76, 0.62, 0.7)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[node name="Town2DDemo" type="Node2D" unique_id=719904222]
+script = ExtResource("1_ctrl")
+
+[node name="CanvasModulate" type="CanvasModulate" parent="." unique_id=531851540]
+color = Color(1, 0.985, 0.95, 1)
+
+[node name="WaterOverlay" type="ColorRect" parent="." unique_id=426886044]
+z_index = -9
+material = SubResource("Mat_water")
+offset_top = 2600.0
+offset_right = 7040.0
+offset_bottom = 2870.0
+mouse_filter = 2
+
+[node name="CanalAndWorldColliders" type="StaticBody2D" parent="." unique_id=593212659]
+
+[node name="YSortWorld" type="Node2D" parent="." unique_id=683137757]
+y_sort_enabled = true
+
+[node name="BlanketStall" type="Node2D" parent="YSortWorld" unique_id=1648209655]
+visible = false
+position = Vector2(3530, 2410)
+script = ExtResource("4_blanket_gd")
+
+[node name="Player2D" type="CharacterBody2D" parent="YSortWorld" unique_id=1673134911 groups=["cast_shadow"]]
+position = Vector2(3280, 2402)
+collision_layer = 4
+script = ExtResource("2_player_gd")
+metadata/shadow_scale = Vector2(0.84, 0.68)
+metadata/shadow_offset = Vector2(0, -4)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="YSortWorld/Player2D" unique_id=1635914611]
+scale = Vector2(0.5, 0.5)
+sprite_frames = ExtResource("5_player_sf")
+animation = &"idle_down"
+offset = Vector2(0, -112)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/Player2D" unique_id=761991189]
+position = Vector2(0, -8)
+shape = SubResource("Circ_npc")
+
+[node name="InteractSensor" type="Area2D" parent="YSortWorld/Player2D" unique_id=1420042746]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortWorld/Player2D/InteractSensor" unique_id=1832830340]
+shape = SubResource("Circ_player_sensor")
+
+[node name="Camera2D" type="Camera2D" parent="YSortWorld/Player2D" unique_id=1391078382]
+offset = Vector2(0, -35)
+zoom = Vector2(0.72, 0.72)
+limit_left = 0
+limit_top = 0
+limit_right = 7040
+limit_bottom = 4096
+position_smoothing_enabled = true
+position_smoothing_speed = 7.0
+
+[node name="PollenParticles" type="CPUParticles2D" parent="." unique_id=709086661]
+z_index = 10
+position = Vector2(3520, 2000)
+amount = 96
+lifetime = 7.0
+emission_shape = 3
+emission_rect_extents = Vector2(3400, 1900)
+direction = Vector2(0.6, 0.25)
+spread = 28.0
+gravity = Vector2(4, 3)
+initial_velocity_min = 8.0
+initial_velocity_max = 20.0
+scale_amount_min = 2.0
+scale_amount_max = 4.5
+color = Color(1, 0.94, 0.76, 0.55)
+
+[node name="UILayer" type="CanvasLayer" parent="." unique_id=1946015437]
+
+[node name="LedgerHUD" type="PanelContainer" parent="UILayer" unique_id=682337609]
+offset_left = 14.0
+offset_top = 12.0
+offset_right = 340.0
+offset_bottom = 78.0
+theme_override_styles/panel = SubResource("Style_ledger_panel")
+
+[node name="VBox" type="VBoxContainer" parent="UILayer/LedgerHUD" unique_id=1194003949]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="TimeRow" type="HBoxContainer" parent="UILayer/LedgerHUD/VBox" unique_id=1084796326]
+layout_mode = 2
+
+[node name="StampBadge" type="Label" parent="UILayer/LedgerHUD/VBox/TimeRow" unique_id=270371896]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.722, 0.231, 0.165, 1)
+theme_override_font_sizes/font_size = 11
+text = "【双桥镇】"
+
+[node name="TimeLabel" type="Label" parent="UILayer/LedgerHUD/VBox/TimeRow" unique_id=1153470259]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.231, 0.165, 0.118, 1)
+theme_override_font_sizes/font_size = 12
+text = "1998·秋 午后"
+
+[node name="MoneyRow" type="HBoxContainer" parent="UILayer/LedgerHUD/VBox" unique_id=277504056]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PlaceLabel" type="Label" parent="UILayer/LedgerHUD/VBox/MoneyRow" unique_id=722466688]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.36, 0.28, 0.22, 1)
+theme_override_font_sizes/font_size = 11
+text = "老街"
+
+[node name="CashLabel" type="Label" parent="UILayer/LedgerHUD/VBox/MoneyRow" unique_id=1013455562]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.42, 0.24, 1)
+theme_override_font_sizes/font_size = 12
+text = "¥60"
+
+[node name="RevenueLabel" type="Label" parent="UILayer/LedgerHUD/VBox/MoneyRow" unique_id=757481904]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.34, 0.12, 1)
+theme_override_font_sizes/font_size = 11
+text = "营收 ¥0"
+
+[node name="StallStatusLabel" type="Label" parent="UILayer/LedgerHUD/VBox/MoneyRow" unique_id=1820706634]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.48, 0.38, 0.3, 1)
+theme_override_font_sizes/font_size = 11
+text = "未摆摊"
+
+[node name="InteractPrompt" type="PanelContainer" parent="UILayer" unique_id=1435764397]
+visible = false
+offset_right = 210.0
+offset_bottom = 34.0
+theme_override_styles/panel = SubResource("Style_pill_dark")
+
+[node name="PromptLabel" type="Label" parent="UILayer/InteractPrompt" unique_id=2007527261]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.94, 0.85, 1)
+theme_override_font_sizes/font_size = 13
+text = "[E] 查看"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DialogueCard" type="PanelContainer" parent="UILayer" unique_id=443016360]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -380.0
+offset_top = -172.0
+offset_right = 380.0
+offset_bottom = -28.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_styles/panel = SubResource("Style_ledger_panel")
+
+[node name="Margin" type="MarginContainer" parent="UILayer/DialogueCard" unique_id=1916654153]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 14
+
+[node name="VBox" type="VBoxContainer" parent="UILayer/DialogueCard/Margin" unique_id=1147602753]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Header" type="HBoxContainer" parent="UILayer/DialogueCard/Margin/VBox" unique_id=435785574]
+layout_mode = 2
+
+[node name="TagLabel" type="Label" parent="UILayer/DialogueCard/Margin/VBox/Header" unique_id=572475019]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.722, 0.231, 0.165, 1)
+theme_override_font_sizes/font_size = 16
+text = "街坊·王大娘"
+
+[node name="HintLabel" type="Label" parent="UILayer/DialogueCard/Margin/VBox/Header" unique_id=1342084451]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.5, 0.42, 0.35, 1)
+theme_override_font_sizes/font_size = 12
+text = "按 E / 空格 关闭"
+horizontal_alignment = 2
+
+[node name="BodyLabel" type="Label" parent="UILayer/DialogueCard/Margin/VBox" unique_id=1327123811]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.2, 0.145, 0.105, 1)
+theme_override_font_sizes/font_size = 16
+text = "对话正文"
+autowrap_mode = 3

@@ -130,7 +130,7 @@ func build_stall_trade_offer(
 
 	var item_name := str(info.get("name", item_id))
 	var base_sell := maxi(1, int(round(float(info.get("base_sell_price", 10)) * maxf(0.5, price_mult))))
-	var zone_bonus := 1.18 if (zone_id == "school" and item_id in ["apple", "banana", "grape", "pear", "chestnut"]) else 1.0
+	var zone_bonus := 1.18 if (zone_id == "school" and item_id in ["apple", "banana", "grape", "pear", "peach", "persimmon", "orange", "plum", "loquat", "watermelon", "chestnut"]) else 1.0
 	var arch_id := str(archetype.get("id", ""))
 	var price_tol := float(archetype.get("price_tolerance", 1.15)) * zone_bonus
 	var haggle_prob := float(archetype.get("haggle_chance", 0.50))

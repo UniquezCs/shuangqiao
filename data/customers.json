@@ -4,7 +4,7 @@
       "id": "grandma",
       "display_name": "大娘",
       "sprite_frames": "res://assets/sprites_2d/npcs/grandma_sprite_frames.tres",
-      "portrait": "",
+      "portrait": "res://assets/sprites_2d/portraits/portrait_grandma.png",
       "names": [
         "王大娘",
         "李阿婆",
@@ -27,7 +27,7 @@
       "budget_max": 22,
       "price_tolerance": 1.15,
       "haggle_chance": 0.6,
-      "spawn_weight": 3,
+      "spawn_weight": 2,
       "greetings": [
         "这苹果真水灵，怎么卖？",
         "刚收的新鲜果菜吗？给我挑两斤好的。"
@@ -43,14 +43,14 @@
     },
     {
       "id": "student",
-      "display_name": "镇中学弟",
+      "display_name": "镇中女生",
       "sprite_frames": "res://assets/sprites_2d/npcs/student_sprite_frames.tres",
-      "portrait": "",
+      "portrait": "res://assets/sprites_2d/portraits/portrait_student.png",
       "names": [
-        "小芸",
-        "阿明",
+        "小雪",
+        "小敏",
         "小红",
-        "小军"
+        "阿芳"
       ],
       "speed_min": 74.0,
       "speed_max": 88.0,
@@ -68,7 +68,7 @@
       "budget_max": 28,
       "price_tolerance": 1.25,
       "haggle_chance": 0.35,
-      "spawn_weight": 3,
+      "spawn_weight": 2,
       "greetings": [
         "叔叔，刚放学买两个水果解解馋！",
         "这紫葡萄看着真甜，多少钱一斤？"
@@ -86,7 +86,7 @@
       "id": "worker",
       "display_name": "厂里师傅",
       "sprite_frames": "res://assets/sprites_2d/npcs/worker_sprite_frames.tres",
-      "portrait": "",
+      "portrait": "res://assets/sprites_2d/portraits/portrait_worker.png",
       "names": [
         "赵师傅",
         "周叔",
@@ -125,14 +125,14 @@
     },
     {
       "id": "youth",
-      "display_name": "街坊小妹",
+      "display_name": "镇上青年",
       "sprite_frames": "res://assets/sprites_2d/npcs/youth_sprite_frames.tres",
-      "portrait": "",
+      "portrait": "res://assets/sprites_2d/portraits/portrait_youth.png",
       "names": [
-        "林姐",
-        "小梅",
-        "阿芳",
-        "小燕"
+        "林子",
+        "小宇",
+        "阿强",
+        "小伟"
       ],
       "speed_min": 68.0,
       "speed_max": 82.0,
@@ -152,16 +152,180 @@
       "haggle_chance": 0.42,
       "spawn_weight": 2,
       "greetings": [
-        "哇，这车水果摆得真好看！",
-        "新鲜采的吗？我想买点带去串门。"
+        "哇，这车水果摆得真齐整！",
+        "新鲜采的吗？我捎点带去串门。"
       ],
       "buy_lines": [
-        "挑得真水灵，发工资再来多买些！",
+        "挑得真水灵，发工资再来照顾生意！",
         "味道肯定正，谢谢老板！"
       ],
       "expensive_lines": [
         "再精致也不值这个价呀。",
         "价格偏贵啦，先不拿了。"
+      ]
+    },
+    {
+      "id": "elder_man",
+      "display_name": "退休大爷",
+      "sprite_frames": "res://assets/sprites_2d/npcs/elder_man_sprite_frames.tres",
+      "portrait": "res://assets/sprites_2d/portraits/portrait_elder_man.png",
+      "names": [
+        "孙大爷",
+        "周伯",
+        "吴老爷子",
+        "郑爷爷"
+      ],
+      "speed_min": 52.0,
+      "speed_max": 64.0,
+      "shadow_scale": [
+        0.82,
+        0.65
+      ],
+      "preferred_items": [
+        "pear",
+        "persimmon",
+        "cabbage",
+        "potato"
+      ],
+      "budget_min": 12,
+      "budget_max": 24,
+      "price_tolerance": 1.15,
+      "haggle_chance": 0.55,
+      "spawn_weight": 2,
+      "greetings": [
+        "早起遛弯正路过，给我称几个软熟果子。",
+        "老陈家自己种的菜？看着倒挺精神。"
+      ],
+      "buy_lines": [
+        "好嘞，提着回院里泡壶茶配着吃！",
+        "价钱实在，是个会做买卖的后生。"
+      ],
+      "expensive_lines": [
+        "这价钱比供销社门市还高些吧？",
+        "老头子退休金有限，再绕前头瞧瞧。"
+      ]
+    },
+    {
+      "id": "vendor_man",
+      "display_name": "货郎大叔",
+      "sprite_frames": "res://assets/sprites_2d/npcs/vendor_man_sprite_frames.tres",
+      "portrait": "res://assets/sprites_2d/portraits/portrait_vendor_man.png",
+      "names": [
+        "钱大叔",
+        "何老板",
+        "胡师傅",
+        "马哥"
+      ],
+      "speed_min": 64.0,
+      "speed_max": 78.0,
+      "shadow_scale": [
+        0.84,
+        0.66
+      ],
+      "preferred_items": [
+        "apple",
+        "orange",
+        "cucumber",
+        "tomato"
+      ],
+      "budget_min": 14,
+      "budget_max": 28,
+      "price_tolerance": 1.18,
+      "haggle_chance": 0.58,
+      "spawn_weight": 2,
+      "greetings": [
+        "同行相见分外亲，让我瞧瞧你这批货成色！",
+        "刚收上来的鲜果？走量的话给我匀一包。"
+      ],
+      "buy_lines": [
+        "品相真不赖，祝你今天生意兴隆！",
+        "痛快！下回有好货咱接着互通消息。"
+      ],
+      "expensive_lines": [
+        "这价位留不出利润空间喽。",
+        "有点高了，回头我再去货站看看。"
+      ]
+    },
+    {
+      "id": "auntie",
+      "display_name": "热心大嫂",
+      "sprite_frames": "res://assets/sprites_2d/npcs/auntie_sprite_frames.tres",
+      "portrait": "res://assets/sprites_2d/portraits/portrait_auntie.png",
+      "names": [
+        "刘大嫂",
+        "桂芳婶",
+        "周大姐",
+        "秀英姨"
+      ],
+      "speed_min": 62.0,
+      "speed_max": 74.0,
+      "shadow_scale": [
+        0.8,
+        0.64
+      ],
+      "preferred_items": [
+        "cabbage",
+        "tomato",
+        "loquat",
+        "plum"
+      ],
+      "budget_min": 12,
+      "budget_max": 24,
+      "price_tolerance": 1.12,
+      "haggle_chance": 0.62,
+      "spawn_weight": 2,
+      "greetings": [
+        "正想买点时蔬果子回去做饭，这个新鲜吗？",
+        "篮子里刚好还空着，给我挑几样水灵的！"
+      ],
+      "buy_lines": [
+        "好嘞，回家炒两盘菜正合适！",
+        "便宜又新鲜，回头我替你多宣传宣传。"
+      ],
+      "expensive_lines": [
+        "哎呀，买菜可得精打细算，这价高了点。",
+        "再便宜些我就多拿两斤啦。"
+      ]
+    },
+    {
+      "id": "office_lady",
+      "display_name": "机关女干事",
+      "sprite_frames": "res://assets/sprites_2d/npcs/office_lady_sprite_frames.tres",
+      "portrait": "res://assets/sprites_2d/portraits/portrait_office_lady.png",
+      "names": [
+        "林姐",
+        "沈干事",
+        "苏老师",
+        "许小姐"
+      ],
+      "speed_min": 66.0,
+      "speed_max": 80.0,
+      "shadow_scale": [
+        0.78,
+        0.63
+      ],
+      "preferred_items": [
+        "grape",
+        "peach",
+        "watermelon",
+        "banana"
+      ],
+      "budget_min": 18,
+      "budget_max": 35,
+      "price_tolerance": 1.32,
+      "haggle_chance": 0.35,
+      "spawn_weight": 2,
+      "greetings": [
+        "下班路过买点鲜果带回宿舍，这些挑得不错。",
+        "水蜜桃和葡萄挺饱满的，帮我包一份。"
+      ],
+      "buy_lines": [
+        "看着就很干净水灵，谢谢老板！",
+        "味道好我明天下班再来光顾。"
+      ],
+      "expensive_lines": [
+        "稍微贵了些，我再挑挑别的。",
+        "今天预算有限，先看看别的摊位吧。"
       ]
     }
   ]

@@ -1010,7 +1010,7 @@ func _run_r7_feature_cases() -> void:
 
 		var cam := ed.call("get_camera") as Camera2D
 		expect_true(cam != null and cam.zoom.x < 0.25, "Overview camera sees entire town (zoom=%.3f)" % (cam.zoom.x if cam else 0.0))
-		expect_eq(int(ed.call("get_palette_item_count", "props")), 8, "Palette lists all 8 street props")
+		expect_eq(int(ed.call("get_palette_item_count", "props")), 20, "Palette lists all 20 street props")
 		expect_eq(int(ed.call("get_palette_item_count", "buildings")), 15, "Palette lists all 15 building styles")
 
 		var base_counts: Dictionary = ed.call("get_node_counts")

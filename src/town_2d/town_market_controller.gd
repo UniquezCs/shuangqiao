@@ -74,6 +74,7 @@ const DIALOGUES := {
 var is_evening: bool = false
 var _ui_active_panel: String = ""
 var _ui_dialogue_open: bool = false
+var _ui_blocked: bool = false
 var _blanket_placed: bool = false
 var _placing_blanket: bool = false
 var _preview_valid: bool = false
@@ -132,6 +133,7 @@ func _ready() -> void:
 	_setup_home_portal()
 	_apply_entry_spawn()
 	_connect_signals()
+	AudioManager.play_bgm("town_market", 0.5)
 
 	if blanket_stall:
 		blanket_stall.visible = false
@@ -219,7 +221,7 @@ func _setup_home_portal() -> void:
 
 
 func _on_home_edge_entered(body: Node2D) -> void:
-	if _portal_leaving or _portal_grace_timer > 0.0 or _ui_dialogue_open or not _ui_active_panel.is_empty():
+	if _portal_leaving or _portal_grace_timer > 0.0 or _ui_dialogue_open or _ui_blocked or not _ui_active_panel.is_empty():
 		return
 	if body == player:
 		_portal_leaving = true
@@ -250,15 +252,22 @@ func _on_ui_state_changed(active_panel: String, dialogue_open: bool, blocks_move
 	var was_stall_open := (_ui_active_panel == "stall")
 	_ui_active_panel = active_panel
 	_ui_dialogue_open = dialogue_open
+	_ui_blocked = blocks_movement
 	if player:
 		player.movement_locked = blocks_movement
-	if _placing_blanket and (dialogue_open or not active_panel.is_empty()):
+	if _placing_blanket and (dialogue_open or blocks_movement or not active_panel.is_empty()):
 		cancel_blanket_placement()
+	if _r_hold_active and (dialogue_open or ((blocks_movement or not active_panel.is_empty()) and active_panel != "stall")):
+		_r_hold_active = false
+		_r_hold_elapsed = 0.0
+		_r_hold_consumed = false
+		if _hold_packup_ring:
+			_hold_packup_ring.visible = false
 	if was_stall_open and active_panel != "stall":
 		if (_blanket_placed or GameSession.stall.is_open) and GameSession.stall.total_stock() <= 0:
 			pack_up_and_clear_blanket()
 			EventBus.toast_requested.emit("摊位未放货，已自动收起摊布", Color.WHITE)
-	if dialogue_open or not active_panel.is_empty():
+	if dialogue_open or blocks_movement or not active_panel.is_empty():
 		_emit_prompt_if_changed(false, "", Vector2.ZERO)
 
 
@@ -331,7 +340,7 @@ func _on_inspector_caught_player(_insp: Inspector2D) -> void:
 		GameSession.economy.record_fine(fine)
 	if _blanket_placed:
 		pack_up_and_clear_blanket()
-	if _ui_active_panel == "stall":
+	if _ui_active_panel == "stall" or _ui_active_panel == "haggle":
 		EventBus.modal_requested.emit("")
 	EventBus.toast_requested.emit("被城管查处占道摆摊！罚款 ¥%d，摊位已收起" % fine, Color.WHITE)
 	_spawn_floating_profit("-¥%d 城管罚款" % fine, Color(0.95, 0.28, 0.22, 1.0))
@@ -444,6 +453,8 @@ func _sync_stall_visuals() -> void:
 
 
 func _on_npc_trade_clicked(npc: Npc2D) -> void:
+	if _ui_dialogue_open or _ui_blocked or not _ui_active_panel.is_empty() or _placing_blanket:
+		return
 	if not npc.has_pending_trade() or not _blanket_placed or player == null:
 		return
 	if player.global_position.distance_to(blanket_stall.global_position) > 210.0:
@@ -472,7 +483,7 @@ func _process(delta: float) -> void:
 	if _portal_grace_timer > 0.0:
 		_portal_grace_timer = maxf(0.0, _portal_grace_timer - delta)
 
-	if not _ui_dialogue_open and _ui_active_panel.is_empty():
+	if not _ui_dialogue_open and not _ui_blocked and _ui_active_panel.is_empty():
 		var reached_end := GameSession.clock.tick(delta)
 		var cur_min := int(floor(GameSession.clock.minute_of_day))
 		if cur_min != _last_clock_minute:
@@ -511,7 +522,7 @@ func _process(delta: float) -> void:
 	if _placing_blanket:
 		update_blanket_preview_at(get_global_mouse_position())
 
-	if _ui_dialogue_open or not _ui_active_panel.is_empty():
+	if _ui_dialogue_open or _ui_blocked or not _ui_active_panel.is_empty():
 		_emit_prompt_if_changed(false, "", Vector2.ZERO)
 		return
 
@@ -532,12 +543,14 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("cancel") and _placing_blanket:
+	var ui_modal_blocking := _ui_dialogue_open or _ui_blocked or not _ui_active_panel.is_empty()
+
+	if event.is_action_pressed("cancel") and _placing_blanket and not ui_modal_blocking:
 		cancel_blanket_placement()
 		get_viewport().set_input_as_handled()
 		return
 
-	if _placing_blanket:
+	if _placing_blanket and not ui_modal_blocking:
 		if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
 			var mb := event as InputEventMouseButton
 			if mb.button_index == MOUSE_BUTTON_LEFT:
@@ -553,19 +566,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
+	var can_manage_stall := not _ui_dialogue_open and ((_ui_active_panel.is_empty() and not _ui_blocked) or _ui_active_panel == "stall")
+
 	# R press vs long-press R lifecycle (also works while stall modal is open)
 	if event.is_action_pressed("manage_stall") and not event.is_echo():
-		if not _ui_dialogue_open and _ui_active_panel != "shop":
+		if can_manage_stall:
 			handle_r_press()
 			get_viewport().set_input_as_handled()
 		return
 	if event.is_action_released("manage_stall"):
-		if _r_hold_active or _blanket_placed:
+		if _r_hold_active or (_blanket_placed and can_manage_stall):
 			handle_r_release()
 			get_viewport().set_input_as_handled()
 		return
 
-	if _ui_dialogue_open or (_ui_active_panel == "stall" or _ui_active_panel == "shop"):
+	if ui_modal_blocking:
 		return
 
 	# C: Independent Sit / Stand toggle keeping exact current facing direction
@@ -687,12 +702,13 @@ func handle_r_press() -> void:
 
 
 func handle_r_release() -> void:
+	var can_toggle_stall := not _ui_dialogue_open and ((_ui_active_panel.is_empty() and not _ui_blocked) or _ui_active_panel == "stall")
 	if _r_hold_active and not _r_hold_consumed:
 		_r_hold_active = false
 		_r_hold_elapsed = 0.0
 		if _hold_packup_ring:
 			_hold_packup_ring.visible = false
-		if _blanket_placed:
+		if _blanket_placed and can_toggle_stall:
 			EventBus.modal_requested.emit("stall_toggle")
 		return
 	_r_hold_active = false

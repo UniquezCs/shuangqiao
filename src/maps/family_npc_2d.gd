@@ -1,6 +1,6 @@
 class_name FamilyNpc2D
 extends CharacterBody2D
-## Indoor family NPC (Father / Sister) that stands still in clean idle poses,
+## Indoor family NPC (Father / Daughter) that stands still in clean idle poses,
 ## wanders naturally between room spots without walking in place, and pauses/faces when spoken to.
 
 enum State {
@@ -99,7 +99,7 @@ func set_talking(active: bool) -> void:
 			if absf(diff.x) > absf(diff.y) * 1.15:
 				facing_dir = "right" if diff.x >= 0.0 else "left"
 			else:
-				facing_dir = "down"
+				facing_dir = "down" if diff.y >= 0.0 else "up"
 		else:
 			facing_dir = "down"
 		_play_idle()
@@ -189,22 +189,30 @@ func _update_walk_facing_and_anim(vel: Vector2) -> void:
 	if absf(vel.x) >= absf(vel.y) * 0.75:
 		facing_dir = "right" if vel.x >= 0.0 else "left"
 	else:
-		facing_dir = "down"
+		facing_dir = "down" if vel.y >= 0.0 else "up"
 	_play_anim("walk_" + facing_dir)
 
 
 func _play_idle() -> void:
 	var anim_name := "idle_" + facing_dir
-	if sprite and sprite.sprite_frames and not sprite.sprite_frames.has_animation(anim_name):
-		anim_name = "idle_down"
+	if sprite and sprite.sprite_frames:
+		var check_name := "idle_right" if facing_dir == "left" else anim_name
+		if not sprite.sprite_frames.has_animation(check_name):
+			anim_name = "idle_down"
 	_play_anim(anim_name)
 
 
 func _play_anim(anim_name: String) -> void:
 	if sprite == null or sprite.sprite_frames == null:
 		return
-	if sprite.sprite_frames.has_animation(anim_name):
-		if sprite.animation != anim_name:
-			sprite.play(anim_name)
-		elif sprite.sprite_frames.get_animation_loop(anim_name) and not sprite.is_playing():
+	var actual_anim := anim_name
+	if actual_anim.ends_with("_left"):
+		sprite.flip_h = true
+		actual_anim = actual_anim.substr(0, actual_anim.length() - 5) + "_right"
+	else:
+		sprite.flip_h = false
+	if sprite.sprite_frames.has_animation(actual_anim):
+		if sprite.animation != actual_anim:
+			sprite.play(actual_anim)
+		elif sprite.sprite_frames.get_animation_loop(actual_anim) and not sprite.is_playing():
 			sprite.play()

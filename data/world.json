@@ -57,6 +57,12 @@
     "pear_seed",
     "banana_seed",
     "grape_seed",
+    "peach_seed",
+    "persimmon_seed",
+    "orange_seed",
+    "plum_seed",
+    "loquat_seed",
+    "watermelon_seed",
     "fertilizer"
   ],
   "wholesale_catalog": [
@@ -64,6 +70,12 @@
     "pear",
     "banana",
     "grape",
+    "peach",
+    "persimmon",
+    "orange",
+    "plum",
+    "loquat",
+    "watermelon",
     "cabbage",
     "tomato",
     "cucumber",
@@ -140,8 +152,15 @@
   "portraits": {
     "player": "",
     "father": "res://assets/sprites_2d/portraits/portrait_father.png",
-    "sister": "res://assets/sprites_2d/portraits/portrait_sister.png",
+    "daughter": "res://assets/sprites_2d/portraits/portrait_daughter.png",
     "inspector": "res://assets/sprites_2d/portraits/portrait_inspector.png",
-    "grandma": "res://assets/sprites_2d/portraits/portrait_grandma.png"
+    "worker": "res://assets/sprites_2d/portraits/portrait_worker.png",
+    "youth": "res://assets/sprites_2d/portraits/portrait_youth.png",
+    "elder_man": "res://assets/sprites_2d/portraits/portrait_elder_man.png",
+    "vendor_man": "res://assets/sprites_2d/portraits/portrait_vendor_man.png",
+    "grandma": "res://assets/sprites_2d/portraits/portrait_grandma.png",
+    "student": "res://assets/sprites_2d/portraits/portrait_student.png",
+    "auntie": "res://assets/sprites_2d/portraits/portrait_auntie.png",
+    "office_lady": "res://assets/sprites_2d/portraits/portrait_office_lady.png"
   }
 }

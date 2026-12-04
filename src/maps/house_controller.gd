@@ -1,7 +1,7 @@
 class_name HouseController
 extends Node2D
 ## Controller for 1600x960 3-zone semi-partitioned 老陈家老屋 interior (ground tiling, Y-sorted furniture,
-## wandering Father & Sister, desk gifts, ledger/bed/doorway interactions).
+## wandering Father & Daughter, desk gifts, ledger/bed/doorway interactions).
 
 const FamilyNpc2D := preload("res://src/maps/family_npc_2d.gd")
 const HouseLayoutData := preload("res://src/maps/house_layout_data.gd")
@@ -14,7 +14,7 @@ const PixelAtmosphereLayer := preload("res://src/maps/pixel_atmosphere_layer.gd"
 @onready var camera: Camera2D = $YSortWorld/Player/Camera2D
 
 var _father_npc: FamilyNpc2D = null
-var _sister_npc: FamilyNpc2D = null
+var _daughter_npc: FamilyNpc2D = null
 var _ui_blocked: bool = false
 var _door_grace_timer: float = 0.45
 var _exit_emitted: bool = false
@@ -37,6 +37,7 @@ func _ready() -> void:
 	_setup_interactables()
 	_connect_signals()
 	AudioManager.set_ambient("")
+	AudioManager.play_bgm("house", 0.5)
 	EventBus.district_changed.emit("老陈家老屋")
 	EventBus.clock_changed.emit(GameSession.clock.get_time_string(), GameSession.clock.get_phase_label())
 	_sync_lighting()
@@ -73,8 +74,8 @@ func _on_ui_state_changed(_active_panel: String, dialogue_open: bool, blocks_mov
 	if not dialogue_open:
 		if _father_npc:
 			_father_npc.set_talking(false)
-		if _sister_npc:
-			_sister_npc.set_talking(false)
+		if _daughter_npc:
+			_daughter_npc.set_talking(false)
 	if blocks_movement:
 		_emit_prompt_if_changed(false, "", Vector2.ZERO)
 
@@ -217,18 +218,18 @@ func _setup_furniture_and_family() -> void:
 		199801
 	)
 
-	_sister_npc = FamilyNpc2D.new()
-	_sister_npc.name = "SisterNPC"
-	_sister_npc.position = Vector2(1315.0, 745.0)
-	ysort_world.add_child(_sister_npc)
-	_sister_npc.setup(
-		"sister",
-		"[E] 与妹妹小芸交谈",
-		DataRegistry.load_sprite_frames("res://assets/sprites_2d/npcs/sister_sprite_frames.tres"),
+	_daughter_npc = FamilyNpc2D.new()
+	_daughter_npc.name = "DaughterNPC"
+	_daughter_npc.position = Vector2(1315.0, 745.0)
+	ysort_world.add_child(_daughter_npc)
+	_daughter_npc.setup(
+		"daughter",
+		"[E] 与女儿交谈",
+		DataRegistry.load_sprite_frames("res://assets/sprites_2d/npcs/daughter_sprite_frames.tres"),
 		shadow_tex,
 		HouseLayoutData.WALK_BOUNDS,
 		player,
-		HouseLayoutData.SISTER_WAYPOINTS,
+		HouseLayoutData.DAUGHTER_WAYPOINTS,
 		54.0,
 		199802
 	)
@@ -255,7 +256,7 @@ func _setup_furniture_and_family() -> void:
 
 
 func _sync_desk_gifts() -> void:
-	var gifts: Variant = GameSession.family_flags.get("sister_gifts", [])
+	var gifts: Variant = GameSession.family_flags.get("daughter_gifts", [])
 	var gifted := gifts as Array if gifts is Array else []
 	for gid in _gift_sprites.keys():
 		var sp := _gift_sprites[gid] as Sprite2D
@@ -383,14 +384,14 @@ func _try_interact() -> void:
 			_sync_lighting()
 		"father":
 			_talk_to_father()
-		"sister":
-			_talk_to_sister()
+		"daughter":
+			_talk_to_daughter()
 
 
 func _talk_to_father() -> void:
 	if _father_npc:
 		_father_npc.set_talking(true)
-	var portrait := str(DataRegistry.get_world_config().get("portraits", {}).get("father", ""))
+	var portrait := DataRegistry.get_portrait_path("father")
 	var father_data: Dictionary = DataRegistry.get_day_scripts().get("father", {}) as Dictionary
 	if GameSession.bill.favor_debt > 0 and GameSession.cash > 0:
 		var rep := GameSession.repay_favor_debt()
@@ -407,23 +408,23 @@ func _talk_to_father() -> void:
 	EventBus.dialogue_requested.emit("父亲·老陈", portrait, line)
 
 
-func _talk_to_sister() -> void:
-	if _sister_npc:
-		_sister_npc.set_talking(true)
-	var portrait := str(DataRegistry.get_world_config().get("portraits", {}).get("sister", ""))
-	var sister_data: Dictionary = DataRegistry.get_day_scripts().get("sister", {}) as Dictionary
+func _talk_to_daughter() -> void:
+	if _daughter_npc:
+		_daughter_npc.set_talking(true)
+	var portrait := DataRegistry.get_portrait_path("daughter")
+	var daughter_data: Dictionary = DataRegistry.get_day_scripts().get("daughter", {}) as Dictionary
 	for gid in ["study_book", "cassette_tape"]:
 		if GameSession.inventory.count_item(gid) > 0:
-			var gres := GameSession.give_sister_gift(gid)
+			var gres := GameSession.give_daughter_gift(gid)
 			if bool(gres.get("ok", false)):
 				AudioManager.play_sfx("coin", -6.0)
 				_sync_desk_gifts()
-				var g_line := str(sister_data.get("gift_" + gid, "谢谢哥！"))
-				EventBus.dialogue_requested.emit("妹妹·小芸", portrait, g_line)
+				var g_line := str(daughter_data.get("gift_" + gid, "谢谢爸！"))
+				EventBus.dialogue_requested.emit("女儿", portrait, g_line)
 				return
-	var daily: Dictionary = sister_data.get("daily", {}) as Dictionary
-	var line := str(daily.get(str(GameSession.clock.day), daily.get("7", "哥，今天也要顺顺利利呀！")))
-	EventBus.dialogue_requested.emit("妹妹·小芸", portrait, line)
+	var daily: Dictionary = daughter_data.get("daily", {}) as Dictionary
+	var line := str(daily.get(str(GameSession.clock.day), daily.get("7", "爸，今天也要顺顺利利呀！")))
+	EventBus.dialogue_requested.emit("女儿", portrait, line)
 
 
 func _emit_prompt_if_changed(p_visible: bool, text: String, screen_pos: Vector2) -> void:

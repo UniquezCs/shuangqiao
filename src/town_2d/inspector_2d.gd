@@ -229,6 +229,10 @@ func _physics_process(delta: float) -> void:
 				_lost_sight_timer = 0.0
 				AudioManager.play_sfx("whistle", -2.0)
 				show_bubble("! 站住！不许占道摆摊！", 4.0)
+				if _player_ref != null and is_instance_valid(_player_ref):
+					var chase_v := (_player_ref.global_position - global_position).normalized() * CHASE_SPEED
+					facing_dir = chase_v.normalized()
+					_play_run_anim(chase_v)
 				spotted_stall.emit(self)
 				return
 
@@ -258,6 +262,7 @@ func _physics_process(delta: float) -> void:
 		State.CHASING:
 			if _player_ref == null or not is_instance_valid(_player_ref):
 				state = State.PATROLLING
+				_play_walk_anim(facing_dir * PATROL_SPEED)
 				return
 			var to_p := _player_ref.global_position - global_position
 			var dist := to_p.length()
@@ -266,6 +271,7 @@ func _physics_process(delta: float) -> void:
 				_fine_cooldown = FINE_COOLDOWN_SEC
 				state = State.RETURNING
 				_state_timer = 4.0
+				_play_walk_anim(-facing_dir * PATROL_SPEED)
 				show_bubble("占道罚款！下回注意秩序！", 3.2)
 				caught_player.emit(self)
 				return
@@ -273,6 +279,7 @@ func _physics_process(delta: float) -> void:
 			if not _stall_active and dist >= ESCAPE_DISTANCE_PX:
 				velocity = Vector2.ZERO
 				state = State.PATROLLING
+				_play_walk_anim(facing_dir * PATROL_SPEED)
 				show_bubble("算你跑得快，下回别乱摆了！", 2.6)
 				chase_ended_escaped.emit(self)
 				return
@@ -281,6 +288,7 @@ func _physics_process(delta: float) -> void:
 				_lost_sight_timer += delta
 				if _lost_sight_timer >= ESCAPE_LOST_SIGHT_SEC:
 					state = State.PATROLLING
+					_play_walk_anim(facing_dir * PATROL_SPEED)
 					show_bubble("下次别再违章占道！", 2.4)
 					chase_ended_escaped.emit(self)
 					return
@@ -291,7 +299,7 @@ func _physics_process(delta: float) -> void:
 			facing_dir = chase_dir
 			velocity = chase_dir * CHASE_SPEED
 			move_and_slide()
-			_play_walk_anim(velocity)
+			_play_run_anim(velocity)
 
 		State.RETURNING:
 			_state_timer -= delta
@@ -308,18 +316,51 @@ func _physics_process(delta: float) -> void:
 
 
 func _play_walk_anim(vel: Vector2) -> void:
+	_play_move_anim(vel, "walk")
+
+
+func _play_run_anim(vel: Vector2) -> void:
+	_play_move_anim(vel, "run")
+
+
+func _play_move_anim(vel: Vector2, prefix: String) -> void:
+	if sprite == null or sprite.sprite_frames == null:
+		return
+	if vel.length_squared() < 0.25:
+		var idle_dir := "down"
+		if absf(facing_dir.x) > absf(facing_dir.y) * 0.9:
+			idle_dir = "right" if facing_dir.x >= 0.0 else "left"
+		elif facing_dir.y < 0.0:
+			idle_dir = "up"
+		_play_anim("idle_" + idle_dir)
+		return
 	if absf(vel.x) > 4.0:
 		_last_h_dir = 1.0 if vel.x >= 0.0 else -1.0
-	var anim := ""
+	var dir_name := ""
 	if absf(vel.y) > absf(vel.x) * 1.1 and absf(vel.y) > 4.0:
-		anim = "walk_down" if vel.y > 0.0 else "walk_up"
-		if sprite and sprite.sprite_frames and not sprite.sprite_frames.has_animation(anim):
-			anim = "walk_right" if _last_h_dir >= 0.0 else "walk_left"
+		dir_name = "down" if vel.y > 0.0 else "up"
 	else:
-		anim = "walk_right" if _last_h_dir >= 0.0 else "walk_left"
-	if sprite and sprite.sprite_frames and sprite.sprite_frames.has_animation(anim):
-		if sprite.animation != anim:
-			sprite.play(anim)
+		dir_name = "right" if _last_h_dir >= 0.0 else "left"
+	var anim := "%s_%s" % [prefix, dir_name]
+	if prefix == "run":
+		var check_anim := "run_right" if dir_name == "left" else anim
+		if not sprite.sprite_frames.has_animation(check_anim):
+			anim = "walk_%s" % dir_name
+	_play_anim(anim)
+
+
+func _play_anim(anim_name: String) -> void:
+	if sprite == null or sprite.sprite_frames == null:
+		return
+	var actual_anim := anim_name
+	if actual_anim.ends_with("_left"):
+		sprite.flip_h = true
+		actual_anim = actual_anim.substr(0, actual_anim.length() - 5) + "_right"
+	else:
+		sprite.flip_h = false
+	if sprite.sprite_frames.has_animation(actual_anim):
+		if sprite.animation != actual_anim:
+			sprite.play(actual_anim)
 		elif not sprite.is_playing():
 			sprite.play()
 

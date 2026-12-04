@@ -63,6 +63,7 @@ func _ready() -> void:
 	_setup_vfx_leaves_and_weather()
 	_setup_portal()
 	_connect_signals()
+	AudioManager.play_bgm("mountain", 0.5)
 	EventBus.district_changed.emit("镇外后山")
 	EventBus.clock_changed.emit(GameSession.clock.get_time_string(), GameSession.clock.get_phase_label())
 	_refresh_forage_visuals()
@@ -438,8 +439,8 @@ func _try_interact() -> void:
 		var sid := str(target.get_meta("spot_id", ""))
 		var res := GameSession.forage_spot(sid, "chestnut", 1, 2, _rng)
 		if bool(res.get("ok", false)):
-			AudioManager.play_sfx("till", -4.0)
-			var qty := int(res.get("added", 1))
+			AudioManager.play_sfx("harvest", -4.0)
+			var qty := int(res.get("qty", 1))
 			EventBus.toast_requested.emit("采到秋板栗 ×%d！" % qty, Color(0.95, 0.88, 0.56, 1.0))
 			_refresh_forage_visuals()
 			if _vfx_layer and _spot_positions.has(sid):

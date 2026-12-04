@@ -66,11 +66,6 @@ func _preload_frames() -> void:
 		var sf := DataRegistry.load_sprite_frames(str(cfg.get("sprite_frames", "")))
 		if sf != null:
 			_frames_cache[k] = sf
-	# Fallback to grandma/student if any new archetype is still awaiting custom frames
-	if not _frames_cache.has("worker") and _frames_cache.has("grandma"):
-		_frames_cache["worker"] = _frames_cache["grandma"]
-	if not _frames_cache.has("youth") and _frames_cache.has("student"):
-		_frames_cache["youth"] = _frames_cache["student"]
 
 
 func _warm_start_crowd() -> void:
@@ -143,11 +138,22 @@ func spawn_pedestrian(start_midway: bool = false) -> Npc2D:
 	var arch_key := str(picked.get("id", _archetype_keys[0]))
 	var trip_pref := str(trip.get("preferred_archetype", ""))
 	var orig_cat := str(trip.get("origin_category", ""))
-	if not trip_pref.is_empty() and _archetypes.has(trip_pref) and _rng.randf() < 0.78:
-		arch_key = trip_pref
-	elif orig_cat == "school" and _archetypes.has("student") and _rng.randf() < 0.7:
+	if not trip_pref.is_empty() and _archetypes.has(trip_pref) and _rng.randf() < 0.42:
+		if trip_pref == "grandma":
+			var market_goers := ["grandma", "elder_man", "auntie", "vendor_man"]
+			var valid_goers: Array[String] = []
+			for mg in market_goers:
+				if _archetypes.has(mg):
+					valid_goers.append(mg)
+			if not valid_goers.is_empty():
+				arch_key = valid_goers[_rng.randi_range(0, valid_goers.size() - 1)]
+			else:
+				arch_key = trip_pref
+		else:
+			arch_key = trip_pref
+	elif orig_cat == "school" and _archetypes.has("student") and _rng.randf() < 0.45:
 		arch_key = "student"
-	elif orig_cat == "factory" and _archetypes.has("worker") and _rng.randf() < 0.7:
+	elif orig_cat == "factory" and _archetypes.has("worker") and _rng.randf() < 0.45:
 		arch_key = "worker"
 
 	var cfg: Dictionary = _archetypes.get(arch_key, picked)

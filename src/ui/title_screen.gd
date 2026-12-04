@@ -29,6 +29,7 @@ func _ready() -> void:
 		camera.make_current()
 		camera.global_position = _anchor_pos
 	_build_title_ui()
+	AudioManager.play_bgm("title", 0.5)
 
 
 func _attach_shadows() -> void:
@@ -152,23 +153,36 @@ func _build_title_ui() -> void:
 	_btn_continue = _make_menu_button("继续游戏", "wood")
 	_btn_continue.name = "ContinueGameButton"
 	_btn_continue.visible = GameSession.has_save()
-	_btn_continue.pressed.connect(continue_game)
+	_btn_continue.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		continue_game()
+	)
 	menu_vb.add_child(_btn_continue)
 
 	_btn_new = _make_menu_button("开始新游戏", "green")
 	_btn_new.name = "NewGameButton"
-	_btn_new.pressed.connect(start_new_game)
+	_btn_new.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		start_new_game()
+	)
 	menu_vb.add_child(_btn_new)
 
 	_btn_debug = _make_menu_button("地图调试模式", "wood")
 	_btn_debug.name = "DebugEditorButton"
 	_btn_debug.visible = OS.is_debug_build()
-	_btn_debug.pressed.connect(open_debug_editor)
+	_btn_debug.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		AudioManager.stop_bgm(0.3)
+		open_debug_editor()
+	)
 	menu_vb.add_child(_btn_debug)
 
 	_btn_quit = _make_menu_button("退出游戏", "red")
 	_btn_quit.name = "QuitGameButton"
-	_btn_quit.pressed.connect(func() -> void: get_tree().quit())
+	_btn_quit.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		get_tree().quit()
+	)
 	menu_vb.add_child(_btn_quit)
 
 	var ver_lbl := Label.new()

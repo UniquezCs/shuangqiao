@@ -9,6 +9,8 @@ const HomeYardLayoutData := preload("res://src/maps/home_yard_layout_data.gd")
 const HomeYardGroundLayer := preload("res://src/maps/home_yard_ground_layer.gd")
 const FarmVfxLayer := preload("res://src/maps/farm_vfx_layer.gd")
 const PixelAtmosphereLayer := preload("res://src/maps/pixel_atmosphere_layer.gd")
+const PLOT_INTERACT_REACH := 115.0
+const PLOT_HOVER_HALF := Vector2(50.0, 48.0)
 
 @onready var canvas_modulate: CanvasModulate = $CanvasModulate
 @onready var ysort_world: Node2D = $YSortWorld
@@ -44,6 +46,7 @@ func _ready() -> void:
 	_setup_vfx_and_weather()
 	_setup_portals()
 	_connect_signals()
+	AudioManager.play_bgm("home_yard", 0.5)
 	EventBus.district_changed.emit("家门前菜地")
 	EventBus.clock_changed.emit(GameSession.clock.get_time_string(), GameSession.clock.get_phase_label())
 	_refresh_farm_visuals()
@@ -72,7 +75,14 @@ func _preload_farm_textures() -> void:
 			else:
 				_stage_crop_textures[k] = tex
 
-	for crop_id in ["apple", "pear", "banana", "grape", "cabbage", "tomato", "cucumber", "potato"]:
+	var crop_ids: Array[String] = []
+	var all_crops: Variant = DataRegistry.get("_crops")
+	if all_crops is Dictionary:
+		for raw_id in (all_crops as Dictionary).keys():
+			crop_ids.append(str(raw_id))
+	if crop_ids.is_empty():
+		crop_ids = ["apple", "pear", "banana", "grape", "cabbage", "tomato", "cucumber", "potato"]
+	for crop_id in crop_ids:
 		var cinfo := DataRegistry.get_crop(crop_id)
 		var mpath := str(cinfo.get("mature_sprite", ""))
 		if not mpath.is_empty():
@@ -277,6 +287,7 @@ func _setup_farm_plots() -> void:
 			# Subtle untamed bed slot marker before tilling
 			var marker := ColorRect.new()
 			marker.name = "EmptySlot"
+			marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			marker.offset_left = -38.0
 			marker.offset_top = -34.0
 			marker.offset_right = 38.0
@@ -289,6 +300,19 @@ func _setup_farm_plots() -> void:
 			soil_sp.name = "SoilSprite"
 			soil_sp.scale = Vector2(1.0, 1.0)
 			holder.add_child(soil_sp)
+
+			# Subtle golden fertilizer sparkle badge shown on fertilized plots
+			var fert_badge := Node2D.new()
+			fert_badge.name = "FertBadge"
+			fert_badge.visible = false
+			fert_badge.z_index = 2
+			for fpt in [Vector2(-24.0, 18.0), Vector2(22.0, 16.0), Vector2(26.0, -12.0)]:
+				var dot := Polygon2D.new()
+				dot.polygon = PackedVector2Array([Vector2(0.0, -4.0), Vector2(4.0, 0.0), Vector2(0.0, 4.0), Vector2(-4.0, 0.0)])
+				dot.position = fpt
+				dot.color = Color(0.96, 0.82, 0.28, 0.94)
+				fert_badge.add_child(dot)
+			holder.add_child(fert_badge)
 
 			# Separate Y-Sorted Crop plant node on top of soil bed
 			var crop_holder := Node2D.new()
@@ -321,6 +345,7 @@ func _setup_farm_plots() -> void:
 				"empty": marker,
 				"soil": soil_sp,
 				"crop": crop_sp,
+				"fert": fert_badge,
 				"crop_base_scale": Vector2(1.0, 1.0),
 			}
 
@@ -358,20 +383,26 @@ func _refresh_farm_visuals() -> void:
 		var marker := refs["empty"] as ColorRect
 		var soil_sp := refs["soil"] as Sprite2D
 		var crop_sp := refs["crop"] as Sprite2D
+		var fert_badge := refs.get("fert", null) as Node2D
 		var plot := GameSession.farm.get_plot(cell)
 		var st := str(plot.get("state", FarmModel.STATE_EMPTY))
 		var watered := bool(plot.get("watered", false))
+		var fertilized := bool(plot.get("fertilized", false))
 		var crop_id := str(plot.get("crop_id", ""))
 
 		if st == FarmModel.STATE_EMPTY:
 			marker.visible = true
 			soil_sp.visible = false
 			crop_sp.visible = false
+			if fert_badge:
+				fert_badge.visible = false
 			continue
 
 		marker.visible = false
 		soil_sp.visible = true
 		soil_sp.texture = _soil_textures.get("wet" if watered else "dry", null) as Texture2D
+		if fert_badge:
+			fert_badge.visible = fertilized and (st == FarmModel.STATE_SEEDED or st == FarmModel.STATE_GROWING or st == FarmModel.STATE_MATURE)
 
 		crop_sp.visible = false
 		if st == FarmModel.STATE_TILLED:
@@ -384,7 +415,7 @@ func _refresh_farm_visuals() -> void:
 			crop_sp.texture = _stage_crop_textures.get("seeds", null) as Texture2D
 			y_off = -16.0
 		elif st == FarmModel.STATE_GROWING:
-			var days_grown := int(plot.get("days_grown", 0))
+			var days_grown := int(plot.get("age_days", plot.get("days_grown", 0)))
 			if days_grown >= 1 or watered:
 				crop_sp.texture = _stage_crop_textures.get("growing", null) as Texture2D
 				y_off = -34.0
@@ -527,6 +558,17 @@ func _process(delta: float) -> void:
 			_vfx_layer.set_highlight_target(false, Vector2.ZERO)
 		return
 
+	var hovered_cell := _find_hovered_cell(get_global_mouse_position())
+	if hovered_cell.x >= 0:
+		var hcpos := HomeYardLayoutData.get_cell_world_pos(hovered_cell)
+		if player.global_position.distance_to(hcpos) <= PLOT_INTERACT_REACH:
+			if _vfx_layer:
+				_vfx_layer.set_highlight_target(true, hcpos, Vector2(92.0, 86.0))
+			var hprompt := _get_cell_prompt(hovered_cell)
+			var hspos := get_viewport().get_canvas_transform() * hcpos
+			_emit_prompt_if_changed(not hprompt.is_empty(), hprompt, hspos)
+			return
+
 	var target: Node = player.call("get_nearest_interactable")
 	if target != null and target.has_meta("interact_id"):
 		var iid := str(target.get_meta("interact_id", ""))
@@ -558,6 +600,14 @@ func _sync_lighting() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _ui_blocked or player == null:
 		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_RIGHT:
+			if try_use_active_hotbar_right_click(mb.position):
+				var rvp := get_viewport()
+				if rvp != null:
+					rvp.set_input_as_handled()
+				return
 	if event.is_action_pressed("toggle_sit"):
 		player.call("set_sitting", not bool(player.get("is_sitting")))
 		var svp := get_viewport()
@@ -571,9 +621,97 @@ func _unhandled_input(event: InputEvent) -> void:
 		_try_interact()
 
 
+func _screen_to_world(screen_pos: Vector2) -> Vector2:
+	var vp := get_viewport()
+	if vp != null and screen_pos != Vector2.ZERO:
+		return vp.get_canvas_transform().affine_inverse() * screen_pos
+	return get_global_mouse_position()
+
+
+func _find_hovered_cell(mouse_world_pos: Vector2) -> Vector2i:
+	var best := Vector2i(-1, -1)
+	var best_d2 := INF
+	for r in range(HomeYardLayoutData.GRID_ROWS):
+		for c in range(HomeYardLayoutData.GRID_COLS):
+			var cell := Vector2i(c, r)
+			var cpos := HomeYardLayoutData.get_cell_world_pos(cell)
+			if absf(mouse_world_pos.x - cpos.x) <= PLOT_HOVER_HALF.x and absf(mouse_world_pos.y - cpos.y) <= PLOT_HOVER_HALF.y:
+				var d2 := mouse_world_pos.distance_squared_to(cpos)
+				if d2 < best_d2:
+					best_d2 = d2
+					best = cell
+	return best
+
+
+func _resolve_right_click_farm_cell(mouse_world_pos: Vector2) -> Vector2i:
+	var hovered := _find_hovered_cell(mouse_world_pos)
+	if hovered.x >= 0:
+		var hpos := HomeYardLayoutData.get_cell_world_pos(hovered)
+		if player.global_position.distance_to(hpos) <= PLOT_INTERACT_REACH:
+			return hovered
+		return Vector2i(-1, -1)
+	var nearest: Node = player.call("get_nearest_interactable")
+	if nearest != null and str(nearest.get_meta("interact_id", "")) == "farm_cell":
+		return nearest.get_meta("farm_cell", Vector2i(-1, -1))
+	return Vector2i(-1, -1)
+
+
+func try_use_active_hotbar_right_click(screen_pos: Vector2 = Vector2.ZERO) -> bool:
+	if _ui_blocked or player == null:
+		return false
+	var slot_idx := GameSession.inventory.active_hotbar_index
+	var item_id := GameSession.inventory.get_active_item_id()
+	if item_id.is_empty():
+		return false
+	var info := DataRegistry.get_item(item_id)
+	var cat := str(info.get("category", ""))
+	var is_farm_item := (item_id in ["hoe", "watering_can", "sickle", "fertilizer"]) or (cat == "seed")
+	if not is_farm_item:
+		return false
+
+	var mouse_world := _screen_to_world(screen_pos)
+	var cell := _resolve_right_click_farm_cell(mouse_world)
+	if cell.x < 0:
+		return true
+
+	var res := {}
+	match item_id:
+		"hoe":
+			res = GameSession.till_plot(cell)
+		"watering_can":
+			res = GameSession.water_plot(cell)
+		"sickle":
+			res = GameSession.harvest_plot(cell)
+		"fertilizer":
+			res = GameSession.fertilize_plot(cell, slot_idx)
+		_:
+			if cat == "seed":
+				res = GameSession.plant_seed_on_plot(cell, item_id, slot_idx)
+
+	if bool(res.get("ok", false)):
+		var action := str(res.get("action", ""))
+		var sfx := "plant" if action == "plant" else ("harvest" if action == "harvest" else str(res.get("sfx", "")))
+		if not sfx.is_empty():
+			AudioManager.play_sfx(sfx, -4.0)
+		var msg := str(res.get("msg", ""))
+		if not msg.is_empty():
+			EventBus.toast_requested.emit(msg, Color(0.84, 0.96, 0.78, 1.0))
+		_refresh_farm_visuals()
+	elif not str(res.get("reason", "")).is_empty():
+		EventBus.toast_requested.emit(str(res["reason"]), Color.WHITE)
+	return true
+
+
 func _try_interact() -> void:
 	if player == null:
 		return
+	var hovered_cell := _find_hovered_cell(get_global_mouse_position())
+	if hovered_cell.x >= 0:
+		var hcpos := HomeYardLayoutData.get_cell_world_pos(hovered_cell)
+		if player.global_position.distance_to(hcpos) <= PLOT_INTERACT_REACH:
+			_smart_interact_cell(hovered_cell)
+			return
+
 	var target: Node = player.call("get_nearest_interactable")
 	if target == null:
 		return
@@ -587,19 +725,24 @@ func _try_interact() -> void:
 			EventBus.scene_change_requested.emit("town_market", "from_home")
 		"farm_cell":
 			var cell: Vector2i = target.get_meta("farm_cell", Vector2i.ZERO)
-			var res := GameSession.farm_smart_interact(cell)
-			if bool(res.get("needs_seed_choice", false)):
-				EventBus.modal_requested.emit("seed_picker:%d:%d" % [cell.x, cell.y])
-				return
-			if bool(res.get("ok", false)):
-				var sfx := str(res.get("sfx", ""))
-				if not sfx.is_empty():
-					AudioManager.play_sfx(sfx, -4.0)
-				if not str(res.get("msg", "")).is_empty():
-					EventBus.toast_requested.emit(str(res["msg"]), Color(0.84, 0.96, 0.78, 1.0))
-				_refresh_farm_visuals()
-			elif not str(res.get("reason", "")).is_empty():
-				EventBus.toast_requested.emit(str(res["reason"]), Color.WHITE)
+			_smart_interact_cell(cell)
+
+
+func _smart_interact_cell(cell: Vector2i) -> void:
+	var res := GameSession.farm_smart_interact(cell)
+	if bool(res.get("needs_seed_choice", false)):
+		EventBus.modal_requested.emit("seed_picker:%d:%d" % [cell.x, cell.y])
+		return
+	if bool(res.get("ok", false)):
+		var action := str(res.get("action", ""))
+		var sfx := "plant" if action == "plant" else ("harvest" if action == "harvest" else str(res.get("sfx", "")))
+		if not sfx.is_empty():
+			AudioManager.play_sfx(sfx, -4.0)
+		if not str(res.get("msg", "")).is_empty():
+			EventBus.toast_requested.emit(str(res["msg"]), Color(0.84, 0.96, 0.78, 1.0))
+		_refresh_farm_visuals()
+	elif not str(res.get("reason", "")).is_empty():
+		EventBus.toast_requested.emit(str(res["reason"]), Color.WHITE)
 
 
 func _emit_prompt_if_changed(p_visible: bool, text: String, screen_pos: Vector2) -> void:

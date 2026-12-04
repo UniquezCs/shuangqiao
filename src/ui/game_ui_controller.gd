@@ -69,10 +69,14 @@ var _dialogue_open: bool = false
 var _last_district: String = "双桥老街"
 var _last_shout_sec: float = 0.0
 
+var _hotbar_hud: PanelContainer = null
+var _hotbar_slots: Array[Dictionary] = []
+
 
 func _ready() -> void:
 	_style_hud_and_dialogue()
 	_build_toast_pill()
+	_build_hotbar_hud()
 	_build_modals()
 	_build_phase1_overlays()
 	_connect_signals()
@@ -80,6 +84,8 @@ func _ready() -> void:
 	dialogue_panel.visible = false
 	prompt_pill.visible = false
 	_refresh_hud()
+	_refresh_hotbar()
+	_sync_hotbar_visibility()
 	_on_stamina_changed(GameSession.stamina.current, GameSession.stamina.max_stamina)
 
 
@@ -168,6 +174,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 
 	if event.is_action_pressed("toggle_backpack") and not event.is_echo():
+		AudioManager.play_sfx("ui_click", -6.0)
 		if _dialogue_open:
 			_close_dialogue()
 		if _active_panel == "backpack":
@@ -178,6 +185,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if (event.is_action_pressed("toggle_map") or (event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_M)) and not event.is_echo():
+		AudioManager.play_sfx("ui_click", -6.0)
 		if _dialogue_open:
 			_close_dialogue()
 		if _active_panel == "world_map":
@@ -188,6 +196,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if _dialogue_open or not _active_panel.is_empty():
+		if event is InputEventMouseButton:
+			var blocked_mb := event as InputEventMouseButton
+			if blocked_mb.pressed and blocked_mb.button_index == MOUSE_BUTTON_RIGHT:
+				get_viewport().set_input_as_handled()
+				return
 		var confirm_close := event.is_action_pressed("interact") or (
 			_dialogue_open and event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_SPACE
 		)
@@ -197,6 +210,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:
 				_close_modal_panel()
 			get_viewport().set_input_as_handled()
+		return
+
+	# Gameplay Hotbar (1..9 & wheel) + Right-Click item usage
+	for i in range(9):
+		if event.is_action_pressed("hotbar_%d" % (i + 1)) and not event.is_echo():
+			_select_hotbar_slot(i)
+			get_viewport().set_input_as_handled()
+			return
+
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_handle_hotbar_wheel(mb.button_index)
+				get_viewport().set_input_as_handled()
+				return
+			if mb.button_index == MOUSE_BUTTON_RIGHT:
+				if _handle_gameplay_right_click(mb.position):
+					get_viewport().set_input_as_handled()
+				return
 
 
 func _style_hud_and_dialogue() -> void:
@@ -279,6 +312,201 @@ func _build_toast_pill() -> void:
 	add_child(_toast_pill)
 
 
+func _build_hotbar_hud() -> void:
+	_hotbar_hud = PanelContainer.new()
+	_hotbar_hud.name = "HotbarHUD"
+	_hotbar_hud.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_hotbar_hud.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_hotbar_hud.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_hotbar_hud.offset_left = -242.0
+	_hotbar_hud.offset_right = 242.0
+	_hotbar_hud.offset_top = -72.0
+	_hotbar_hud.offset_bottom = -10.0
+	_hotbar_hud.mouse_filter = Control.MOUSE_FILTER_STOP
+	_hotbar_hud.add_theme_stylebox_override("panel", RetroTownTheme.make_hotbar_panel_style())
+	_hotbar_hud.gui_input.connect(_on_hotbar_ctrl_gui_input.bind(_hotbar_hud))
+	add_child(_hotbar_hud)
+
+	var row := HBoxContainer.new()
+	row.name = "SlotsRow"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 4)
+	row.mouse_filter = Control.MOUSE_FILTER_PASS
+	_hotbar_hud.add_child(row)
+
+	_hotbar_slots.clear()
+	for i in range(9):
+		var slot_btn := Button.new()
+		slot_btn.name = "HotbarSlot%d" % i
+		slot_btn.custom_minimum_size = Vector2(48.0, 48.0)
+		slot_btn.focus_mode = Control.FOCUS_NONE
+		slot_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+		slot_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		slot_btn.pressed.connect(_on_hotbar_slot_clicked.bind(i))
+		slot_btn.gui_input.connect(_on_hotbar_ctrl_gui_input.bind(slot_btn))
+		row.add_child(slot_btn)
+
+		var icon := TextureRect.new()
+		icon.name = "ItemIcon"
+		icon.position = Vector2(8.0, 8.0)
+		icon.size = Vector2(32.0, 32.0)
+		icon.custom_minimum_size = Vector2(32.0, 32.0)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_btn.add_child(icon)
+
+		var key_lbl := Label.new()
+		key_lbl.name = "KeyHintLabel"
+		key_lbl.text = "[%d]" % (i + 1)
+		key_lbl.position = Vector2(3.0, 1.0)
+		key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		key_lbl.add_theme_font_size_override("font_size", 9)
+		key_lbl.add_theme_color_override("font_color", RetroTownTheme.INK_MUTED)
+		slot_btn.add_child(key_lbl)
+
+		var qty_badge := PanelContainer.new()
+		qty_badge.name = "QtyBadge"
+		qty_badge.visible = false
+		qty_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		qty_badge.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+		qty_badge.offset_left = -22.0
+		qty_badge.offset_top = -17.0
+		qty_badge.offset_right = -2.0
+		qty_badge.offset_bottom = -2.0
+		qty_badge.add_theme_stylebox_override("panel", RetroTownTheme.make_qty_badge_style())
+		slot_btn.add_child(qty_badge)
+
+		var qty_lbl := Label.new()
+		qty_lbl.name = "QtyLabel"
+		qty_lbl.text = ""
+		qty_lbl.visible = false
+		qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		qty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		qty_lbl.add_theme_font_size_override("font_size", 10)
+		qty_lbl.add_theme_color_override("font_color", Color(0.99, 0.96, 0.88, 1.0))
+		qty_badge.add_child(qty_lbl)
+
+		_hotbar_slots.append({
+			"button": slot_btn,
+			"icon": icon,
+			"key_lbl": key_lbl,
+			"qty_badge": qty_badge,
+			"qty_lbl": qty_lbl,
+		})
+
+
+func _on_hotbar_ctrl_gui_input(event: InputEvent, owner_ctrl: Control) -> void:
+	if _intro_open or _dialogue_open or not _active_panel.is_empty():
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and (mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN):
+			_handle_hotbar_wheel(mb.button_index)
+			if owner_ctrl != null:
+				owner_ctrl.accept_event()
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
+
+
+func _handle_hotbar_wheel(button_index: int) -> void:
+	var delta := -1 if button_index == MOUSE_BUTTON_WHEEL_UP else 1
+	var next_idx := (GameSession.inventory.active_hotbar_index + delta + 9) % 9
+	_select_hotbar_slot(next_idx)
+
+
+func _on_hotbar_slot_clicked(idx: int) -> void:
+	if _intro_open or _dialogue_open or not _active_panel.is_empty():
+		return
+	_select_hotbar_slot(idx, true)
+
+
+func _select_hotbar_slot(idx: int, force_click: bool = false) -> void:
+	var prev_idx := GameSession.inventory.active_hotbar_index
+	GameSession.inventory.set_hotbar_index(idx)
+	if force_click or GameSession.inventory.active_hotbar_index != prev_idx:
+		AudioManager.play_sfx("ui_click", -6.0)
+	EventBus.hotbar_changed.emit(GameSession.inventory.active_hotbar_index)
+	_refresh_hotbar()
+
+
+func _refresh_hotbar() -> void:
+	if _hotbar_slots.size() < 9:
+		return
+	var active_idx := GameSession.inventory.active_hotbar_index
+	for i in range(9):
+		var refs := _hotbar_slots[i]
+		var btn := refs["button"] as Button
+		var icon := refs["icon"] as TextureRect
+		var key_lbl := refs["key_lbl"] as Label
+		var qty_badge := refs["qty_badge"] as PanelContainer
+		var qty_lbl := refs["qty_lbl"] as Label
+		var slot := GameSession.inventory.get_slot(i)
+		var item_id := str(slot.get("item_id", ""))
+		var qty := int(slot.get("qty", 0))
+		var is_sel := (i == active_idx)
+
+		btn.add_theme_stylebox_override("normal", RetroTownTheme.make_hotbar_slot_style(is_sel, false, false))
+		btn.add_theme_stylebox_override("hover", RetroTownTheme.make_hotbar_slot_style(is_sel, true, false))
+		btn.add_theme_stylebox_override("pressed", RetroTownTheme.make_hotbar_slot_style(is_sel, false, true))
+		if key_lbl:
+			key_lbl.add_theme_color_override("font_color", RetroTownTheme.SEAL_RED if is_sel else RetroTownTheme.INK_MUTED)
+
+		if item_id.is_empty() or qty <= 0:
+			icon.texture = null
+			icon.visible = false
+			qty_badge.visible = false
+			qty_lbl.visible = false
+			qty_lbl.text = ""
+			btn.tooltip_text = ""
+		else:
+			var info := DataRegistry.get_item(item_id)
+			var max_stack := int(info.get("max_stack", 99))
+			var show_qty := (max_stack > 1 or qty > 1)
+			icon.texture = DataRegistry.load_texture(str(info.get("icon", "")))
+			icon.visible = (icon.texture != null)
+			qty_badge.visible = show_qty
+			qty_lbl.visible = show_qty
+			qty_lbl.text = str(qty) if show_qty else ""
+			btn.tooltip_text = "%s ×%d" % [str(info.get("name", item_id)), qty]
+
+
+func _sync_hotbar_visibility() -> void:
+	if _hotbar_hud != null:
+		_hotbar_hud.visible = not (_intro_open or _dialogue_open or not _active_panel.is_empty())
+
+
+func _get_active_map() -> Node:
+	var p := get_parent()
+	if p != null and p.has_method("get_active_map"):
+		var m: Variant = p.call("get_active_map")
+		if m is Node:
+			return m as Node
+	return null
+
+
+func _handle_gameplay_right_click(screen_pos: Vector2) -> bool:
+	var active_map := _get_active_map()
+	if active_map != null:
+		var placing: Variant = active_map.get("_placing_blanket")
+		if placing is bool and bool(placing):
+			return false
+		if active_map.has_method("try_use_active_hotbar_right_click"):
+			if bool(active_map.call("try_use_active_hotbar_right_click", screen_pos)):
+				return true
+
+	var eat_res := GameSession.try_eat_active_hotbar_item()
+	if bool(eat_res.get("ok", false)):
+		AudioManager.play_sfx("eat", -4.0)
+		EventBus.toast_requested.emit(
+			"吃了一份%s，恢复体力 +%d！" % [str(eat_res.get("name", "")), int(round(float(eat_res.get("restored", 0.0))))],
+			Color(0.76, 0.96, 0.72, 1.0)
+		)
+		return true
+	return false
+
+
 func _build_modals() -> void:
 	_backpack_modal = BackpackModal.new()
 	_backpack_modal.close_requested.connect(_close_modal_panel)
@@ -338,7 +566,10 @@ func _build_phase1_overlays() -> void:
 	ifoot.alignment = BoxContainer.ALIGNMENT_END
 	ivbox.add_child(ifoot)
 	_intro_btn = RetroTownTheme.make_button("下一页 [E / 空格]", "red")
-	_intro_btn.pressed.connect(_advance_intro_slide)
+	_intro_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		_advance_intro_slide()
+	)
 	ifoot.add_child(_intro_btn)
 
 	# 2. Daily Summary & Day 7 Slice Report Modal
@@ -372,6 +603,7 @@ func _build_phase1_overlays() -> void:
 	svbox.add_child(sfoot)
 	_summary_btn = RetroTownTheme.make_button("迎着晨光醒来 [E]", "green")
 	_summary_btn.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
 		_close_modal_panel()
 		_show_morning_prompt_toast()
 	)
@@ -420,15 +652,24 @@ func _build_phase1_overlays() -> void:
 	hvbox.add_child(HSeparator.new())
 
 	_haggle_btn_hold = RetroTownTheme.make_button("[1] 坚持原价", "wood")
-	_haggle_btn_hold.pressed.connect(func() -> void: _submit_haggle_choice("hold"))
+	_haggle_btn_hold.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		_submit_haggle_choice("hold")
+	)
 	hvbox.add_child(_haggle_btn_hold)
 
 	_haggle_btn_meet = RetroTownTheme.make_button("[2] 爽快让价", "green")
-	_haggle_btn_meet.pressed.connect(func() -> void: _submit_haggle_choice("meet"))
+	_haggle_btn_meet.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		_submit_haggle_choice("meet")
+	)
 	hvbox.add_child(_haggle_btn_meet)
 
 	_haggle_btn_bonus = RetroTownTheme.make_button("[3] 抹零添个小头（好感+）", "red")
-	_haggle_btn_bonus.pressed.connect(func() -> void: _submit_haggle_choice("bonus"))
+	_haggle_btn_bonus.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		_submit_haggle_choice("bonus")
+	)
 	hvbox.add_child(_haggle_btn_bonus)
 
 	# 4. Seed Picker Popup
@@ -486,13 +727,17 @@ func _build_phase1_overlays() -> void:
 	lfoot.alignment = BoxContainer.ALIGNMENT_END
 	lvbox.add_child(lfoot)
 	var lclose := RetroTownTheme.make_button("合上账本 [E / Esc]", "wood")
-	lclose.pressed.connect(_close_modal_panel)
+	lclose.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		_close_modal_panel()
+	)
 	lfoot.add_child(lclose)
 
 
 func _connect_signals() -> void:
 	EventBus.cash_changed.connect(func(_new_cash: int) -> void: _on_economy_updated())
 	EventBus.inventory_changed.connect(_on_economy_updated)
+	EventBus.hotbar_changed.connect(func(_idx: int) -> void: _refresh_hotbar())
 	EventBus.stall_changed.connect(_on_stall_updated)
 	EventBus.clock_changed.connect(_on_clock_changed)
 	EventBus.district_changed.connect(_on_district_changed)
@@ -509,6 +754,7 @@ func _connect_signals() -> void:
 
 func _on_economy_updated() -> void:
 	_refresh_hud()
+	_refresh_hotbar()
 	_refresh_open_panel()
 
 
@@ -582,6 +828,7 @@ func _on_dialogue_requested(speaker_name: String, portrait_path: String, text: S
 	if dialogue_panel:
 		dialogue_panel.visible = true
 	_dialogue_open = true
+	_sync_hotbar_visibility()
 	_emit_ui_state()
 
 
@@ -594,6 +841,7 @@ func _on_intro_requested(slides: Array) -> void:
 	if _intro_overlay:
 		_intro_overlay.visible = true
 	_render_intro_slide()
+	_sync_hotbar_visibility()
 	_emit_ui_state()
 
 
@@ -615,6 +863,7 @@ func _advance_intro_slide() -> void:
 		_intro_open = false
 		if _intro_overlay:
 			_intro_overlay.visible = false
+		_sync_hotbar_visibility()
 		_emit_ui_state()
 		_show_morning_prompt_toast()
 	else:
@@ -671,9 +920,9 @@ func _on_daily_summary_requested(summary: Dictionary) -> void:
 			int(rep.get("inspector_escapes", 0)),
 			GameSession.economy.lifetime_rumor_bonus_sales,
 		])
-		lines.append("家庭评价：%s   |   妹妹礼物：%d 件   |   第5天药费：%s" % [
+		lines.append("家庭评价：%s   |   女儿礼物：%d 件   |   第5天药费：%s" % [
 			titles_str,
-			(rep.get("sister_gifts", []) as Array).size(),
+			(rep.get("daughter_gifts", rep.get("sister_gifts", [])) as Array).size(),
 			"已还清" if int(rep.get("favor_debt", 0)) == 0 else "尚欠人情 ¥%d" % int(rep.get("favor_debt", 0)),
 		])
 		lines.append("“这一周你用一辆旧木车扛起了家里的急事。双桥镇的风霜与烟火，才刚刚开篇！”")
@@ -689,8 +938,9 @@ func _on_daily_summary_requested(summary: Dictionary) -> void:
 
 func _on_haggle_requested(offer: Dictionary) -> void:
 	var arch := str(offer.get("archetype", "grandma"))
-	var portraits := DataRegistry.get_world_config().get("portraits", {}) as Dictionary
-	var ppath := str(portraits.get(arch, portraits.get("grandma", "")))
+	var ppath := DataRegistry.get_portrait_path(arch)
+	if ppath.is_empty():
+		ppath = DataRegistry.get_portrait_path("grandma")
 	if _haggle_portrait:
 		var ptex := DataRegistry.load_texture(ppath)
 		_haggle_portrait.texture = ptex
@@ -733,10 +983,13 @@ func _open_seed_picker(cell: Vector2i) -> void:
 		var label := "%s（剩余 %d 份）" % [str(opt["name"]), int(opt["qty"])]
 		var btn := RetroTownTheme.make_button(label, "green")
 		btn.pressed.connect(func() -> void:
+			AudioManager.play_sfx("ui_click", -6.0)
 			_close_modal_panel()
 			var res := GameSession.farm_smart_interact(_pending_seed_cell, crop_id)
 			if bool(res.get("ok", false)):
-				AudioManager.play_sfx(str(res.get("sfx", "till")), -4.0)
+				var action := str(res.get("action", ""))
+				var sfx := "plant" if action == "plant" else ("harvest" if action == "harvest" else str(res.get("sfx", "till")))
+				AudioManager.play_sfx(sfx, -4.0)
 				EventBus.toast_requested.emit(str(res.get("msg", "播下种子！")), Color(0.84, 0.96, 0.78, 1.0))
 			elif not str(res.get("reason", "")).is_empty():
 				EventBus.toast_requested.emit(str(res["reason"]), Color.WHITE)
@@ -744,7 +997,10 @@ func _open_seed_picker(cell: Vector2i) -> void:
 		_seed_list_box.add_child(btn)
 
 	var cancel_b := RetroTownTheme.make_button("先不种了 [Esc]", "wood")
-	cancel_b.pressed.connect(_close_modal_panel)
+	cancel_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		_close_modal_panel()
+	)
 	_seed_list_box.add_child(cancel_b)
 
 	_open_modal_panel("seed_picker")
@@ -761,7 +1017,7 @@ func _refresh_home_ledger() -> void:
 		bill_str = "已结清（¥60）"
 	elif GameSession.bill.status == "debt_helped":
 		bill_str = "王大娘垫付 · 尚欠人情 ¥%d（有现钱可找老陈还上）" % GameSession.bill.favor_debt
-	var gifts: Variant = GameSession.family_flags.get("sister_gifts", [])
+	var gifts: Variant = GameSession.family_flags.get("daughter_gifts", GameSession.family_flags.get("sister_gifts", []))
 	var g_arr := gifts as Array if gifts is Array else []
 	_ledger_body.text = "\n".join([
 		"当前日期：第%d天 · 1998·秋  (%s)" % [GameSession.clock.day, GameSession.clock.get_time_string()],
@@ -771,7 +1027,7 @@ func _refresh_home_ledger() -> void:
 		"家庭药费目标：%s" % bill_str,
 		"累计销售营收：¥%d   |   单日最高净利：¥%d" % [GameSession.economy.lifetime_revenue, GameSession.economy.best_day_profit],
 		"熟客议价成功：%d 次   |   甩脱城管：%d 次" % [GameSession.economy.lifetime_haggle_wins, GameSession.economy.lifetime_inspector_escapes],
-		"送给小芸的礼物：%s" % ("暂无（供销社日常柜台可买参考书与磁带）" if g_arr.is_empty() else ", ".join(g_arr)),
+		"送给女儿的礼物：%s" % ("暂无（供销社日常柜台可买参考书与磁带）" if g_arr.is_empty() else ", ".join(g_arr)),
 	])
 
 
@@ -818,7 +1074,7 @@ func _on_world_prompt_updated(p_visible: bool, text: String, screen_pos: Vector2
 		vp_size = get_viewport().get_visible_rect().size
 	prompt_pill.position = Vector2(
 		clampf(screen_pos.x - prompt_pill.size.x * 0.5, 24.0, vp_size.x - 24.0 - prompt_pill.size.x),
-		clampf(screen_pos.y - 115.0, 88.0, vp_size.y - 100.0)
+		clampf(screen_pos.y - 115.0, 88.0, vp_size.y - 112.0)
 	)
 
 
@@ -862,6 +1118,7 @@ func _open_modal_panel(panel_name: String) -> void:
 		_world_map_modal.visible = (panel_name == "world_map")
 	if prompt_pill and not _active_panel.is_empty():
 		prompt_pill.visible = false
+	_sync_hotbar_visibility()
 	_refresh_open_panel()
 	_emit_ui_state()
 
@@ -884,6 +1141,7 @@ func _close_modal_panel() -> void:
 		_ledger_modal.visible = false
 	if _world_map_modal:
 		_world_map_modal.visible = false
+	_sync_hotbar_visibility()
 	_emit_ui_state()
 
 
@@ -891,6 +1149,7 @@ func _close_dialogue() -> void:
 	_dialogue_open = false
 	if dialogue_panel:
 		dialogue_panel.visible = false
+	_sync_hotbar_visibility()
 	_emit_ui_state()
 
 

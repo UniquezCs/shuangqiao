@@ -88,14 +88,18 @@
     padding: 0 12px; display: flex; align-items: center; gap: 10px; flex-shrink: 0;
   }
   .canvas-stage {
-    flex: 1; overflow: auto; display: flex; align-items: center; justify-content: center;
+    flex: 1; overflow: hidden; display: flex; align-items: center; justify-content: center;
     background: radial-gradient(circle at center, #202531 0%, #12151b 100%);
     position: relative;
   }
+  .canvas-stage.panning { cursor: grabbing; }
+  .canvas-stage.panning #editCanvas { cursor: grabbing; }
   #editCanvas {
     image-rendering: pixelated; cursor: crosshair;
     box-shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
     border: 1px solid #444d60;
+    flex-shrink: 0;
+    will-change: transform;
   }
 
   /* Bottom Frame Strip */
@@ -104,8 +108,15 @@
     display: flex; flex-direction: column; flex-shrink: 0;
   }
   .row-tabs {
-    height: 32px; padding: 4px 10px; border-bottom: 1px solid var(--border);
+    height: 34px; padding: 4px 10px; border-bottom: 1px solid var(--border);
     display: flex; align-items: center; gap: 6px;
+  }
+  .row-tabs-inner { display: flex; align-items: center; gap: 6px; }
+  .frame-order-tools {
+    margin-left: auto; display: flex; align-items: center; gap: 6px;
+  }
+  .frame-order-tools button, .frame-order-tools select {
+    padding: 2px 7px; font-size: 11px;
   }
   .thumbs-wrap {
     flex: 1; display: flex; align-items: center; gap: 8px; padding: 6px 12px; overflow-x: auto;
@@ -114,7 +125,13 @@
     position: relative; width: 82px; height: 90px; background: var(--panel2);
     border: 2px solid var(--border); border-radius: 7px; padding: 4px;
     display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    cursor: pointer; flex-shrink: 0;
+    cursor: pointer; flex-shrink: 0; transition: transform 0.1s, border-color 0.1s;
+  }
+  .thumb-card[draggable="true"] { cursor: grab; }
+  .thumb-card.dragging { opacity: 0.45; cursor: grabbing; }
+  .thumb-card.drag-over {
+    border-color: var(--accent2); transform: translateY(-3px);
+    box-shadow: 0 4px 12px rgba(88, 184, 217, 0.35);
   }
   .thumb-card.active { border-color: var(--accent); background: #292f3d; }
   .thumb-card canvas { width: 64px; height: 64px; image-rendering: pixelated; background: #1a1e26; border-radius: 4px; }
@@ -204,9 +221,11 @@
       </div>
 
       <div class="shortcut-hint">
-        <div><kbd>Alt</kbd>+左键 或 <b>右键</b>：随时吸色</div>
+        <div>画布内 <b>右键</b>：清除像素 &nbsp; <b>中键</b> / <kbd>Alt</kbd>+左键：提色</div>
+        <div>画框外 <b>右键拖动</b>：上下拖动画布（双击归中）</div>
         <div><kbd>O</kbd> 洋葱皮 &nbsp; <kbd>Space</kbd> 播放/暂停</div>
         <div><kbd>[</kbd> / <kbd>]</kbd> 逐帧切换 &nbsp; 滚轮缩放画布</div>
+        <div>底部缩略图 <b>拖拽</b>：调换/排序/复制帧 &nbsp; <kbd>Shift</kbd>+<kbd>←/→</kbd> 移帧</div>
       </div>
     </div>
 
@@ -217,6 +236,7 @@
           <input type="range" id="zoomSlider" min="6" max="16" value="10" />
           <span id="zoomVal">10×</span>
         </label>
+        <button id="btnResetPan" title="画布居中">居中</button>
         <div class="sep"></div>
         <label class="check-lbl"><input type="checkbox" id="chkGrid" checked /> 像素网格</label>
         <label class="check-lbl"><input type="checkbox" id="chkOnion" /> 洋葱皮 (<kbd>O</kbd>)</label>
@@ -224,6 +244,8 @@
           <option value="yard">背景：实机菜地土面</option>
           <option value="checker">背景：深灰棋盘格</option>
           <option value="dark">背景：纯黑对比底</option>
+          <option value="green">背景：纯绿对比底</option>
+          <option value="purple">背景：纯紫对比底</option>
         </select>
         <div class="spacer"></div>
         <span id="cursorReadout" style="font-family:monospace; color:var(--accent2);">x:- y:-</span>
@@ -234,7 +256,18 @@
       </div>
 
       <div class="bottom-bar">
-        <div id="rowTabs" class="row-tabs"></div>
+        <div id="rowTabs" class="row-tabs">
+          <div id="rowTabsInner" class="row-tabs-inner"></div>
+          <div class="frame-order-tools">
+            <button id="btnMoveFrameLeft" title="当前帧与左邻帧互换 (Shift+←)">◀ 左移帧</button>
+            <button id="btnMoveFrameRight" title="当前帧与右邻帧互换 (Shift+→)">右移帧 ▶</button>
+            <select id="dragFrameMode" title="拖拽缩略图时的行为">
+              <option value="swap" selected>拖拽：两帧互换</option>
+              <option value="insert">拖拽：插入排序</option>
+              <option value="copy">拖拽：复制覆盖</option>
+            </select>
+          </div>
+        </div>
         <div id="thumbsWrap" class="thumbs-wrap"></div>
       </div>
     </div>
@@ -311,7 +344,35 @@
   const cursorReadout = document.getElementById('cursorReadout');
   const diagText = document.getElementById('diagText');
   const rowTabs = document.getElementById('rowTabs');
+  const rowTabsInner = document.getElementById('rowTabsInner');
   const thumbsWrap = document.getElementById('thumbsWrap');
+  const canvasStage = document.getElementById('canvasStage');
+  const btnResetPan = document.getElementById('btnResetPan');
+
+  let dragFromCol = -1;
+
+  let panX = 0;
+  let panY = 0;
+  let panning = false;
+  let panStartClientX = 0;
+  let panStartClientY = 0;
+  let panStartX = 0;
+  let panStartY = 0;
+  let paintForceErase = false;
+  let suppressNextContextMenu = false;
+
+  function applyCanvasPan() {
+    const stageW = canvasStage.clientWidth;
+    const stageH = canvasStage.clientHeight;
+    const canvasW = editCanvas.width;
+    const canvasH = editCanvas.height;
+    const marginY = Math.min(120, Math.floor(stageH * 0.25));
+    const maxPanY = Math.max(0, (canvasH - stageH) / 2) + marginY;
+    const maxPanX = canvasW > stageW ? (canvasW - stageW) / 2 + Math.min(80, Math.floor(stageW * 0.15)) : 0;
+    panX = Math.round(Math.max(-maxPanX, Math.min(maxPanX, panX)));
+    panY = Math.round(Math.max(-maxPanY, Math.min(maxPanY, panY)));
+    editCanvas.style.transform = `translate(${panX}px, ${panY}px)`;
+  }
 
   function showToast(msg, ms = 2400) {
     const t = document.getElementById('toast');
@@ -410,6 +471,90 @@
     }
   }
 
+  function readCellBuffer(row, col) {
+    const buf = new Uint8ClampedArray(ART * ART * 4);
+    const d = sheetImgData.data;
+    const w = sheetImgData.width;
+    for (let y = 0; y < ART; y++) {
+      const sy = row * ART + y;
+      for (let x = 0; x < ART; x++) {
+        const sx = col * ART + x;
+        const si = (sy * w + sx) * 4;
+        const di = (y * ART + x) * 4;
+        buf[di] = d[si]; buf[di + 1] = d[si + 1]; buf[di + 2] = d[si + 2]; buf[di + 3] = d[si + 3];
+      }
+    }
+    return buf;
+  }
+
+  function writeCellBuffer(row, col, buf, flipX = false) {
+    const d = sheetImgData.data;
+    const w = sheetImgData.width;
+    for (let y = 0; y < ART; y++) {
+      const sy = row * ART + y;
+      for (let x = 0; x < ART; x++) {
+        const srcX = flipX ? (ART - 1 - x) : x;
+        const si = (y * ART + srcX) * 4;
+        const sx = col * ART + x;
+        const di = (sy * w + sx) * 4;
+        d[di] = buf[si]; d[di + 1] = buf[si + 1]; d[di + 2] = buf[si + 2]; d[di + 3] = buf[si + 3];
+      }
+    }
+  }
+
+  function syncRowMirrorRightToLeft(row) {
+    if (!document.getElementById('chkAutoMirror').checked || !currentMeta || !currentMeta.has_lr_rows || row !== 2) {
+      return false;
+    }
+    for (let c = 0; c < currentMeta.cols; c++) {
+      const buf = readCellBuffer(2, c);
+      writeCellBuffer(1, c, buf, true);
+    }
+    return true;
+  }
+
+  function applyFrameDragAction(fromCol, toCol, mode) {
+    if (!sheetImgData || !currentMeta) return;
+    if (fromCol === toCol || fromCol < 0 || toCol < 0 || fromCol >= currentMeta.cols || toCol >= currentMeta.cols) return;
+    pushUndo();
+    const bufs = Array.from({ length: currentMeta.cols }, (_, c) => readCellBuffer(curRow, c));
+    let verb = '';
+    if (mode === 'swap') {
+      [bufs[fromCol], bufs[toCol]] = [bufs[toCol], bufs[fromCol]];
+      verb = '已互换';
+    } else if (mode === 'insert') {
+      const [moved] = bufs.splice(fromCol, 1);
+      bufs.splice(toCol, 0, moved);
+      verb = '已插入移动';
+    } else if (mode === 'copy') {
+      bufs[toCol] = new Uint8ClampedArray(bufs[fromCol]);
+      verb = '已复制覆盖';
+    } else {
+      return;
+    }
+    for (let c = 0; c < currentMeta.cols; c++) {
+      writeCellBuffer(curRow, c, bufs[c], false);
+    }
+    const mirrored = syncRowMirrorRightToLeft(curRow);
+    curCol = toCol;
+    setDirty(true);
+    renderAll();
+    const nFrom = (currentMeta.col_names && currentMeta.col_names[fromCol]) || `F${fromCol + 1}`;
+    const nTo = (currentMeta.col_names && currentMeta.col_names[toCol]) || `F${toCol + 1}`;
+    const mirrorNote = mirrored ? '（已同步左向镜像）' : '';
+    showToast(`${verb}：${nFrom} → ${nTo}${mirrorNote}`);
+  }
+
+  function shiftCurrentFrame(delta) {
+    if (!sheetImgData || !currentMeta) return;
+    const target = curCol + delta;
+    if (target < 0 || target >= currentMeta.cols) {
+      showToast(delta < 0 ? '已在最前位置' : '已在最后位置', 1200);
+      return;
+    }
+    applyFrameDragAction(curCol, target, 'swap');
+  }
+
   function detectExteriorFringePixels(row, col, lumaMin) {
     // Exterior BFS on transparent pixels of the 64x64 cell so eye whites stay safe
     const fg = new Uint8Array(ART * ART);
@@ -482,6 +627,12 @@
     if (mode === 'dark') {
       ctx.fillStyle = '#12151b';
       ctx.fillRect(0, 0, w, h);
+    } else if (mode === 'green') {
+      ctx.fillStyle = '#00ff00';
+      ctx.fillRect(0, 0, w, h);
+    } else if (mode === 'purple') {
+      ctx.fillStyle = '#8000ff';
+      ctx.fillRect(0, 0, w, h);
     } else if (mode === 'yard' && yardBgImgData) {
       const tileOff = document.createElement('canvas');
       tileOff.width = ART; tileOff.height = ART;
@@ -527,6 +678,7 @@
     if (editCanvas.width !== sz || editCanvas.height !== sz) {
       editCanvas.width = sz; editCanvas.height = sz;
     }
+    applyCanvasPan();
     const mode = document.getElementById('bgMode').value;
     drawBgToCtx(editCtx, sz, sz, zoom, mode);
 
@@ -541,7 +693,7 @@
 
     // Pixel grid & cyan foot baseline y=60
     if (document.getElementById('chkGrid').checked) {
-      editCtx.strokeStyle = 'rgba(255,255,255,0.08)';
+      editCtx.strokeStyle = mode === 'green' ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.08)';
       editCtx.lineWidth = 1;
       editCtx.beginPath();
       for (let i = 1; i < ART; i++) {
@@ -551,7 +703,7 @@
       }
       editCtx.stroke();
     }
-    editCtx.strokeStyle = 'rgba(70, 230, 220, 0.55)';
+    editCtx.strokeStyle = mode === 'green' ? 'rgba(0, 50, 140, 0.7)' : 'rgba(70, 230, 220, 0.55)';
     editCtx.lineWidth = 1;
     editCtx.beginPath();
     editCtx.moveTo(0, 60 * zoom + 0.5);
@@ -611,19 +763,50 @@
         card.appendChild(b);
       }
       card.onclick = () => { curCol = c; renderAll(); };
+      card.draggable = true;
+      card.dataset.col = String(c);
+      card.ondragstart = ev => {
+        dragFromCol = c;
+        card.classList.add('dragging');
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('text/plain', String(c));
+      };
+      card.ondragend = () => {
+        dragFromCol = -1;
+        thumbsWrap.querySelectorAll('.thumb-card').forEach(el => {
+          el.classList.remove('dragging', 'drag-over');
+        });
+      };
+      card.ondragover = ev => {
+        ev.preventDefault();
+        ev.dataTransfer.dropEffect = 'move';
+        if (dragFromCol !== -1 && dragFromCol !== c) card.classList.add('drag-over');
+      };
+      card.ondragleave = () => {
+        card.classList.remove('drag-over');
+      };
+      card.ondrop = ev => {
+        ev.preventDefault();
+        card.classList.remove('drag-over');
+        const src = dragFromCol !== -1 ? dragFromCol : parseInt(ev.dataTransfer.getData('text/plain'), 10);
+        dragFromCol = -1;
+        if (!Number.isNaN(src) && src !== c) {
+          applyFrameDragAction(src, c, document.getElementById('dragFrameMode').value);
+        }
+      };
       thumbsWrap.appendChild(card);
     }
   }
 
   function renderRowTabs() {
     if (!currentMeta) return;
-    rowTabs.innerHTML = '';
+    rowTabsInner.innerHTML = '';
     currentMeta.row_names.forEach((rname, ridx) => {
       const btn = document.createElement('button');
       btn.textContent = ({ down: '向下 Down', left: '向左 Left', right: '向右 Right', up: '向上 Up', sit: '坐姿 4向' }[rname] || rname);
       if (ridx === curRow) btn.classList.add('active');
       btn.onclick = () => { curRow = ridx; playFrame = 0; renderAll(); };
-      rowTabs.appendChild(btn);
+      rowTabsInner.appendChild(btn);
     });
   }
 
@@ -643,7 +826,8 @@
       }
       const startCol = (currentMeta.filename === 'player_walk_sheet.png' && currentMeta.cols > 1) ? 1 : 0;
       const showCol = Math.min(currentMeta.cols - 1, startCol + playFrame);
-      const mode = document.getElementById('chkPreviewBg').checked ? 'yard' : 'checker';
+      const bg = document.getElementById('bgMode').value;
+      const mode = document.getElementById('chkPreviewBg').checked ? 'yard' : (bg === 'yard' ? 'checker' : bg);
       drawBgToCtx(previewCtx, 256, 256, 16, mode);
       drawCellIntoCtx(previewCtx, curRow, showCol, 256, 256, 1.0, null);
     }
@@ -755,17 +939,48 @@
     }
   }
 
-  editCanvas.addEventListener('contextmenu', e => e.preventDefault());
+  function pickColorAt(x, y) {
+    const p = getCellPixel(curRow, curCol, x, y);
+    if (p[3] > 0) {
+      setBrushColor(p);
+      if (activeTool === 'picker') setTool('brush');
+      showToast(`已吸取 ${rgbToHex(p[0], p[1], p[2]).toUpperCase()}`, 1200);
+    }
+  }
+
+  canvasStage.addEventListener('contextmenu', e => e.preventDefault());
+  canvasStage.addEventListener('auxclick', e => {
+    if (e.button === 1) e.preventDefault();
+  });
+  window.addEventListener('contextmenu', e => {
+    if (panning || painting || suppressNextContextMenu) {
+      e.preventDefault();
+      suppressNextContextMenu = false;
+    }
+  });
+
   editCanvas.addEventListener('mousedown', ev => {
     if (!sheetImgData) return;
     const [x, y] = getCanvasCellXY(ev);
-    if (ev.button === 2 || ev.altKey || activeTool === 'picker') {
-      const p = getCellPixel(curRow, curCol, x, y);
-      if (p[3] > 0) {
-        setBrushColor(p);
-        if (activeTool === 'picker') setTool('brush');
-        showToast(`已吸取 ${rgbToHex(p[0], p[1], p[2]).toUpperCase()}`, 1200);
-      }
+    if (ev.button === 1) {
+      ev.preventDefault();
+      pickColorAt(x, y);
+      return;
+    }
+    if (ev.button === 2) {
+      ev.preventDefault();
+      pushUndo();
+      painting = true;
+      paintForceErase = true;
+      suppressNextContextMenu = true;
+      paintAt(x, y, true);
+      setDirty(true);
+      renderMainCanvas();
+      return;
+    }
+    if (ev.button !== 0) return;
+    if (ev.altKey || activeTool === 'picker') {
+      pickColorAt(x, y);
       return;
     }
     pushUndo();
@@ -776,39 +991,91 @@
       return;
     }
     painting = true;
-    paintAt(x, y);
+    paintForceErase = false;
+    paintAt(x, y, false);
     setDirty(true);
     renderMainCanvas();
   });
 
+  canvasStage.addEventListener('mousedown', ev => {
+    if (ev.target !== canvasStage) return;
+    if (ev.button === 1) {
+      ev.preventDefault();
+      return;
+    }
+    if (ev.button === 2) {
+      ev.preventDefault();
+      panning = true;
+      suppressNextContextMenu = true;
+      panStartClientX = ev.clientX;
+      panStartClientY = ev.clientY;
+      panStartX = panX;
+      panStartY = panY;
+      canvasStage.classList.add('panning');
+    }
+  });
+
+  canvasStage.addEventListener('dblclick', ev => {
+    if (ev.target !== canvasStage) return;
+    panX = 0;
+    panY = 0;
+    applyCanvasPan();
+  });
+
+  btnResetPan.onclick = () => {
+    panX = 0;
+    panY = 0;
+    applyCanvasPan();
+  };
+
+  window.addEventListener('resize', applyCanvasPan);
+
   window.addEventListener('mousemove', ev => {
+    if (panning) {
+      panX = panStartX + (ev.clientX - panStartClientX);
+      panY = panStartY + (ev.clientY - panStartClientY);
+      applyCanvasPan();
+      return;
+    }
     if (!sheetImgData) return;
     if (ev.target === editCanvas) {
       const [x, y] = getCanvasCellXY(ev);
       const p = getCellPixel(curRow, curCol, x, y);
       cursorReadout.textContent = `x:${x} y:${y} RGBA(${p[0]},${p[1]},${p[2]},${p[3]})`;
       if (painting) {
-        paintAt(x, y);
+        paintAt(x, y, paintForceErase);
         renderMainCanvas();
       }
     }
   });
 
-  window.addEventListener('mouseup', () => {
+  function endPointerInteraction() {
     if (painting) {
       painting = false;
+      paintForceErase = false;
       renderThumbs();
     }
-  });
+    if (panning) {
+      panning = false;
+      canvasStage.classList.remove('panning');
+    }
+    if (suppressNextContextMenu) {
+      setTimeout(() => { suppressNextContextMenu = false; }, 0);
+    }
+  }
 
-  document.getElementById('canvasStage').addEventListener('wheel', ev => {
+  window.addEventListener('mouseup', endPointerInteraction);
+  window.addEventListener('blur', endPointerInteraction);
+
+  canvasStage.addEventListener('wheel', ev => {
     if (ev.ctrlKey || ev.metaKey || Math.abs(ev.deltaY) > 0) {
+      ev.preventDefault();
       zoom = Math.max(6, Math.min(16, zoom + (ev.deltaY < 0 ? 1 : -1)));
       document.getElementById('zoomSlider').value = zoom;
       document.getElementById('zoomVal').textContent = zoom + '×';
       renderMainCanvas();
     }
-  }, { passive: true });
+  }, { passive: false });
 
   // Controls Wiring
   document.getElementById('toolBrush').onclick = () => setTool('brush');
@@ -905,6 +1172,8 @@
     curCol = (curCol + 1) % currentMeta.cols;
     renderAll();
   };
+  document.getElementById('btnMoveFrameLeft').onclick = () => shiftCurrentFrame(-1);
+  document.getElementById('btnMoveFrameRight').onclick = () => shiftCurrentFrame(1);
   document.getElementById('fpsSlider').oninput = e => {
     playFps = parseInt(e.target.value, 10);
     document.getElementById('fpsVal').textContent = playFps;
@@ -917,6 +1186,8 @@
     if (mod && ev.key.toLowerCase() === 's') { ev.preventDefault(); saveCurrentSheet(); return; }
     if (mod && ev.shiftKey && ev.key.toLowerCase() === 'z') { ev.preventDefault(); applyRedo(); return; }
     if (mod && ev.key.toLowerCase() === 'z') { ev.preventDefault(); applyUndo(); return; }
+    if (ev.shiftKey && ev.key === 'ArrowLeft') { ev.preventDefault(); shiftCurrentFrame(-1); return; }
+    if (ev.shiftKey && ev.key === 'ArrowRight') { ev.preventDefault(); shiftCurrentFrame(1); return; }
     if (mod) return;
     const k = ev.key.toLowerCase();
     if (k === 'b') setTool('brush');

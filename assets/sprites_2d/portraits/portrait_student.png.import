@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jbatcuwruod6"
-path="res://.godot/imported/portrait_sister.png-daef0b7004a3abae0be95fb354e74342.ctex"
+uid="uid://njnq7380nio0"
+path="res://.godot/imported/portrait_student.png-8a5cd606096b1cc6b8712483dd95c4f3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites_2d/portraits/portrait_sister.png"
-dest_files=["res://.godot/imported/portrait_sister.png-daef0b7004a3abae0be95fb354e74342.ctex"]
+source_file="res://assets/sprites_2d/portraits/portrait_student.png"
+dest_files=["res://.godot/imported/portrait_student.png-8a5cd606096b1cc6b8712483dd95c4f3.ctex"]
 
 [params]
 

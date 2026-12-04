@@ -49,6 +49,7 @@ var route_waypoints: PackedVector2Array = PackedVector2Array()
 
 var _route_idx: int = 0
 var _last_h_dir: float = 1.0
+var _facing_dir: String = "down"
 var _state_timer: float = 0.0
 var _shop_cooldown: float = 4.0
 var _interest_check_timer: float = 3.5
@@ -145,7 +146,15 @@ func set_talking(active: bool) -> void:
 	if active:
 		state = State.TALKING
 		velocity = Vector2.ZERO
-		_play_anim("idle_down")
+		if _player_ref != null and is_instance_valid(_player_ref):
+			var diff := _player_ref.global_position - global_position
+			if absf(diff.x) > absf(diff.y) * 1.15:
+				_facing_dir = "right" if diff.x >= 0.0 else "left"
+			else:
+				_facing_dir = "down" if diff.y >= 0.0 else "up"
+		else:
+			_facing_dir = "down"
+		_play_anim("idle_" + _facing_dir)
 	elif state == State.TALKING:
 		_resume_route()
 
@@ -340,7 +349,7 @@ func _physics_process(delta: float) -> void:
 
 	if state == State.TALKING:
 		velocity = Vector2.ZERO
-		_play_anim("idle_down")
+		_play_anim("idle_" + _facing_dir)
 		return
 
 	var stall_ready: bool = _stall_active_on_ground and GameSession.stall.is_open and not GameSession.stall.get_stocked_entries().is_empty()
@@ -579,25 +588,32 @@ func _reposition_overhead_ui() -> void:
 
 
 func _play_walk_anim(vel: Vector2) -> void:
+	if vel.length_squared() < 0.25:
+		_play_anim("idle_" + _facing_dir)
+		return
 	if absf(vel.x) > 4.0:
 		_last_h_dir = 1.0 if vel.x >= 0.0 else -1.0
-	var anim := ""
 	if absf(vel.y) > absf(vel.x) * 1.1 and absf(vel.y) > 4.0:
-		anim = "walk_down" if vel.y > 0.0 else "walk_up"
-		if sprite and sprite.sprite_frames and not sprite.sprite_frames.has_animation(anim):
-			anim = "walk_right" if _last_h_dir >= 0.0 else "walk_left"
+		_facing_dir = "down" if vel.y > 0.0 else "up"
 	else:
-		anim = "walk_right" if _last_h_dir >= 0.0 else "walk_left"
-	_play_anim(anim)
+		_facing_dir = "right" if _last_h_dir >= 0.0 else "left"
+	_play_anim("walk_" + _facing_dir)
 
 
 func _play_anim(anim_name: String) -> void:
 	if sprite == null or sprite.sprite_frames == null:
 		return
-	if sprite.sprite_frames.has_animation(anim_name) and sprite.animation != anim_name:
-		sprite.play(anim_name)
-	elif not sprite.is_playing():
-		sprite.play()
+	var actual_anim := anim_name
+	if actual_anim.ends_with("_left"):
+		sprite.flip_h = true
+		actual_anim = actual_anim.substr(0, actual_anim.length() - 5) + "_right"
+	else:
+		sprite.flip_h = false
+	if sprite.sprite_frames.has_animation(actual_anim):
+		if sprite.animation != actual_anim:
+			sprite.play(actual_anim)
+		elif not sprite.is_playing():
+			sprite.play()
 
 
 func _build_overhead_ui() -> void:

@@ -36,7 +36,7 @@ func _run_all() -> void:
 		"res://assets/sprites_2d/maps/map_home_yard.png",
 		"res://assets/sprites_2d/maps/map_mountain.png",
 		"res://assets/sprites_2d/portraits/portrait_father.png",
-		"res://assets/sprites_2d/portraits/portrait_sister.png",
+		"res://assets/sprites_2d/portraits/portrait_daughter.png",
 		"res://assets/sprites_2d/portraits/portrait_inspector.png",
 		"res://assets/sprites_2d/portraits/portrait_grandma.png",
 		"res://assets/sprites_2d/items/chestnut.png",
@@ -90,26 +90,26 @@ func _run_all() -> void:
 	expect_true(house_ctrl.get_node_or_null("HouseGroundLayer") != null and house_ctrl.get_node_or_null("YSortWorld/Props") != null, "House uses modular ground + Y-sorted furniture props")
 	expect_true(h_cam != null and absf(h_cam.zoom.x - 1.50) < 0.02, "House camera zoom tuned to 1.50x")
 	var father := house_ctrl.get_node_or_null("YSortWorld/FatherNPC") as CharacterBody2D if house_ctrl else null
-	var sister := house_ctrl.get_node_or_null("YSortWorld/SisterNPC") as CharacterBody2D if house_ctrl else null
-	expect_true(father != null and sister != null, "Father & Sister FamilyNpc2D sprites present")
+	var daughter := house_ctrl.get_node_or_null("YSortWorld/DaughterNPC") as CharacterBody2D if house_ctrl else null
+	expect_true(father != null and daughter != null, "Father & Daughter FamilyNpc2D sprites present")
 	var father_sf := ResourceLoader.load("res://assets/sprites_2d/npcs/father_sprite_frames.tres") as SpriteFrames
-	var sister_sf := ResourceLoader.load("res://assets/sprites_2d/npcs/sister_sprite_frames.tres") as SpriteFrames
+	var daughter_sf := ResourceLoader.load("res://assets/sprites_2d/npcs/daughter_sprite_frames.tres") as SpriteFrames
 	expect_eq(father_sf.get_frame_count("idle_down"), 1, "Father idle_down is stationary 1-frame pose")
-	expect_eq(sister_sf.get_frame_count("idle_down"), 1, "Sister idle_down is stationary 1-frame pose")
+	expect_eq(daughter_sf.get_frame_count("idle_down"), 1, "Daughter idle_down is stationary 1-frame pose")
 	var f_area := father.get_node_or_null("InteractArea") as Area2D if father else null
-	var s_area := sister.get_node_or_null("InteractArea") as Area2D if sister else null
+	var d_area := daughter.get_node_or_null("InteractArea") as Area2D if daughter else null
 	expect_true(f_area != null and f_area.collision_layer == 1, "Father InteractArea uses collision_layer=1")
-	expect_true(s_area != null and s_area.collision_layer == 1, "Sister InteractArea uses collision_layer=1")
+	expect_true(d_area != null and d_area.collision_layer == 1, "Daughter InteractArea uses collision_layer=1")
 
 	# Verify autonomous wandering in the room (force immediate wander step and step physics)
 	var f_start := father.position
-	var s_start := sister.position
+	var d_start := daughter.position
 	father.set("_state_timer", 0.05)
-	sister.set("_state_timer", 0.05)
+	daughter.set("_state_timer", 0.05)
 	for _f in range(30):
 		await get_tree().physics_frame
 	expect_true(father.position.distance_to(f_start) > 8.0, "Father wanders inside House")
-	expect_true(sister.position.distance_to(s_start) > 8.0, "Sister wanders inside House")
+	expect_true(daughter.position.distance_to(d_start) > 8.0, "Daughter wanders inside House")
 
 	# Physically walk onto Father's current InteractArea and press real KEY_E
 	var house_player := house_ctrl.get_node_or_null("YSortWorld/Player") as CharacterBody2D
@@ -238,8 +238,8 @@ func _run_all() -> void:
 	expect_true(GameSession.rumor.get_price_multiplier(6, "chestnut", "school") >= 1.24, "Day 6 boosts chestnut/fruit price at school")
 	end_case()
 
-	# P1-05: 3-Choice Regular Haggle Popup, Shop Chalkboard & Goods, Sister Gift
-	begin_case("P1-05", "Regular haggle 3 choices + Shop rumor board/goods + Sister gift")
+	# P1-05: 3-Choice Regular Haggle Popup, Shop Chalkboard & Goods, Daughter Gift
+	begin_case("P1-05", "Regular haggle 3 choices + Shop rumor board/goods + Daughter gift")
 	GameSession.start_story_new_game()
 	var g_offer := GameSession.npc_flow.build_stall_trade_offer(
 		{"id": "grandma", "preferred_items": ["apple"], "price_tolerance": 1.15, "haggle_chance": 1.0},
@@ -258,8 +258,8 @@ func _run_all() -> void:
 	GameSession.add_cash(60)
 	var buy_book := GameSession.buy_shop_item("study_book", 1)
 	expect_true(bool(buy_book.get("ok", false)) and GameSession.inventory.count_item("study_book") == 1, "Can buy study_book at Coop")
-	var gift_res := GameSession.give_sister_gift("study_book")
-	expect_true(bool(gift_res.get("ok", false)) and (GameSession.family_flags.get("sister_gifts", []) as Array).has("study_book"), "Sister gift recorded")
+	var gift_res := GameSession.give_daughter_gift("study_book")
+	expect_true(bool(gift_res.get("ok", false)) and (GameSession.family_flags.get("daughter_gifts", []) as Array).has("study_book"), "Daughter gift recorded")
 	end_case()
 
 	# P1-06: Day 5 ¥60 Bill Both Branches, Debt Repayment, Day 7 Slice Report, Save/Load v2

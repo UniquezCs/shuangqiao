@@ -136,6 +136,7 @@
       "buy_price": 12,
       "base_sell_price": 14,
       "max_stack": 99,
+      "restore_stamina": 15,
       "description": "鲜甜水灵的镇上鲜果，老街坊与学生最爱。",
       "stall_size": [
         1,
@@ -150,6 +151,7 @@
       "buy_price": 14,
       "base_sell_price": 16,
       "max_stack": 99,
+      "restore_stamina": 16,
       "description": "皮薄汁多的脆梨，老人尤其喜欢。",
       "stall_size": [
         1,
@@ -164,6 +166,7 @@
       "buy_price": 18,
       "base_sell_price": 22,
       "max_stack": 99,
+      "restore_stamina": 20,
       "description": "90年代镇上稀罕的南国鲜果，学生愿意溢价购买。",
       "stall_size": [
         2,
@@ -178,6 +181,7 @@
       "buy_price": 20,
       "base_sell_price": 25,
       "max_stack": 99,
+      "restore_stamina": 18,
       "description": "颗颗饱满晶莹，摆摊招牌高档货。",
       "stall_size": [
         2,
@@ -273,7 +277,7 @@
       "buy_price": 12,
       "base_sell_price": 6,
       "max_stack": 5,
-      "description": "90年代中学数学重点精讲，买回家送给妹妹小芸会让她开心一整周。"
+      "description": "90年代中学数学重点精讲，买回家送给女儿会让她开心一整周。"
     },
     {
       "id": "cassette_tape",
@@ -283,7 +287,163 @@
       "buy_price": 15,
       "base_sell_price": 7,
       "max_stack": 5,
-      "description": "港台金曲复刻磁带，能放在妹妹的书桌上陪她写完晚自习。"
+      "description": "港台金曲复刻磁带，能放在女儿的书桌上陪她写完晚自习。"
+    },
+    {
+      "id": "plum_seed",
+      "name": "青梅果苗",
+      "category": "seed",
+      "crop_id": "plum",
+      "icon": "res://assets/sprites_2d/items/plum_seed.png",
+      "buy_price": 7,
+      "base_sell_price": 3,
+      "max_stack": 99,
+      "description": "江南梅雨前采摘的脆青梅果苗，1天成熟。"
+    },
+    {
+      "id": "loquat_seed",
+      "name": "东山枇杷苗",
+      "category": "seed",
+      "crop_id": "loquat",
+      "icon": "res://assets/sprites_2d/items/loquat_seed.png",
+      "buy_price": 9,
+      "base_sell_price": 4,
+      "max_stack": 99,
+      "description": "金黄清甜的江南枇杷果苗，2天成熟。"
+    },
+    {
+      "id": "orange_seed",
+      "name": "江南蜜橘苗",
+      "category": "seed",
+      "crop_id": "orange",
+      "icon": "res://assets/sprites_2d/items/orange_seed.png",
+      "buy_price": 10,
+      "base_sell_price": 5,
+      "max_stack": 99,
+      "description": "皮薄多汁的霜后蜜橘苗，2天成熟。"
+    },
+    {
+      "id": "persimmon_seed",
+      "name": "秋霜柿子苗",
+      "category": "seed",
+      "crop_id": "persimmon",
+      "icon": "res://assets/sprites_2d/items/persimmon_seed.png",
+      "buy_price": 11,
+      "base_sell_price": 5,
+      "max_stack": 99,
+      "description": "秋日挂满红灯笼般果实的柿子苗，2天成熟。"
+    },
+    {
+      "id": "peach_seed",
+      "name": "水蜜桃果苗",
+      "category": "seed",
+      "crop_id": "peach",
+      "icon": "res://assets/sprites_2d/items/peach_seed.png",
+      "buy_price": 13,
+      "base_sell_price": 6,
+      "max_stack": 99,
+      "description": "粉嫩多汁的本地水蜜桃苗，3天成熟。"
+    },
+    {
+      "id": "watermelon_seed",
+      "name": "沙瓤西瓜籽",
+      "category": "seed",
+      "crop_id": "watermelon",
+      "icon": "res://assets/sprites_2d/items/watermelon_seed.png",
+      "buy_price": 16,
+      "base_sell_price": 8,
+      "max_stack": 99,
+      "description": "夏末甜脆沙瓤大西瓜籽，3天成熟，最解暑。"
+    },
+    {
+      "id": "plum",
+      "name": "青梅",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/plum.png",
+      "buy_price": 11,
+      "base_sell_price": 13,
+      "max_stack": 99,
+      "restore_stamina": 12,
+      "description": "清脆酸甜的江南青梅，生津止渴，食用回复 12 点体力。",
+      "stall_size": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "loquat",
+      "name": "枇杷",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/loquat.png",
+      "buy_price": 13,
+      "base_sell_price": 16,
+      "max_stack": 99,
+      "restore_stamina": 14,
+      "description": "金灿灿的东山枇杷，润喉甘甜，食用回复 14 点体力。",
+      "stall_size": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "orange",
+      "name": "蜜橘",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/orange.png",
+      "buy_price": 14,
+      "base_sell_price": 17,
+      "max_stack": 99,
+      "restore_stamina": 17,
+      "description": "清香四溢的本地蜜橘，瓣瓣甜润，食用回复 17 点体力。",
+      "stall_size": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "persimmon",
+      "name": "柿子",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/persimmon.png",
+      "buy_price": 15,
+      "base_sell_price": 19,
+      "max_stack": 99,
+      "restore_stamina": 19,
+      "description": "软糯甘甜的秋霜红柿，街坊老少皆宜，食用回复 19 点体力。",
+      "stall_size": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "peach",
+      "name": "水蜜桃",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/peach.png",
+      "buy_price": 18,
+      "base_sell_price": 23,
+      "max_stack": 99,
+      "restore_stamina": 21,
+      "description": "皮薄肉嫩、蜜汁丰盈的水蜜桃，食用回复 21 点体力。",
+      "stall_size": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "watermelon",
+      "name": "西瓜",
+      "category": "produce",
+      "icon": "res://assets/sprites_2d/items/watermelon.png",
+      "buy_price": 24,
+      "base_sell_price": 30,
+      "max_stack": 99,
+      "restore_stamina": 25,
+      "description": "红瓤黑籽的甜脆大西瓜，摆摊压轴好货，食用回复 25 点体力。",
+      "stall_size": [
+        2,
+        2
+      ]
     }
   ]
 }

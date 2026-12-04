@@ -10,16 +10,92 @@ var is_sprinting: bool = false
 var _nearby_interactables: Array[Node] = []
 var _action_anim_timer: float = 0.0
 var _action_anim_name: String = ""
+var _held_bob_time: float = 0.0
+var _footstep_timer: float = 0.12
+var _footstep_rng := RandomNumberGenerator.new()
 
 @onready var anim_sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var interact_sensor: Area2D = $InteractSensor
+@onready var held_item_sprite: Sprite2D = get_node_or_null("HeldItemSprite") as Sprite2D
 
 
 func _ready() -> void:
+	_footstep_rng.randomize()
 	if interact_sensor:
 		interact_sensor.area_entered.connect(_on_area_entered)
 		interact_sensor.area_exited.connect(_on_area_exited)
+	if not EventBus.hotbar_changed.is_connected(_on_hotbar_or_inv_changed):
+		EventBus.hotbar_changed.connect(_on_hotbar_or_inv_changed)
+	if not EventBus.inventory_changed.is_connected(_on_inventory_changed):
+		EventBus.inventory_changed.connect(_on_inventory_changed)
 	_play_anim("idle_" + facing_dir)
+	_sync_held_item()
+
+
+func _exit_tree() -> void:
+	if EventBus.hotbar_changed.is_connected(_on_hotbar_or_inv_changed):
+		EventBus.hotbar_changed.disconnect(_on_hotbar_or_inv_changed)
+	if EventBus.inventory_changed.is_connected(_on_inventory_changed):
+		EventBus.inventory_changed.disconnect(_on_inventory_changed)
+
+
+func _on_hotbar_or_inv_changed(_idx: int) -> void:
+	_sync_held_item()
+
+
+func _on_inventory_changed() -> void:
+	_sync_held_item()
+
+
+func _sync_held_item() -> void:
+	if held_item_sprite == null:
+		return
+	var active := GameSession.inventory.get_active_item()
+	var item_id := str(active.get("item_id", ""))
+	var qty := int(active.get("qty", 0))
+	if item_id.is_empty() or qty <= 0:
+		held_item_sprite.texture = null
+		held_item_sprite.visible = false
+		return
+	var info := DataRegistry.get_item(item_id)
+	var tex := DataRegistry.load_texture(str(info.get("icon", "")))
+	held_item_sprite.texture = tex
+	held_item_sprite.visible = (tex != null)
+	_update_held_item_transform(0.0, false)
+
+
+func _update_held_item_transform(delta: float, is_moving_now: bool) -> void:
+	if held_item_sprite == null or not held_item_sprite.visible:
+		return
+	var base := Vector2(14.0, -34.0)
+	match facing_dir:
+		"up":
+			base = Vector2(-14.0, -38.0)
+			held_item_sprite.flip_h = false
+			held_item_sprite.z_index = -1
+		"right":
+			base = Vector2(15.0, -36.0)
+			held_item_sprite.flip_h = false
+			held_item_sprite.z_index = 1
+		"left":
+			base = Vector2(-15.0, -36.0)
+			held_item_sprite.flip_h = true
+			held_item_sprite.z_index = 1
+		_:
+			base = Vector2(14.0, -34.0)
+			held_item_sprite.flip_h = false
+			held_item_sprite.z_index = 1
+	if is_sitting:
+		base.y += 4.0
+	if is_moving_now and not movement_locked:
+		_held_bob_time += delta * (14.0 if is_sprinting else 10.0)
+		var amp := 2.4 if is_sprinting else 1.8
+		base.y += sin(_held_bob_time) * amp
+		held_item_sprite.rotation = sin(_held_bob_time) * 0.06 * (-1.0 if facing_dir == "left" else 1.0)
+	else:
+		_held_bob_time = 0.0
+		held_item_sprite.rotation = 0.0
+	held_item_sprite.position = base
 
 
 func set_sitting(active: bool, face_dir: String = "") -> void:
@@ -28,6 +104,7 @@ func set_sitting(active: bool, face_dir: String = "") -> void:
 	if not face_dir.is_empty():
 		facing_dir = face_dir
 	_play_anim(("sit_" if is_sitting else "idle_") + facing_dir)
+	_update_held_item_transform(0.0, false)
 
 
 func play_action_anim(action_prefix: String, duration: float = 0.38, face_dir: String = "") -> void:
@@ -42,6 +119,7 @@ func play_action_anim(action_prefix: String, duration: float = 0.38, face_dir: S
 		anim_sprite.play(aname)
 	else:
 		_play_anim("idle_" + facing_dir)
+	_update_held_item_transform(0.0, false)
 
 
 func get_facing_vector() -> Vector2:
@@ -61,11 +139,15 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		is_sprinting = false
 		_action_anim_timer = 0.0
+		_footstep_timer = 0.12
 		_play_anim(("sit_" if is_sitting else "idle_") + facing_dir)
+		_update_held_item_transform(delta, false)
 		return
 
 	var input_vec := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var is_moving_now := false
 	if input_vec.length() > 0.05:
+		is_moving_now = true
 		_action_anim_timer = 0.0
 		is_sitting = false
 		var shift_held := Input.is_action_pressed("sprint") or Input.is_key_pressed(KEY_SHIFT)
@@ -81,9 +163,14 @@ func _physics_process(delta: float) -> void:
 			facing_dir = "down" if input_vec.y > 0.0 else "up"
 		var anim_prefix := "run_" if (is_sprinting and anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("run_" + facing_dir)) else "walk_"
 		_play_anim(anim_prefix + facing_dir)
+		_footstep_timer -= delta
+		if _footstep_timer <= 0.0:
+			AudioManager.play_sfx("footstep", -11.0, _footstep_rng.randf_range(0.94, 1.06))
+			_footstep_timer = 0.26 if is_sprinting else 0.35
 	elif _action_anim_timer > 0.0:
 		is_sprinting = false
 		velocity = Vector2.ZERO
+		_footstep_timer = 0.12
 		_action_anim_timer = maxf(0.0, _action_anim_timer - delta)
 		if _action_anim_timer <= 0.0:
 			_play_anim(("sit_" if is_sitting else "idle_") + facing_dir)
@@ -92,10 +179,12 @@ func _physics_process(delta: float) -> void:
 	else:
 		is_sprinting = false
 		velocity = Vector2.ZERO
+		_footstep_timer = 0.12
 		if is_sitting:
 			GameSession.recover_sitting_stamina(delta)
 		_play_anim(("sit_" if is_sitting else "idle_") + facing_dir)
 
+	_update_held_item_transform(delta, is_moving_now)
 	move_and_slide()
 
 

@@ -62,7 +62,10 @@ func _ready() -> void:
 	footer.add_child(_feedback_lbl)
 
 	var close_b := RetroTownTheme.make_button("离开柜台 [E / Esc]", "wood")
-	close_b.pressed.connect(func() -> void: close_requested.emit())
+	close_b.pressed.connect(func() -> void:
+		AudioManager.play_sfx("ui_click", -6.0)
+		close_requested.emit()
+	)
 	footer.add_child(close_b)
 
 
@@ -93,6 +96,19 @@ func refresh() -> void:
 			if info.is_empty():
 				continue
 			_list_box.add_child(_build_wholesale_row(item_id, info))
+
+	var shop_raw: Variant = world_cfg.get("shop_catalog", [])
+	if shop_raw is Array and not (shop_raw as Array).is_empty():
+		var s_lbl := Label.new()
+		s_lbl.text = "菜籽果苗与农肥"
+		s_lbl.add_theme_color_override("font_color", RetroTownTheme.COOP_GREEN)
+		s_lbl.add_theme_font_size_override("font_size", 14)
+		_list_box.add_child(s_lbl)
+		for raw_sid in shop_raw:
+			var sid := str(raw_sid)
+			var sinfo := DataRegistry.get_item(sid)
+			if not sinfo.is_empty():
+				_list_box.add_child(_build_shop_catalog_row(sid, sinfo))
 
 	var goods_raw: Variant = world_cfg.get("goods_catalog", [])
 	if goods_raw is Array and not (goods_raw as Array).is_empty():
@@ -169,11 +185,55 @@ func _build_rumor_chalkboard() -> PanelContainer:
 	return card
 
 
+func _build_shop_catalog_row(item_id: String, info: Dictionary) -> PanelContainer:
+	var buy_p := int(info.get("buy_price", 6))
+	var in_bag := GameSession.inventory.count_item(item_id)
+	var crop_id := str(info.get("crop_id", ""))
+	var tag_txt := "加快成熟+增产"
+	if not crop_id.is_empty():
+		var cinfo := DataRegistry.get_crop(crop_id)
+		var gdays := int(cinfo.get("growth_days", 1))
+		tag_txt = "约%d天成熟" % gdays
+
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", RetroTownTheme.make_subcard_style())
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 10)
+	card.add_child(hbox)
+
+	var ico := TextureRect.new()
+	ico.custom_minimum_size = Vector2(30.0, 30.0)
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.texture = _get_item_icon(item_id)
+	hbox.add_child(ico)
+
+	var name_lbl := Label.new()
+	name_lbl.text = str(info.get("name", item_id))
+	name_lbl.custom_minimum_size = Vector2(128, 0)
+	name_lbl.add_theme_color_override("font_color", RetroTownTheme.INK_DARK)
+	name_lbl.add_theme_font_size_override("font_size", 14)
+	hbox.add_child(name_lbl)
+
+	var price_lbl := Label.new()
+	price_lbl.text = "¥%d · %s · 已有 %d" % [buy_p, tag_txt, in_bag]
+	price_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	price_lbl.add_theme_color_override("font_color", RetroTownTheme.INK_MUTED)
+	price_lbl.add_theme_font_size_override("font_size", 13)
+	hbox.add_child(price_lbl)
+
+	var b1 := RetroTownTheme.make_button("购买 +1 (¥%d)" % buy_p, "green")
+	b1.pressed.connect(func() -> void: _buy_wholesale(item_id, 1))
+	hbox.add_child(b1)
+	return card
+
+
 func _build_goods_row(item_id: String, info: Dictionary) -> PanelContainer:
 	var buy_p := int(info.get("buy_price", 6))
 	var in_bag := GameSession.inventory.count_item(item_id)
 	var restore_amt := int(round(float(info.get("restore_stamina", 0.0))))
-	var tag_txt := "体力+%d · 在筐点击食用" % restore_amt if restore_amt > 0 else "送给妹妹小芸的礼物"
+	var tag_txt := "体力+%d · 在筐点击食用" % restore_amt if restore_amt > 0 else "送给女儿的礼物"
 
 	var card := PanelContainer.new()
 	card.add_theme_stylebox_override("panel", RetroTownTheme.make_subcard_style())
@@ -294,8 +354,10 @@ func _build_upgrade_row(up: Dictionary) -> PanelContainer:
 func _buy_wholesale(item_id: String, qty: int) -> void:
 	var res := GameSession.buy_shop_item(item_id, qty)
 	if bool(res.get("ok", false)):
+		AudioManager.play_sfx("coin", -5.0)
 		_feedback_lbl.text = "进货成功：%s ×%d，花费 ¥%d" % [str(res.get("name", item_id)), qty, int(res.get("cost", 0))]
 	else:
+		AudioManager.play_sfx("ui_click", -6.0)
 		_feedback_lbl.text = "进货失败：%s" % str(res.get("reason", ""))
 	refresh()
 
@@ -303,8 +365,10 @@ func _buy_wholesale(item_id: String, qty: int) -> void:
 func _buy_upgrade(upgrade_id: String) -> void:
 	var res := GameSession.buy_upgrade(upgrade_id)
 	if bool(res.get("ok", false)):
+		AudioManager.play_sfx("coin", -5.0)
 		_feedback_lbl.text = "升级成功：已购置【%s】！" % str(res.get("name", upgrade_id))
 	else:
+		AudioManager.play_sfx("ui_click", -6.0)
 		_feedback_lbl.text = "升级失败：%s" % str(res.get("reason", ""))
 	refresh()
 

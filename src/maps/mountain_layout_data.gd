@@ -72,6 +72,8 @@ const TEX_PATHS := {
 	"osmanthus": "res://assets/sprites_2d/town/prop_osmanthus_tree.png",
 	"chestnut_full": "res://assets/sprites_2d/mountain/mtn_chestnut_full.png",
 	"chestnut_empty": "res://assets/sprites_2d/mountain/mtn_chestnut_empty.png",
+	"stone_lantern": "res://assets/sprites_2d/town/prop_stone_lantern.png",
+	"bench": "res://assets/sprites_2d/town/prop_wooden_bench.png",
 }
 
 const FOREST_PROPS := [
@@ -110,4 +112,10 @@ const FOREST_PROPS := [
 	{"id": "maple_e2", "tex": "maple", "pos": Vector2(2615.0, 1345.0), "target_w": 255.0, "col_size": Vector2(60.0, 36.0), "col_offset": Vector2(0.0, -16.0)},
 	{"id": "ginkgo_e2", "tex": "ginkgo", "pos": Vector2(2040.0, 1555.0), "target_w": 245.0, "col_size": Vector2(56.0, 34.0), "col_offset": Vector2(0.0, -16.0)},
 	{"id": "boulder_e2", "tex": "boulder", "pos": Vector2(2360.0, 1565.0), "target_w": 165.0, "col_size": Vector2(134.0, 64.0), "col_offset": Vector2(0.0, -28.0)},
+	{"id": "lantern_bridge_w", "tex": "stone_lantern", "pos": Vector2(1255.0, 1205.0), "target_w": 48.0, "col_size": Vector2(30.0, 22.0), "col_offset": Vector2(0.0, -10.0)},
+	{"id": "lantern_bridge_e", "tex": "stone_lantern", "pos": Vector2(1585.0, 1065.0), "target_w": 48.0, "col_size": Vector2(30.0, 22.0), "col_offset": Vector2(0.0, -10.0)},
+	{"id": "lantern_ford_w", "tex": "stone_lantern", "pos": Vector2(1275.0, 470.0), "target_w": 48.0, "col_size": Vector2(30.0, 22.0), "col_offset": Vector2(0.0, -10.0)},
+	{"id": "lantern_ford_e", "tex": "stone_lantern", "pos": Vector2(1560.0, 470.0), "target_w": 48.0, "col_size": Vector2(30.0, 22.0), "col_offset": Vector2(0.0, -10.0)},
+	{"id": "bench_clearing", "tex": "bench", "pos": Vector2(770.0, 1255.0), "target_w": 92.0, "col_size": Vector2(82.0, 26.0), "col_offset": Vector2(0.0, -12.0)},
+	{"id": "bench_east_ridge", "tex": "bench", "pos": Vector2(2040.0, 1245.0), "target_w": 92.0, "col_size": Vector2(82.0, 26.0), "col_offset": Vector2(0.0, -12.0)},
 ]

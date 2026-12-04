@@ -43,6 +43,18 @@ const PROP_TEX_PATHS := {
 	"vintage_bicycle": "res://assets/sprites_2d/town/prop_vintage_bicycle.png",
 	"street_lamp": "res://assets/sprites_2d/town/prop_street_lamp.png",
 	"stone_bollard": "res://assets/sprites_2d/town/prop_stone_bollard.png",
+	"mailbox": "res://assets/sprites_2d/town/prop_mailbox.png",
+	"trash_bin": "res://assets/sprites_2d/town/prop_trash_bin.png",
+	"utility_pole": "res://assets/sprites_2d/town/prop_utility_pole.png",
+	"pedicab": "res://assets/sprites_2d/town/prop_pedicab.png",
+	"notice_board": "res://assets/sprites_2d/town/prop_notice_board.png",
+	"phone_booth": "res://assets/sprites_2d/town/prop_phone_booth.png",
+	"newsstand": "res://assets/sprites_2d/town/prop_newsstand.png",
+	"fire_hydrant": "res://assets/sprites_2d/town/prop_fire_hydrant.png",
+	"stone_lantern": "res://assets/sprites_2d/town/prop_stone_lantern.png",
+	"water_pump": "res://assets/sprites_2d/town/prop_water_pump.png",
+	"ceramic_jar": "res://assets/sprites_2d/town/prop_ceramic_jar.png",
+	"bamboo_drying_rack": "res://assets/sprites_2d/town/prop_bamboo_drying_rack.png",
 }
 
 const DEFAULT_WEIGHTS := {
@@ -914,6 +926,30 @@ static func _prop_spec(prop_type: String, pos: Vector2) -> Dictionary:
 			return {"type": prop_type, "pos": pos, "target_w": 56.0, "solid": true, "col_type": "circle", "col_size": Vector2(9.0, 9.0), "shadow_scale": Vector2(0.65, 0.45), "is_lamp": true}
 		"stone_bollard":
 			return {"type": prop_type, "pos": pos, "target_w": 34.0, "solid": true, "col_type": "circle", "col_size": Vector2(10.0, 10.0), "shadow_scale": Vector2(0.55, 0.38), "is_lamp": false}
+		"mailbox":
+			return {"type": prop_type, "pos": pos, "target_w": 44.0, "solid": true, "col_type": "circle", "col_size": Vector2(12.0, 12.0), "shadow_scale": Vector2(0.70, 0.45), "is_lamp": false}
+		"trash_bin":
+			return {"type": prop_type, "pos": pos, "target_w": 44.0, "solid": true, "col_type": "circle", "col_size": Vector2(11.0, 11.0), "shadow_scale": Vector2(0.68, 0.44), "is_lamp": false}
+		"utility_pole":
+			return {"type": prop_type, "pos": pos, "target_w": 60.0, "solid": true, "col_type": "circle", "col_size": Vector2(10.0, 10.0), "shadow_scale": Vector2(0.75, 0.48), "is_lamp": false}
+		"pedicab":
+			return {"type": prop_type, "pos": pos, "target_w": 104.0, "solid": true, "col_type": "rect", "col_size": Vector2(68.0, 20.0), "shadow_scale": Vector2(1.25, 0.62), "is_lamp": false}
+		"notice_board":
+			return {"type": prop_type, "pos": pos, "target_w": 108.0, "solid": true, "col_type": "rect", "col_size": Vector2(88.0, 18.0), "shadow_scale": Vector2(1.25, 0.56), "is_lamp": false}
+		"phone_booth":
+			return {"type": prop_type, "pos": pos, "target_w": 66.0, "solid": true, "col_type": "rect", "col_size": Vector2(46.0, 22.0), "shadow_scale": Vector2(0.88, 0.52), "is_lamp": false}
+		"newsstand":
+			return {"type": prop_type, "pos": pos, "target_w": 116.0, "solid": true, "col_type": "rect", "col_size": Vector2(94.0, 28.0), "shadow_scale": Vector2(1.38, 0.68), "is_lamp": false}
+		"fire_hydrant":
+			return {"type": prop_type, "pos": pos, "target_w": 38.0, "solid": true, "col_type": "circle", "col_size": Vector2(10.0, 10.0), "shadow_scale": Vector2(0.58, 0.40), "is_lamp": false}
+		"stone_lantern":
+			return {"type": prop_type, "pos": pos, "target_w": 48.0, "solid": true, "col_type": "circle", "col_size": Vector2(11.0, 11.0), "shadow_scale": Vector2(0.68, 0.44), "is_lamp": true}
+		"water_pump":
+			return {"type": prop_type, "pos": pos, "target_w": 58.0, "solid": true, "col_type": "circle", "col_size": Vector2(13.0, 13.0), "shadow_scale": Vector2(0.82, 0.50), "is_lamp": false}
+		"ceramic_jar":
+			return {"type": prop_type, "pos": pos, "target_w": 48.0, "solid": true, "col_type": "circle", "col_size": Vector2(13.0, 13.0), "shadow_scale": Vector2(0.78, 0.48), "is_lamp": false}
+		"bamboo_drying_rack":
+			return {"type": prop_type, "pos": pos, "target_w": 102.0, "solid": true, "col_type": "rect", "col_size": Vector2(84.0, 22.0), "shadow_scale": Vector2(1.20, 0.58), "is_lamp": false}
 		_:
 			return {"type": prop_type, "pos": pos, "target_w": 64.0, "solid": true, "col_type": "circle", "col_size": Vector2(10.0, 10.0), "shadow_scale": Vector2(0.8, 0.5), "is_lamp": false}
 
@@ -1144,6 +1180,86 @@ static func get_scattered_props() -> Array[Dictionary]:
 				var gx := (right_a + left_b) * 0.5
 				var gy := float(ba["base_y"]) - 6.0
 				candidates.append(_prop_spec("osmanthus_tree", Vector2(gx, gy)))
+
+	# 6. Extended 1990s Jiangnan civic, market & residential courtyard props (appended after idx 112 to keep override indices stable)
+	for mp in [
+		Vector2(1155.0, 1500.0), Vector2(2590.0, 922.0), Vector2(6360.0, 1480.0),
+		Vector2(2420.0, 2684.0), Vector2(1920.0, 3650.0), Vector2(4960.0, 3670.0),
+	]:
+		candidates.append(_prop_spec("mailbox", mp))
+
+	for tp in [
+		Vector2(1060.0, 922.0), Vector2(2980.0, 922.0), Vector2(4980.0, 892.0),
+		Vector2(1560.0, 1492.0), Vector2(3180.0, 1528.0), Vector2(1580.0, 2042.0),
+		Vector2(3820.0, 2022.0), Vector2(2800.0, 2686.0), Vector2(2020.0, 3124.0),
+		Vector2(2960.0, 3650.0),
+	]:
+		candidates.append(_prop_spec("trash_bin", tp))
+
+	for up in [
+		Vector2(720.0, 922.0), Vector2(1980.0, 922.0), Vector2(4360.0, 892.0),
+		Vector2(6240.0, 892.0), Vector2(2720.0, 1528.0), Vector2(5180.0, 1480.0),
+		Vector2(1160.0, 2042.0), Vector2(3360.0, 2022.0), Vector2(5640.0, 2056.0),
+		Vector2(1520.0, 3650.0), Vector2(5180.0, 3670.0),
+	]:
+		candidates.append(_prop_spec("utility_pole", up))
+
+	for pp in [Vector2(5580.0, 896.0), Vector2(3820.0, 2686.0), Vector2(2860.0, 3650.0)]:
+		candidates.append(_prop_spec("pedicab", pp))
+
+	for np in [
+		Vector2(4040.0, 892.0), Vector2(880.0, 922.0), Vector2(3620.0, 1528.0),
+		Vector2(4920.0, 1480.0), Vector2(3780.0, 3670.0),
+	]:
+		candidates.append(_prop_spec("notice_board", np))
+
+	for pbp in [
+		Vector2(1860.0, 1492.0), Vector2(3040.0, 1528.0), Vector2(2420.0, 2042.0),
+		Vector2(4300.0, 2686.0), Vector2(1660.0, 3650.0),
+	]:
+		candidates.append(_prop_spec("phone_booth", pbp))
+
+	for nsp in [
+		Vector2(5760.0, 898.0), Vector2(3160.0, 926.0), Vector2(4080.0, 2686.0),
+		Vector2(4820.0, 2058.0), Vector2(2360.0, 3654.0),
+	]:
+		candidates.append(_prop_spec("newsstand", nsp))
+
+	for fhp in [
+		Vector2(580.0, 920.0), Vector2(3520.0, 920.0), Vector2(4680.0, 890.0),
+		Vector2(660.0, 1490.0), Vector2(3920.0, 1526.0), Vector2(1940.0, 2040.0),
+		Vector2(2340.0, 2686.0), Vector2(3280.0, 3648.0),
+	]:
+		candidates.append(_prop_spec("fire_hydrant", fhp))
+
+	for slp in [
+		Vector2(1560.0, 2688.0), Vector2(1960.0, 2688.0), Vector2(3350.0, 2688.0),
+		Vector2(3710.0, 2688.0), Vector2(5200.0, 2688.0), Vector2(5560.0, 2688.0),
+		Vector2(1580.0, 3122.0), Vector2(1960.0, 3122.0), Vector2(3340.0, 3122.0),
+		Vector2(3720.0, 3122.0), Vector2(5180.0, 3122.0), Vector2(5560.0, 3122.0),
+	]:
+		candidates.append(_prop_spec("stone_lantern", slp))
+
+	for wpp in [
+		Vector2(1540.0, 1080.0), Vector2(3040.0, 1135.0), Vector2(5820.0, 1060.0),
+		Vector2(1020.0, 1650.0), Vector2(860.0, 3260.0), Vector2(2460.0, 3260.0),
+		Vector2(4760.0, 3280.0),
+	]:
+		candidates.append(_prop_spec("water_pump", wpp))
+
+	for cjp in [
+		Vector2(2880.0, 1135.0), Vector2(1960.0, 1620.0), Vector2(4780.0, 1640.0),
+		Vector2(960.0, 2180.0), Vector2(5720.0, 2180.0), Vector2(1420.0, 3260.0),
+		Vector2(4160.0, 3280.0), Vector2(2040.0, 3760.0),
+	]:
+		candidates.append(_prop_spec("ceramic_jar", cjp))
+
+	for bdr in [
+		Vector2(1740.0, 1080.0), Vector2(3280.0, 1135.0), Vector2(6040.0, 1060.0),
+		Vector2(2540.0, 1650.0), Vector2(1180.0, 3260.0), Vector2(2780.0, 3260.0),
+		Vector2(5060.0, 3280.0), Vector2(1420.0, 3750.0), Vector2(4420.0, 3750.0),
+	]:
+		candidates.append(_prop_spec("bamboo_drying_rack", bdr))
 
 	var accepted: Array[Dictionary] = []
 	for cand in candidates:

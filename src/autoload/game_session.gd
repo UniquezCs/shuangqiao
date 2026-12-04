@@ -28,7 +28,7 @@ var current_zone_id: String = "street"
 var is_begging: bool = false
 var foraged_spots_today: Dictionary = {}
 var owned_upgrades: Dictionary = {}
-var family_flags: Dictionary = {"father_bond": 0, "sister_gifts": [], "last_bill_outcome": {}}
+var family_flags: Dictionary = {"father_bond": 0, "daughter_gifts": [], "last_bill_outcome": {}}
 var intro_pending: bool = false
 var _last_emitted_stamina_int: int = 100
 
@@ -65,7 +65,7 @@ func new_game(save_immediately: bool = false) -> void:
 	is_begging = false
 	foraged_spots_today.clear()
 	owned_upgrades.clear()
-	family_flags = {"father_bond": 0, "sister_gifts": [], "last_bill_outcome": {}}
+	family_flags = {"father_bond": 0, "daughter_gifts": [], "last_bill_outcome": {}}
 	intro_pending = false
 	_last_emitted_stamina_int = int(round(stamina.current))
 
@@ -354,13 +354,18 @@ func eat_consumable_slot(slot_idx: int) -> Dictionary:
 	var restore_amt := float(info.get("restore_stamina", 0.0))
 	if restore_amt <= 0.0:
 		return {"ok": false, "reason": "该物品不可直接食用"}
-	if not inventory.remove_from_slot(slot_idx, 1):
+	var removed := inventory.remove_from_slot(slot_idx, 1)
+	if int(removed.get("qty", 0)) <= 0:
 		return {"ok": false}
 	stamina.restore(restore_amt)
 	_last_emitted_stamina_int = int(round(stamina.current))
 	EventBus.inventory_changed.emit()
 	EventBus.stamina_changed.emit(stamina.current, stamina.max_stamina)
 	return {"ok": true, "restored": restore_amt, "name": str(info.get("name", item_id))}
+
+
+func try_eat_active_hotbar_item() -> Dictionary:
+	return eat_consumable_slot(inventory.active_hotbar_index)
 
 
 func get_current_weather() -> String:
@@ -446,7 +451,7 @@ func farm_smart_interact(cell: Vector2i, chosen_crop_id: String = "") -> Diction
 			inventory.remove_item(seed_item_id, 1)
 			if is_rainy_today():
 				farm.water(cell)
-			var out_plant := {"ok": true, "action": "plant", "sfx": "till", "crop_id": crop_id, "msg": "已播下种子"}
+			var out_plant := {"ok": true, "action": "plant", "sfx": "plant", "crop_id": crop_id, "msg": "已播下种子"}
 			EventBus.inventory_changed.emit()
 			EventBus.farm_changed.emit()
 			EventBus.farm_action_performed.emit(cell, "plant", out_plant)
@@ -471,12 +476,129 @@ func farm_smart_interact(cell: Vector2i, chosen_crop_id: String = "") -> Diction
 			var qty := int(harvested["qty"])
 			inventory.add_item(iid, qty)
 			var nm := str(DataRegistry.get_item(iid).get("name", iid))
-			var out_harv := {"ok": true, "action": "harvest", "sfx": "till", "crop_id": pre_crop, "item_id": iid, "item_name": nm, "qty": qty, "msg": "收获 %s ×%d！" % [nm, qty]}
+			var out_harv := {"ok": true, "action": "harvest", "sfx": "harvest", "crop_id": pre_crop, "item_id": iid, "item_name": nm, "qty": qty, "msg": "收获 %s ×%d！" % [nm, qty]}
 			EventBus.inventory_changed.emit()
 			EventBus.farm_changed.emit()
 			EventBus.farm_action_performed.emit(cell, "harvest", out_harv)
 			return out_harv
 	return {"ok": false, "action": "noop", "reason": "今天已经浇过水啦，明早成熟或长高~"}
+
+
+func till_plot(cell: Vector2i) -> Dictionary:
+	var plot := farm.get_plot(cell)
+	if str(plot.get("state", FarmModel.STATE_EMPTY)) != FarmModel.STATE_EMPTY:
+		return {"ok": false, "action": "till", "reason": ""}
+	var cost := get_stamina_cost("till")
+	if not consume_stamina(cost):
+		return {"ok": false, "action": "till", "reason": "体力不足，先吃点东西或回屋休息！"}
+	if farm.till(cell):
+		var out := {"ok": true, "action": "till", "sfx": "till", "msg": "翻好土垄"}
+		EventBus.farm_changed.emit()
+		EventBus.farm_action_performed.emit(cell, "till", out)
+		return out
+	return {"ok": false, "action": "till", "reason": ""}
+
+
+func plant_seed_on_plot(cell: Vector2i, seed_item_id: String, slot_idx: int = -1) -> Dictionary:
+	if seed_item_id.is_empty():
+		return {"ok": false, "action": "plant", "reason": ""}
+	var info := DataRegistry.get_item(seed_item_id)
+	if info.is_empty() or str(info.get("category", "")) != "seed":
+		return {"ok": false, "action": "plant", "reason": ""}
+	var crop_id := str(info.get("crop_id", ""))
+	if crop_id.is_empty():
+		return {"ok": false, "action": "plant", "reason": ""}
+	var plot := farm.get_plot(cell)
+	if str(plot.get("state", FarmModel.STATE_EMPTY)) != FarmModel.STATE_TILLED:
+		return {"ok": false, "action": "plant", "reason": ""}
+	var removed_ok := false
+	if slot_idx >= 0:
+		var slot := inventory.get_slot(slot_idx)
+		if str(slot.get("item_id", "")) == seed_item_id and int(slot.get("qty", 0)) > 0:
+			var rem := inventory.remove_from_slot(slot_idx, 1)
+			removed_ok = int(rem.get("qty", 0)) > 0
+	if not removed_ok:
+		if inventory.count_item(seed_item_id) <= 0:
+			return {"ok": false, "action": "plant", "reason": "所需种子不足！"}
+		removed_ok = inventory.remove_item(seed_item_id, 1)
+	if not removed_ok:
+		return {"ok": false, "action": "plant", "reason": "所需种子不足！"}
+	if not farm.plant(cell, crop_id):
+		inventory.add_item(seed_item_id, 1)
+		return {"ok": false, "action": "plant", "reason": ""}
+	if is_rainy_today():
+		farm.water(cell)
+	var sname := str(info.get("name", seed_item_id))
+	var out := {"ok": true, "action": "plant", "sfx": "plant", "crop_id": crop_id, "msg": "已播下%s" % sname}
+	EventBus.inventory_changed.emit()
+	EventBus.farm_changed.emit()
+	EventBus.farm_action_performed.emit(cell, "plant", out)
+	return out
+
+
+func water_plot(cell: Vector2i) -> Dictionary:
+	var plot := farm.get_plot(cell)
+	var st := str(plot.get("state", FarmModel.STATE_EMPTY))
+	if (st != FarmModel.STATE_SEEDED and st != FarmModel.STATE_GROWING) or bool(plot.get("watered", false)):
+		return {"ok": false, "action": "water", "reason": ""}
+	var cost := get_stamina_cost("water")
+	if not consume_stamina(cost):
+		return {"ok": false, "action": "water", "reason": "体力不足，先吃点东西再来浇水！"}
+	if farm.water(cell):
+		var out := {"ok": true, "action": "water", "sfx": "water", "msg": "浇足水了，明天继续长"}
+		EventBus.farm_changed.emit()
+		EventBus.farm_action_performed.emit(cell, "water", out)
+		return out
+	return {"ok": false, "action": "water", "reason": ""}
+
+
+func fertilize_plot(cell: Vector2i, slot_idx: int = -1) -> Dictionary:
+	var plot := farm.get_plot(cell)
+	var st := str(plot.get("state", FarmModel.STATE_EMPTY))
+	if (st != FarmModel.STATE_SEEDED and st != FarmModel.STATE_GROWING) or bool(plot.get("fertilized", false)):
+		return {"ok": false, "action": "fertilize", "reason": ""}
+	var removed_ok := false
+	if slot_idx >= 0:
+		var slot := inventory.get_slot(slot_idx)
+		if str(slot.get("item_id", "")) == "fertilizer" and int(slot.get("qty", 0)) > 0:
+			var rem := inventory.remove_from_slot(slot_idx, 1)
+			removed_ok = int(rem.get("qty", 0)) > 0
+	if not removed_ok:
+		if inventory.count_item("fertilizer") <= 0:
+			return {"ok": false, "action": "fertilize", "reason": "没有农肥了！"}
+		removed_ok = inventory.remove_item("fertilizer", 1)
+	if not removed_ok:
+		return {"ok": false, "action": "fertilize", "reason": "没有农肥了！"}
+	if not farm.fertilize(cell):
+		inventory.add_item("fertilizer", 1)
+		return {"ok": false, "action": "fertilize", "reason": ""}
+	var out := {"ok": true, "action": "fertilize", "sfx": "plant", "msg": "已施农肥，加快成熟且增产！"}
+	EventBus.inventory_changed.emit()
+	EventBus.farm_changed.emit()
+	EventBus.farm_action_performed.emit(cell, "fertilize", out)
+	return out
+
+
+func harvest_plot(cell: Vector2i) -> Dictionary:
+	var plot := farm.get_plot(cell)
+	if str(plot.get("state", FarmModel.STATE_EMPTY)) != FarmModel.STATE_MATURE:
+		return {"ok": false, "action": "harvest", "reason": ""}
+	var cost := get_stamina_cost("harvest")
+	if not consume_stamina(cost):
+		return {"ok": false, "action": "harvest", "reason": "体力不足，先歇一歇再收获！"}
+	var pre_crop := str(plot.get("crop_id", ""))
+	var harvested := farm.harvest(cell)
+	if not harvested.is_empty():
+		var iid := str(harvested["item_id"])
+		var qty := int(harvested["qty"])
+		inventory.add_item(iid, qty)
+		var nm := str(DataRegistry.get_item(iid).get("name", iid))
+		var out := {"ok": true, "action": "harvest", "sfx": "harvest", "crop_id": pre_crop, "item_id": iid, "item_name": nm, "qty": qty, "msg": "收获 %s ×%d！" % [nm, qty]}
+		EventBus.inventory_changed.emit()
+		EventBus.farm_changed.emit()
+		EventBus.farm_action_performed.emit(cell, "harvest", out)
+		return out
+	return {"ok": false, "action": "harvest", "reason": ""}
 
 
 func forage_spot(spot_id: String, item_id: String, min_qty: int = 1, max_qty: int = 2, rng: RandomNumberGenerator = null) -> Dictionary:
@@ -499,15 +621,15 @@ func forage_spot(spot_id: String, item_id: String, min_qty: int = 1, max_qty: in
 	return {"ok": true, "item_id": item_id, "qty": added, "name": nm}
 
 
-func give_sister_gift(item_id: String) -> Dictionary:
+func give_daughter_gift(item_id: String) -> Dictionary:
 	if inventory.count_item(item_id) <= 0:
 		return {"ok": false}
-	var gifts: Array = family_flags.get("sister_gifts", []) as Array
+	var gifts: Array = family_flags.get("daughter_gifts", []) as Array
 	if gifts.has(item_id):
-		return {"ok": false, "reason": "小芸已经收过这件礼物啦"}
+		return {"ok": false, "reason": "女儿已经收过这件礼物啦"}
 	inventory.remove_item(item_id, 1)
 	gifts.append(item_id)
-	family_flags["sister_gifts"] = gifts
+	family_flags["daughter_gifts"] = gifts
 	EventBus.inventory_changed.emit()
 	return {"ok": true, "item_id": item_id}
 
@@ -578,6 +700,9 @@ func load_game(custom_path: String = "") -> bool:
 	owned_upgrades = (data.get("owned_upgrades", {}) as Dictionary).duplicate()
 	if data.get("family_flags") is Dictionary:
 		family_flags = (data["family_flags"] as Dictionary).duplicate(true)
+		if family_flags.has("sister_gifts") and not family_flags.has("daughter_gifts"):
+			family_flags["daughter_gifts"] = (family_flags["sister_gifts"] as Array).duplicate()
+		family_flags.erase("sister_gifts")
 	intro_pending = false
 	if data.get("inventory") is Dictionary:
 		inventory.from_dict(data["inventory"] as Dictionary)

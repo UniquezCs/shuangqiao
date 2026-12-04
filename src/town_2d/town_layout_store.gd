@@ -36,6 +36,18 @@ const PROP_LABELS := {
 	"vintage_bicycle": "二八单车",
 	"street_lamp": "铸铁街灯",
 	"stone_bollard": "青石柱",
+	"mailbox": "绿邮筒",
+	"trash_bin": "果皮箱",
+	"utility_pole": "电线杆",
+	"pedicab": "三轮车",
+	"notice_board": "宣传栏",
+	"phone_booth": "电话亭",
+	"newsstand": "报刊亭",
+	"fire_hydrant": "消防栓",
+	"stone_lantern": "石灯笼",
+	"water_pump": "压水井",
+	"ceramic_jar": "大水缸",
+	"bamboo_drying_rack": "竹晒架",
 }
 
 
@@ -287,8 +299,10 @@ static func spawn_prop_node(p_spec: Dictionary, prop_name: String, p_tex: Textur
 
 	if bool(p_spec.get("is_lamp", false)):
 		node.add_to_group("shop_glow_anchor")
-		node.set_meta("glow_pos", Vector2(14.0, -p_vh * 0.78))
-		node.set_meta("glow_scale", Vector2(2.0, 1.6))
+		var glow_x := 0.0 if p_type == "stone_lantern" else 14.0
+		var glow_y := -p_vh * (0.70 if p_type == "stone_lantern" else 0.78)
+		node.set_meta("glow_pos", Vector2(glow_x, glow_y))
+		node.set_meta("glow_scale", Vector2(1.6, 1.3) if p_type == "stone_lantern" else Vector2(2.0, 1.6))
 
 	var pspr := Sprite2D.new()
 	pspr.texture = p_tex

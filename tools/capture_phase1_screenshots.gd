@@ -65,11 +65,11 @@ func _run_captures() -> void:
 		var house: Node = _main.call("get_active_map")
 		if house != null:
 			var f_npc := house.get_node_or_null("YSortWorld/FatherNPC") as Node
-			var s_npc := house.get_node_or_null("YSortWorld/SisterNPC") as Node
+			var d_npc := house.get_node_or_null("YSortWorld/DaughterNPC") as Node
 			if f_npc:
 				f_npc.set("_state_timer", 0.05)
-			if s_npc:
-				s_npc.set("_state_timer", 0.05)
+			if d_npc:
+				d_npc.set("_state_timer", 0.05)
 			for _f in range(42):
 				await physics_frame
 			var hp := house.get_node_or_null("YSortWorld/Player") as CharacterBody2D
@@ -206,7 +206,7 @@ func _run_captures() -> void:
 	econ.set("lifetime_haggle_wins", 7)
 	econ.set("lifetime_inspector_escapes", 2)
 	econ.set("lifetime_rumor_bonus_sales", 5)
-	gs.set("family_flags", {"sister_gifts": ["study_book"]})
+	gs.set("family_flags", {"daughter_gifts": ["study_book"]})
 	clk.set("day", 7)
 	var bill: Object = gs.get("bill")
 	bill.set("status", "paid")

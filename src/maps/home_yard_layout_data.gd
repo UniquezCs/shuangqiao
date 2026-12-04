@@ -40,6 +40,11 @@ const TEX_PATHS := {
 	"bench": "res://assets/sprites_2d/town/prop_wooden_bench.png",
 	"bike": "res://assets/sprites_2d/town/prop_vintage_bicycle.png",
 	"crates": "res://assets/sprites_2d/town/prop_cargo_crates.png",
+	"water_pump": "res://assets/sprites_2d/town/prop_water_pump.png",
+	"ceramic_jar": "res://assets/sprites_2d/town/prop_ceramic_jar.png",
+	"drying_rack": "res://assets/sprites_2d/town/prop_bamboo_drying_rack.png",
+	"mailbox": "res://assets/sprites_2d/town/prop_mailbox.png",
+	"planter": "res://assets/sprites_2d/town/prop_flower_planter.png",
 }
 
 const STRUCTURES_AND_PROPS := [
@@ -134,6 +139,14 @@ const STRUCTURES_AND_PROPS := [
 	{"id": "tree_se", "tex": "osmanthus", "pos": Vector2(2190.0, 1345.0), "target_w": 220.0, "col_size": Vector2(52.0, 32.0), "col_offset": Vector2(0.0, -16.0)},
 	{"id": "tree_s_gate_w", "tex": "osmanthus", "pos": Vector2(960.0, 1415.0), "target_w": 195.0, "col_size": Vector2(46.0, 28.0), "col_offset": Vector2(0.0, -14.0)},
 	{"id": "tree_s_gate_e", "tex": "osmanthus", "pos": Vector2(1445.0, 1415.0), "target_w": 195.0, "col_size": Vector2(46.0, 28.0), "col_offset": Vector2(0.0, -14.0)},
+	{"id": "yard_water_pump", "tex": "water_pump", "pos": Vector2(485.0, 775.0), "target_w": 58.0, "col_size": Vector2(34.0, 26.0), "col_offset": Vector2(0.0, -12.0)},
+	{"id": "yard_ceramic_jar_n", "tex": "ceramic_jar", "pos": Vector2(785.0, 585.0), "target_w": 48.0, "col_size": Vector2(32.0, 26.0), "col_offset": Vector2(0.0, -12.0)},
+	{"id": "yard_ceramic_jar_s", "tex": "ceramic_jar", "pos": Vector2(1805.0, 1215.0), "target_w": 48.0, "col_size": Vector2(32.0, 26.0), "col_offset": Vector2(0.0, -12.0)},
+	{"id": "yard_drying_rack_w", "tex": "drying_rack", "pos": Vector2(820.0, 1185.0), "target_w": 102.0, "col_size": Vector2(88.0, 28.0), "col_offset": Vector2(0.0, -14.0)},
+	{"id": "yard_drying_rack_e", "tex": "drying_rack", "pos": Vector2(1585.0, 1185.0), "target_w": 102.0, "col_size": Vector2(88.0, 28.0), "col_offset": Vector2(0.0, -14.0)},
+	{"id": "yard_mailbox_gate", "tex": "mailbox", "pos": Vector2(1078.0, 1348.0), "target_w": 44.0, "col_size": Vector2(30.0, 22.0), "col_offset": Vector2(0.0, -10.0)},
+	{"id": "yard_planter_w", "tex": "planter", "pos": Vector2(1045.0, 628.0), "target_w": 78.0, "col_size": Vector2(62.0, 24.0), "col_offset": Vector2(0.0, -12.0)},
+	{"id": "yard_planter_e", "tex": "planter", "pos": Vector2(1355.0, 628.0), "target_w": 78.0, "col_size": Vector2(62.0, 24.0), "col_offset": Vector2(0.0, -12.0)},
 ]
 
 # Strictly horizontal & vertical perimeter bamboo fence segments enclosing x=330..2070, y=475..1310

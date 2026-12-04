@@ -27,7 +27,7 @@ const FATHER_WAYPOINTS: Array[Vector2] = [
 	Vector2(760.0, 430.0),
 ]
 
-const SISTER_WAYPOINTS: Array[Vector2] = [
+const DAUGHTER_WAYPOINTS: Array[Vector2] = [
 	Vector2(1315.0, 745.0),
 	Vector2(1185.0, 675.0),
 	Vector2(950.0, 645.0),
@@ -140,7 +140,7 @@ const FURNITURE := [
 		"col_size": Vector2(94.0, 46.0),
 		"col_offset": Vector2(0.0, -22.0),
 	},
-	# Right Lower: Sister's Study Corner
+	# Right Lower: Daughter's Study Corner
 	{
 		"id": "study_desk",
 		"tex": "desk",
