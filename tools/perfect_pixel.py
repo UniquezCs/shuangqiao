@@ -131,7 +131,16 @@ def remove_bg_clean(
 
     dist = np.linalg.norm(rgb - bg_col[None, None, :], axis=2)
     luma = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
-    is_bg_cand = (dist <= tol) & (luma >= 182.0)
+    chroma = np.max(rgb, axis=2) - np.min(rgb, axis=2)
+    bg_luma = float(0.299 * bg_col[0] + 0.587 * bg_col[1] + 0.114 * bg_col[2])
+    bg_chroma = float(np.max(bg_col) - np.min(bg_col))
+    is_chroma_key_bg = (bg_chroma >= 80.0) and (bg_luma < 182.0)
+
+    if is_chroma_key_bg:
+        # Remove border-connected chroma-key AND enclosed interior chroma-key pockets (e.g. handle holes, foliage gaps)
+        is_bg_cand = (dist <= max(tol, 78.0)) & (chroma >= 45.0)
+    else:
+        is_bg_cand = (dist <= tol) & (luma >= 182.0)
 
     visited = np.zeros((h, w), dtype=bool)
     q: deque[tuple[int, int]] = deque()
@@ -157,7 +166,10 @@ def remove_bg_clean(
                 visited[ny, nx] = True
                 q.append((ny, nx))
 
-    if remove_interior_holes:
+    if is_chroma_key_bg:
+        # Always punch out any enclosed chroma-key background pockets (handle loops, bike spokes, tree canopies)
+        visited |= (~visited) & (dist <= max(tol, 88.0)) & (chroma >= 55.0)
+    elif remove_interior_holes:
         holes_cand = (~visited) & (dist <= hole_tol) & (luma >= 204.0)
         if min_hole_area <= 1:
             visited |= holes_cand
@@ -192,7 +204,10 @@ def remove_bg_clean(
         dilated_bg[:-1, :] |= bg_mask[1:, :]
         dilated_bg[:, 1:] |= bg_mask[:, :-1]
         dilated_bg[:, :-1] |= bg_mask[:, 1:]
-        fringe = fg & dilated_bg & (dist <= tol * 1.24) & (luma >= 182.0)
+        if is_chroma_key_bg:
+            fringe = fg & dilated_bg & (dist <= max(tol * 1.5, 96.0)) & (luma >= 75.0) & (chroma >= 35.0)
+        else:
+            fringe = fg & dilated_bg & (dist <= tol * 1.24) & (luma >= 182.0)
         if not np.any(fringe):
             break
         fg[fringe] = False
@@ -478,6 +493,7 @@ def purify_outer_fringe(
     img: Image.Image,
     bg_rgb: tuple[int, int, int] = (255, 248, 234),
     max_passes: int = 3,
+    preserve_interior: bool = False,
 ) -> Image.Image:
     """
     Iteratively removes stray exterior-contour cream/white/pale-gray anti-aliased fringe pixels on the 1:1
@@ -524,7 +540,11 @@ def purify_outer_fringe(
                 xs1 = fg.shape[1] + min(0, dx)
                 near_skin[ys0:ys1, xs0:xs1] |= is_skin[ys0 - dy : ys1 - dy, xs0 - dx : xs1 - dx]
         is_pale_spec = (luma >= 182.0) & (chroma <= 34.0) & (dist_bg <= 80.0) & (~near_skin)
-        trapped_cream = fg & (dist_bg <= 64.0) & (luma >= 198.0) & (chroma <= 34.0) & (~near_skin)
+        trapped_cream = (
+            np.zeros_like(fg)
+            if preserve_interior
+            else (fg & (dist_bg <= 64.0) & (luma >= 198.0) & (chroma <= 34.0) & (~near_skin))
+        )
 
         drop = (fg & adj_bg & (is_cream_fringe | is_neutral_fringe | is_white_fringe | is_pale_spec)) | trapped_cream
         if not np.any(drop):
@@ -540,6 +560,8 @@ def perfect_pixelize(
     min_p: float = 2.5,
     max_p: float = 16.0,
     bg_rgb: tuple[int, int, int] = (255, 248, 234),
+    preserve_interior: bool = False,
+    skip_fringe: bool = False,
 ) -> tuple[Image.Image, dict]:
     """
     Converts a tight-cropped RGBA AI pixel-art sprite cleanly onto its true native 1:1 pixel grid.
@@ -584,7 +606,8 @@ def perfect_pixelize(
                 out[j, i] = [r, g, b, 255]
 
     out_img = _crop_tight_rgba(Image.fromarray(out))
-    out_img = purify_outer_fringe(out_img, bg_rgb=bg_rgb, max_passes=2)
+    if not skip_fringe:
+        out_img = purify_outer_fringe(out_img, bg_rgb=bg_rgb, max_passes=2, preserve_interior=preserve_interior)
     # Remove single isolated pale fringe pixel specks (<= 1 orthogonal foreground neighbor & pale luma >= 175)
     o_arr = np.array(out_img, dtype=np.uint8)
     o_fg = o_arr[:, :, 3] > 0
