@@ -106,6 +106,7 @@ def _quantize_object_rgba(
     keep_detached_near_dist: int = 24,
     max_colors: int = 30,
     pad_ratio: float = 0.06,
+    art_scale_override: int | None = None,
 ) -> Image.Image:
     """Quantizes a single foreground sprite onto a clean integer pixel grid and scales NEAREST to W x H."""
     clean = remove_bg_clean(raw_cell, tol=44.0, remove_interior_holes=False)
@@ -123,7 +124,7 @@ def _quantize_object_rgba(
     crop = clean.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
 
     # Choose target art resolution (~1/2 or ~1/4 of PNG output) preserving pixel block clarity
-    art_scale = 4 if max(target_w, target_h) <= 160 else 2
+    art_scale = int(art_scale_override) if art_scale_override is not None else (4 if max(target_w, target_h) <= 160 else 2)
     dest_aw = max(8, target_w // art_scale)
     dest_ah = max(8, target_h // art_scale)
     usable_aw = max(6, int(round(dest_aw * (1.0 - 2.0 * pad_ratio))))
@@ -213,6 +214,7 @@ def cmd_slice_grid(raw_img_path: str, cols: int, rows: int, spec_path: str) -> N
         frayed = bool(entry.get("frayed", False))
         pad_ratio = float(entry.get("pad_ratio", 0.06))
         detached = int(entry.get("detached_dist", 24))
+        art_scale_ov = int(entry["art_scale"]) if "art_scale" in entry and entry["art_scale"] is not None else None
         img_out = _quantize_object_rgba(
             grid[r][c],
             target_w=w,
@@ -221,6 +223,7 @@ def cmd_slice_grid(raw_img_path: str, cols: int, rows: int, spec_path: str) -> N
             frayed=frayed,
             keep_detached_near_dist=detached,
             pad_ratio=pad_ratio,
+            art_scale_override=art_scale_ov,
         )
         img_out.save(out_path)
         m = _audit_rgba_metrics(img_out)
@@ -236,6 +239,7 @@ def cmd_single_sprite(
     frayed: bool = False,
     detached_dist: int = 24,
     pad_ratio: float = 0.04,
+    art_scale_override: int | None = None,
 ) -> None:
     if not os.path.isabs(out_path):
         out_path = os.path.join(ROOT_DIR, out_path)
@@ -249,6 +253,7 @@ def cmd_single_sprite(
         frayed=frayed,
         keep_detached_near_dist=detached_dist,
         pad_ratio=pad_ratio,
+        art_scale_override=art_scale_override,
     )
     img_out.save(out_path)
     m = _audit_rgba_metrics(img_out)
@@ -262,10 +267,12 @@ def cmd_seamless_tile(
     h: int,
     art_div: int = 4,
     max_colors: int = 28,
+    wrap_blend: bool = True,
 ) -> None:
     """
     Quantizes an opaque ground/water/wall texture into <= 32 perceptual pixel-art colors,
-    cross-blends wrap seams across toroidal borders on the art grid, and upscales NEAREST to W x H.
+    cross-blends wrap seams across toroidal borders on the art grid when `wrap_blend=True`,
+    and upscales NEAREST to W x H.
     """
     if not os.path.isabs(out_path):
         out_path = os.path.join(ROOT_DIR, out_path)
@@ -290,7 +297,7 @@ def cmd_seamless_tile(
     arr = np.array(art, dtype=np.float32)
 
     # Toroidal offset seam smoothing (4px wrap band on art grid) so edges tile without hard seams
-    band = min(4, aw // 8, ah // 8)
+    band = min(4, aw // 8, ah // 8) if wrap_blend else 0
     if band >= 1:
         blend_arr = arr.copy()
         for k in range(band):
@@ -340,6 +347,7 @@ def main() -> None:
     po.add_argument("--frayed", action="store_true")
     po.add_argument("--detached-dist", type=int, default=24)
     po.add_argument("--pad-ratio", type=float, default=0.04)
+    po.add_argument("--art-scale", type=int, default=None)
 
     pt = sub.add_parser("seamless-tile", help="Quantize an opaque ground/water/wall tile")
     pt.add_argument("raw_img")
@@ -348,6 +356,7 @@ def main() -> None:
     pt.add_argument("--h", type=int, required=True)
     pt.add_argument("--art-div", type=int, default=4)
     pt.add_argument("--max-colors", type=int, default=28)
+    pt.add_argument("--no-wrap", action="store_true")
 
     args = parser.parse_args()
     if args.cmd == "slice-grid":
@@ -362,6 +371,7 @@ def main() -> None:
             frayed=args.frayed,
             detached_dist=args.detached_dist,
             pad_ratio=args.pad_ratio,
+            art_scale_override=args.art_scale,
         )
     elif args.cmd == "seamless-tile":
         cmd_seamless_tile(
@@ -371,6 +381,7 @@ def main() -> None:
             args.h,
             art_div=args.art_div,
             max_colors=args.max_colors,
+            wrap_blend=not args.no_wrap,
         )
 
 
