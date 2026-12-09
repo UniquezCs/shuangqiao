@@ -3,7 +3,7 @@ extends RefCounted
 ## Layout & furniture metadata for 1600x960 3-zone semi-partitioned 老陈家老屋 interior.
 
 const MAP_SIZE := Vector2(1600.0, 960.0)
-const CAMERA_ZOOM := Vector2(1.50, 1.50)
+const CAMERA_ZOOM := Vector2(1.0, 1.0)
 const WALK_BOUNDS := Rect2(110.0, 250.0, 1380.0, 620.0)
 
 const HEARTH_FLOOR_RECT := Rect2(1110.0, 210.0, 410.0, 340.0)
@@ -86,7 +86,7 @@ const FURNITURE := [
 		"id": "screen_west",
 		"tex": "screen",
 		"pos": Vector2(505.0, 515.0),
-		"target_w": 175.0,
+		"target_w": 176.0,
 		"col_size": Vector2(158.0, 30.0),
 		"col_offset": Vector2(0.0, -14.0),
 	},
@@ -94,7 +94,7 @@ const FURNITURE := [
 		"id": "screen_east",
 		"tex": "screen",
 		"pos": Vector2(1100.0, 535.0),
-		"target_w": 175.0,
+		"target_w": 176.0,
 		"col_size": Vector2(158.0, 30.0),
 		"col_offset": Vector2(0.0, -14.0),
 	},
@@ -103,24 +103,24 @@ const FURNITURE := [
 		"id": "baxian_table",
 		"tex": "baxian",
 		"pos": Vector2(800.0, 465.0),
-		"target_w": 158.0,
+		"target_w": 156.0,
 		"col_size": Vector2(128.0, 74.0),
 		"col_offset": Vector2(0.0, -34.0),
 	},
 	{
 		"id": "hall_bench_left",
 		"tex": "bench",
-		"pos": Vector2(665.0, 468.0),
-		"target_w": 92.0,
-		"col_size": Vector2(74.0, 26.0),
+		"pos": Vector2(652.0, 468.0),
+		"target_w": 108.0,
+		"col_size": Vector2(90.0, 26.0),
 		"col_offset": Vector2(0.0, -12.0),
 	},
 	{
 		"id": "hall_bench_right",
 		"tex": "bench",
-		"pos": Vector2(935.0, 468.0),
-		"target_w": 92.0,
-		"col_size": Vector2(74.0, 26.0),
+		"pos": Vector2(948.0, 468.0),
+		"target_w": 108.0,
+		"col_size": Vector2(90.0, 26.0),
 		"col_offset": Vector2(0.0, -12.0),
 	},
 	# Right Upper: Brick Kitchen Hearth & Crates
@@ -128,7 +128,7 @@ const FURNITURE := [
 		"id": "brick_hearth",
 		"tex": "hearth",
 		"pos": Vector2(1310.0, 330.0),
-		"target_w": 245.0,
+		"target_w": 246.0,
 		"col_size": Vector2(220.0, 82.0),
 		"col_offset": Vector2(0.0, -40.0),
 	},
@@ -136,7 +136,7 @@ const FURNITURE := [
 		"id": "kitchen_crates",
 		"tex": "crates",
 		"pos": Vector2(1465.0, 445.0),
-		"target_w": 115.0,
+		"target_w": 112.0,
 		"col_size": Vector2(94.0, 46.0),
 		"col_offset": Vector2(0.0, -22.0),
 	},
@@ -145,7 +145,7 @@ const FURNITURE := [
 		"id": "study_desk",
 		"tex": "desk",
 		"pos": Vector2(1365.0, 855.0),
-		"target_w": 205.0,
+		"target_w": 206.0,
 		"col_size": Vector2(182.0, 76.0),
 		"col_offset": Vector2(0.0, -36.0),
 	},

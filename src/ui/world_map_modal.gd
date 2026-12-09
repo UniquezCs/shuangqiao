@@ -9,6 +9,7 @@ const TownLayoutData := preload("res://src/town_2d/town_layout_data.gd")
 const HouseLayoutData := preload("res://src/maps/house_layout_data.gd")
 const HomeYardLayoutData := preload("res://src/maps/home_yard_layout_data.gd")
 const MountainLayoutData := preload("res://src/maps/mountain_layout_data.gd")
+const BrickYardLayoutData := preload("res://src/maps/brick_yard_layout_data.gd")
 
 const TEX_MAP_CANVAS := preload("res://assets/sprites_2d/ui/world_map_canvas.png")
 const TEX_PIN_PLAYER := preload("res://assets/sprites_2d/ui/world_map_pin_player.png")
@@ -38,9 +39,10 @@ class MapCanvas:
 		var rural_h := 78.0
 		var town_rect := Rect2(14.0, rural_h + 18.0, w - 28.0, h - rural_h - 30.0)
 		var boxes := [
-			{"id": "house", "title": "老陈家老屋", "rect": Rect2(26.0, 10.0, 150.0, 62.0), "map_size": HouseLayoutData.MAP_SIZE},
-			{"id": "home_yard", "title": "家门前菜地", "rect": Rect2(226.0, 10.0, 168.0, 62.0), "map_size": HomeYardLayoutData.MAP_SIZE},
-			{"id": "mountain", "title": "镇外后山秋林", "rect": Rect2(444.0, 10.0, 186.0, 62.0), "map_size": MountainLayoutData.MAP_SIZE},
+			{"id": "house", "title": "老陈家老屋", "rect": Rect2(20.0, 10.0, 150.0, 62.0), "map_size": HouseLayoutData.MAP_SIZE},
+			{"id": "home_yard", "title": "家门前菜地", "rect": Rect2(190.0, 10.0, 175.0, 62.0), "map_size": HomeYardLayoutData.MAP_SIZE},
+			{"id": "mountain", "title": "后山猎场·溪钓", "rect": Rect2(385.0, 10.0, 195.0, 62.0), "map_size": MountainLayoutData.MAP_SIZE},
+			{"id": "brick_yard", "title": "纺织厂工地(搬砖)", "rect": Rect2(600.0, 10.0, 210.0, 62.0), "map_size": BrickYardLayoutData.MAP_SIZE},
 		]
 		var font := ThemeDB.fallback_font
 		var lim := TownLayoutData.CAMERA_LIMIT_RECT
@@ -62,16 +64,24 @@ class MapCanvas:
 				_draw_player_pin(Vector2(r.position.x + nx * r.size.x, r.position.y + ny * r.size.y))
 
 		# Today's rumor hotspot ring (pixel-art texture)
-		var hot_pos := Vector2(3530.0, 2402.0)
+		var b_school := TownLayoutData.get_building("b_school")
+		var b_factory := TownLayoutData.get_building("b_factory_gate")
+		var b_coop := TownLayoutData.get_building("b_coop")
+		var b_gov := TownLayoutData.get_building("b_town_gov")
+		var b_bus := TownLayoutData.get_building("b_bus_station")
+		var b_clinic := TownLayoutData.get_building("b_clinic")
+		var b_lot := TownLayoutData.get_building("b_lottery")
+		var center_br_x := float((TownLayoutData.BRIDGES[1] as Dictionary).get("x", TownLayoutData.PLAYER_START_POS.x))
+		var hot_pos := Vector2(center_br_x, TownLayoutData.PLAYER_START_POS.y)
 		var hot_label := "今日主集热区"
 		if hotspot_zone == "school":
-			hot_pos = Vector2(4135.0, 670.0)
+			hot_pos = (b_school.get("street_pos", Vector2(5435.0, 724.0)) as Vector2) if not b_school.is_empty() else Vector2(5435.0, 724.0)
 			hot_label = "风声热区·小学"
 		elif hotspot_zone == "factory":
-			hot_pos = Vector2(890.0, 703.0)
+			hot_pos = (b_factory.get("street_pos", Vector2(905.0, 748.0)) as Vector2) if not b_factory.is_empty() else Vector2(905.0, 748.0)
 			hot_label = "风声热区·纺织厂"
 		elif hotspot_zone == "coop":
-			hot_pos = Vector2(3280.0, 2402.0)
+			hot_pos = TownLayoutData.PLAYER_START_POS
 			hot_label = "风声热区·老街供销"
 		var hpt := Vector2(
 			clampf(town_rect.position.x + (hot_pos.x - lim.position.x) * sx, town_rect.position.x + 32.0, town_rect.end.x - 32.0),
@@ -81,15 +91,15 @@ class MapCanvas:
 
 		# Key landmark pixel-art icons & labels
 		var marks := [
-			{"pos": Vector2(382.0, 815.0), "text": "西门回小院", "col": Color(0.14, 0.45, 0.22, 1.0), "icon": TEX_ICON_HOME},
-			{"pos": Vector2(890.0, 520.0), "text": "纺织厂", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_CIVIC},
-			{"pos": Vector2(2800.0, 520.0), "text": "镇政府", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_CIVIC},
-			{"pos": Vector2(4135.0, 500.0), "text": "中心小学", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_CIVIC},
-			{"pos": Vector2(5480.0, 520.0), "text": "汽车站", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_CIVIC},
-			{"pos": Vector2(920.0, 1130.0), "text": "卫生院", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_CIVIC},
-			{"pos": Vector2(3260.0, 2240.0), "text": "供销社", "col": RetroTownTheme.SEAL_RED, "icon": TEX_ICON_SHOP},
-			{"pos": Vector2(3880.0, 2240.0), "text": "彩票亭/老街", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_SHOP},
-			{"pos": Vector2(3530.0, 2940.0), "text": "双桥运河", "col": Color(0.97, 0.94, 0.84, 1.0), "icon": null},
+			{"pos": Vector2(382.0, 860.0), "text": "西门回小院", "col": Color(0.14, 0.45, 0.22, 1.0), "icon": TEX_ICON_HOME},
+			{"pos": (b_factory.get("pos", Vector2(905.0, 696.0)) as Vector2) - Vector2(0.0, 150.0), "text": "纺织厂", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_CIVIC},
+			{"pos": (b_gov.get("pos", Vector2(3350.0, 696.0)) as Vector2) - Vector2(0.0, 150.0), "text": "镇政府", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_CIVIC},
+			{"pos": (b_school.get("pos", Vector2(5435.0, 672.0)) as Vector2) - Vector2(0.0, 150.0), "text": "中心小学", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_CIVIC},
+			{"pos": (b_bus.get("pos", Vector2(6920.0, 672.0)) as Vector2) - Vector2(0.0, 150.0), "text": "汽车站", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_CIVIC},
+			{"pos": (b_clinic.get("pos", Vector2(905.0, 1606.0)) as Vector2) - Vector2(0.0, 150.0), "text": "卫生院", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_CIVIC},
+			{"pos": (b_coop.get("pos", TownLayoutData.PLAYER_START_POS) as Vector2) - Vector2(0.0, 100.0), "text": "供销社(买渔猎具)", "col": RetroTownTheme.SEAL_RED, "icon": TEX_ICON_SHOP},
+			{"pos": (b_lot.get("pos", Vector2(3160.0, 3300.0)) as Vector2) - Vector2(0.0, 100.0), "text": "彩票亭/老街", "col": RetroTownTheme.INK_DARK, "icon": TEX_ICON_SHOP},
+			{"pos": Vector2(center_br_x, TownLayoutData.CANAL_WATER_TOP + 92.0), "text": "双桥运河·可垂钓", "col": Color(0.97, 0.94, 0.84, 1.0), "icon": null},
 		]
 		if font:
 			var hlabel_pos := Vector2(hpt.x - 36.0, maxf(town_rect.position.y + 14.0, hpt.y - 30.0))
@@ -135,7 +145,7 @@ var _status_lbl: Label = null
 
 func _ready() -> void:
 	visible = false
-	custom_minimum_size = Vector2(960.0, 620.0)
+	custom_minimum_size = Vector2(972.0, 636.0)
 	set_anchors_preset(Control.PRESET_TOP_LEFT)
 	add_theme_stylebox_override("panel", RetroTownTheme.make_clean_panel_style(false))
 
@@ -186,6 +196,7 @@ func refresh(player_pos: Vector2) -> void:
 		"house": "老陈家老屋",
 		"home_yard": "家门前菜地",
 		"mountain": "镇外后山秋林",
+		"brick_yard": "纺织厂扩建工地",
 		"town_market": "双桥镇主街",
 	}
 	var rumor := GameSession.get_current_rumor()

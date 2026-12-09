@@ -84,6 +84,7 @@ from perfect_pixel import (  # noqa: E402
     perfect_pixelize,
     remove_bg_clean,
     render_onionskin_strip,
+    seal_missing_outline,
     snap_to_palette,
 )
 
@@ -1226,7 +1227,7 @@ def _load_v3_idle() -> tuple[dict[str, Image.Image], dict[str, int]]:
         print(f"  [v3_idle view {k}] period={info['detected_period']} raw={info['raw_size']} art={info['art_size']}")
         pp.append(px)
     aligned = align_frames_onionskin(pp, canvas_art=CANVAS_ART, foot_y=FOOT_ART_Y, allow_nearest_resize=False)
-    snapped = [snap_to_palette(_fill_enclosed_pinholes(f), PALETTE_24) for f in aligned]
+    snapped = [seal_missing_outline(snap_to_palette(_fill_enclosed_pinholes(f), PALETTE_24)) for f in aligned]
 
     idle = {
         "down": snapped[0],
@@ -1279,7 +1280,7 @@ def _slice_v3_strip(
             print(f"  [{tag} f{k}] period={info['detected_period']} raw={info['raw_size']} art={info['art_size']}")
         pp_frames.append(px_art)
     aligned = align_frames_onionskin(pp_frames, canvas_art=CANVAS_ART, foot_y=FOOT_ART_Y, allow_nearest_resize=False)
-    return [snap_to_palette(_fill_enclosed_pinholes(f), palette) for f in aligned]
+    return [seal_missing_outline(snap_to_palette(_fill_enclosed_pinholes(f), palette)) for f in aligned]
 
 
 def _ensure_v3_master_ref(idle: dict[str, Image.Image]) -> str:
@@ -1935,6 +1936,7 @@ def _lock_head_from_idle(
             if np.any(halo):
                 sa[halo] = [180, 192, 204, 255]
                 snapped = Image.fromarray(sa)
+        snapped = seal_missing_outline(snapped)
         locked.append(snapped)
     return locked
 

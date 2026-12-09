@@ -21,15 +21,15 @@ const COOP_GREEN := Color(0.16, 0.42, 0.23, 1.0)
 static func make_panel_style(compact: bool = false) -> StyleBoxTexture:
 	var st := StyleBoxTexture.new()
 	st.texture = TEX_PANEL
-	var tm := 26.0 if compact else 32.0
+	var tm := 20.0
 	st.texture_margin_left = tm
 	st.texture_margin_top = tm
 	st.texture_margin_right = tm
 	st.texture_margin_bottom = tm
 	st.content_margin_left = 22.0 if compact else 26.0
-	st.content_margin_top = 22.0 if compact else 22.0
+	st.content_margin_top = 22.0
 	st.content_margin_right = 22.0 if compact else 26.0
-	st.content_margin_bottom = 20.0 if compact else 22.0
+	st.content_margin_bottom = 22.0
 	return st
 
 
@@ -41,34 +41,34 @@ static func make_clean_panel_style(compact: bool = false) -> StyleBoxTexture:
 	st.texture_margin_top = tm
 	st.texture_margin_right = tm
 	st.texture_margin_bottom = tm
-	st.content_margin_left = 20.0 if compact else 24.0
-	st.content_margin_top = 18.0 if compact else 20.0
-	st.content_margin_right = 20.0 if compact else 24.0
-	st.content_margin_bottom = 18.0 if compact else 20.0
+	st.content_margin_left = 22.0 if compact else 24.0
+	st.content_margin_top = 22.0
+	st.content_margin_right = 22.0 if compact else 24.0
+	st.content_margin_bottom = 22.0
 	return st
 
 
 static func make_hud_style() -> StyleBoxTexture:
 	var st := StyleBoxTexture.new()
 	st.texture = TEX_HUD
-	st.texture_margin_left = 16.0
-	st.texture_margin_top = 16.0
-	st.texture_margin_right = 16.0
-	st.texture_margin_bottom = 16.0
-	st.content_margin_left = 18.0
-	st.content_margin_top = 14.0
-	st.content_margin_right = 18.0
-	st.content_margin_bottom = 14.0
+	st.texture_margin_left = 20.0
+	st.texture_margin_top = 20.0
+	st.texture_margin_right = 20.0
+	st.texture_margin_bottom = 20.0
+	st.content_margin_left = 24.0
+	st.content_margin_top = 22.0
+	st.content_margin_right = 22.0
+	st.content_margin_bottom = 22.0
 	return st
 
 
 static func make_hotbar_panel_style() -> StyleBoxTexture:
 	var st := StyleBoxTexture.new()
 	st.texture = TEX_HOTBAR_BAR
-	st.texture_margin_left = 16.0
-	st.texture_margin_top = 16.0
-	st.texture_margin_right = 16.0
-	st.texture_margin_bottom = 16.0
+	st.texture_margin_left = 8.0
+	st.texture_margin_top = 8.0
+	st.texture_margin_right = 8.0
+	st.texture_margin_bottom = 8.0
 	st.content_margin_left = 10.0
 	st.content_margin_top = 7.0
 	st.content_margin_right = 10.0
@@ -265,8 +265,8 @@ static func make_button(text: String, variant: String = "wood") -> Button:
 	normal.texture_margin_bottom = 10.0
 	normal.content_margin_left = 14.0
 	normal.content_margin_right = 14.0
-	normal.content_margin_top = 7.0
-	normal.content_margin_bottom = 7.0
+	normal.content_margin_top = 9.0
+	normal.content_margin_bottom = 9.0
 
 	var hover := normal.duplicate() as StyleBoxTexture
 	hover.modulate_color = Color(1.08, 1.06, 1.02, 1.0)

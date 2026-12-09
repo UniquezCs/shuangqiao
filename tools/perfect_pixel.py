@@ -195,22 +195,62 @@ def remove_bg_clean(
                         visited[py, px] = True
 
     fg = ~visited
+    is_magenta_bg = is_chroma_key_bg and (bg_col[0] > bg_col[1] + 60.0) and (bg_col[2] > bg_col[1] + 60.0)
 
-    # Prune 2 passes of 1px warm anti-aliased fringe pixels touching transparent pixels, protecting dark outlines
-    for _pass in range(2):
+    # Prune 2–3 passes of 1px anti-aliased fringe pixels touching transparent pixels, protecting dark outlines
+    passes = 3 if is_magenta_bg else 2
+    r_ch = rgb[:, :, 0]
+    g_ch = rgb[:, :, 1]
+    b_ch = rgb[:, :, 2]
+    mag_spill = (r_ch > g_ch + 16.0) & (b_ch > g_ch + 16.0)
+
+    for _pass in range(passes):
         bg_mask = ~fg
         dilated_bg = bg_mask.copy()
         dilated_bg[1:, :] |= bg_mask[:-1, :]
         dilated_bg[:-1, :] |= bg_mask[1:, :]
         dilated_bg[:, 1:] |= bg_mask[:, :-1]
         dilated_bg[:, :-1] |= bg_mask[:, 1:]
-        if is_chroma_key_bg:
+        if is_magenta_bg:
+            fringe = fg & dilated_bg & (
+                ((dist <= max(tol * 1.5, 96.0)) & (luma >= 75.0) & (chroma >= 35.0))
+                | (mag_spill & (luma >= 95.0))
+            )
+        elif is_chroma_key_bg:
             fringe = fg & dilated_bg & (dist <= max(tol * 1.5, 96.0)) & (luma >= 75.0) & (chroma >= 35.0)
         else:
             fringe = fg & dilated_bg & (dist <= tol * 1.24) & (luma >= 182.0)
         if not np.any(fringe):
             break
         fg[fringe] = False
+
+    if is_magenta_bg:
+        # Despill remaining 4px JPEG 4:2:0 magenta bleed along foreground boundaries & holes
+        bg_mask = ~fg
+        dilated_bg_4 = bg_mask.copy()
+        for _ in range(4):
+            nxt = dilated_bg_4.copy()
+            nxt[1:, :] |= dilated_bg_4[:-1, :]
+            nxt[:-1, :] |= dilated_bg_4[1:, :]
+            nxt[:, 1:] |= dilated_bg_4[:, :-1]
+            nxt[:, :-1] |= dilated_bg_4[:, 1:]
+            dilated_bg_4 = nxt
+        border_band = fg & dilated_bg_4
+        spill_mask = border_band & (r_ch > g_ch + 12.0) & (b_ch > g_ch + 12.0)
+        if np.any(spill_mask):
+            r_new = r_ch.copy()
+            b_new = b_ch.copy()
+            dark_outline = spill_mask & (luma < 95.0) & (g_ch < 55.0)
+            other_spill = spill_mask & (~dark_outline)
+            if np.any(dark_outline):
+                r_new[dark_outline] = np.minimum(r_ch[dark_outline], g_ch[dark_outline] + 2.0)
+                b_new[dark_outline] = np.minimum(b_ch[dark_outline], g_ch[dark_outline] + 6.0)
+            if np.any(other_spill):
+                excess = np.minimum(r_ch - g_ch, b_ch - g_ch)
+                r_new[other_spill] = r_ch[other_spill] - excess[other_spill]
+                b_new[other_spill] = b_ch[other_spill] - excess[other_spill]
+            rgba[:, :, 0] = np.clip(np.rint(r_new), 0, 255).astype(np.uint8)
+            rgba[:, :, 2] = np.clip(np.rint(b_new), 0, 255).astype(np.uint8)
 
     rgba[:, :, 3] = np.where(fg, 255, 0).astype(np.uint8)
     out = Image.fromarray(rgba)
@@ -604,6 +644,13 @@ def perfect_pixelize(
             if cov >= 0.48:
                 r, g, b = _sample_cell_core_color(rgb[y0:y1, x0:x1], cell_fg)
                 out[j, i] = [r, g, b, 255]
+            elif cov >= 0.28:
+                fg_rgb = rgb[y0:y1, x0:x1][cell_fg].astype(np.float32)
+                if len(fg_rgb) > 0:
+                    fg_luma = 0.299 * fg_rgb[:, 0] + 0.587 * fg_rgb[:, 1] + 0.114 * fg_rgb[:, 2]
+                    if float(np.mean(fg_luma)) <= 45.0:
+                        r, g, b = _sample_cell_core_color(rgb[y0:y1, x0:x1], cell_fg)
+                        out[j, i] = [r, g, b, 255]
 
     out_img = _crop_tight_rgba(Image.fromarray(out))
     if not skip_fringe:
@@ -820,8 +867,8 @@ def _hex_to_rgb(hx: str) -> tuple[int, int, int]:
 
 
 def _srgb_to_lab(rgb: np.ndarray) -> np.ndarray:
-    """Converts (..., 3) uint8/float32 sRGB [0..255] to CIE-Lab perceptually uniform space."""
-    c = np.clip(rgb.astype(np.float32) / 255.0, 0.0, 1.0)
+    """Converts (..., 3) uint8/float sRGB [0..255] to CIE-Lab perceptually uniform space."""
+    c = np.clip(rgb.astype(np.float64) / 255.0, 0.0, 1.0)
     lin = np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
     m = np.array(
         [
@@ -829,10 +876,10 @@ def _srgb_to_lab(rgb: np.ndarray) -> np.ndarray:
             [0.2126729, 0.7151522, 0.0721750],
             [0.0193339, 0.1191920, 0.9503041],
         ],
-        dtype=np.float32,
+        dtype=np.float64,
     )
     xyz = lin @ m.T
-    xyz_ref = np.array([0.95047, 1.00000, 1.08883], dtype=np.float32)
+    xyz_ref = np.array([0.95047, 1.00000, 1.08883], dtype=np.float64)
     xr = xyz / xyz_ref
     eps = 216.0 / 24389.0
     kap = 24389.0 / 27.0
@@ -840,11 +887,24 @@ def _srgb_to_lab(rgb: np.ndarray) -> np.ndarray:
     L = 116.0 * f[..., 1] - 16.0
     a = 500.0 * (f[..., 0] - f[..., 1])
     b = 200.0 * (f[..., 1] - f[..., 2])
-    return np.stack([L, a, b], axis=-1)
+    return np.stack([L, a, b], axis=-1).astype(np.float32)
 
 
-def snap_to_palette(img: Image.Image, palette_hex: list[str]) -> Image.Image:
-    """Projects all opaque pixels onto the nearest CIE-Lab color in palette_hex; transparent pixels stay zeroed."""
+def load_master_palette_64() -> list[str]:
+    """Loads the single-source-of-truth 64-color palette from data/palette_master_64.json."""
+    import json
+    import os
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    cfg_path = os.path.join(root, "data", "palette_master_64.json")
+    with open(cfg_path, "r", encoding="utf-8") as f:
+        data = json.load(f)
+    return [str(c).upper() for c in data["colors"]]
+
+
+def snap_to_palette(img: Image.Image, palette_hex: list[str] | None = None) -> Image.Image:
+    """Projects all opaque pixels onto the nearest CIE-Lab color in palette_hex (defaults to 64-color master)."""
+    if palette_hex is None:
+        palette_hex = load_master_palette_64()
     arr = np.array(img.convert("RGBA"), dtype=np.uint8)
     fg = arr[:, :, 3] > 0
     if not np.any(fg):
@@ -860,3 +920,393 @@ def snap_to_palette(img: Image.Image, palette_hex: list[str]) -> Image.Image:
     out[:, :, :3][fg] = pal_rgb[idx]
     out[:, :, 3][fg] = 255
     return Image.fromarray(out)
+
+
+def _is_outer_pale_rgb(r: int, g: int, b: int) -> bool:
+    luma = 0.299 * r + 0.587 * g + 0.114 * b
+    chroma = max(r, g, b) - min(r, g, b)
+    dist = float(np.linalg.norm(np.array([r, g, b], dtype=np.float32) - np.array([255.0, 248.0, 234.0], dtype=np.float32)))
+    return (luma >= 182.0 and chroma <= 34.0 and dist <= 80.0) or (luma >= 205.0 and chroma <= 42.0)
+
+
+def snap_to_master_subset(
+    img: Image.Image,
+    max_colors: int = 32,
+    allowed_palette: list[str] | None = None,
+    protect_outer_pale: bool = True,
+    face_weight: bool = False,
+) -> tuple[Image.Image, list[str]]:
+    """
+    Quantizes an opaque-or-transparent 1:1 sprite image strictly onto a subset of <= `max_colors`
+    colors from `allowed_palette` (defaulting to the 64-color master palette), using perceptually
+    weighted CIE-Lab pruning and outer-contour pale fringe protection.
+    """
+    pal_hex = [str(c).upper() for c in (allowed_palette if allowed_palette is not None else load_master_palette_64())]
+    arr = np.array(img.convert("RGBA"), dtype=np.uint8)
+    fg = arr[:, :, 3] > 0
+    if not np.any(fg):
+        return Image.fromarray(np.zeros_like(arr)), []
+
+    h, w = fg.shape
+    weights = np.ones((h, w), dtype=np.float64)
+    if face_weight:
+        y0, y1 = 0, max(1, int(round(h * 0.55)))
+        if w >= h * 2:
+            n_cells = max(1, int(round(w / float(h))))
+            cell_w = max(1, w // n_cells)
+            half_band = max(4, int(round(cell_w * 0.22)))
+            for c in range(n_cells):
+                cx0 = c * cell_w + max(0, cell_w // 2 - half_band)
+                cx1 = min(w, c * cell_w + min(cell_w, cell_w // 2 + half_band))
+                if cx1 > cx0:
+                    weights[y0:y1, cx0:cx1] = 4.0
+        else:
+            x0, x1 = max(0, w // 2 - max(4, int(round(w * 0.22)))), min(w, w // 2 + max(4, int(round(w * 0.22))))
+            weights[y0:y1, x0:x1] = 4.0
+
+    pal_rgb = np.array([_hex_to_rgb(hx) for hx in pal_hex], dtype=np.uint8)
+    pal_lab = _srgb_to_lab(pal_rgb)
+
+    src_rgb = arr[:, :, :3][fg]
+    src_w = weights[fg]
+    # Group by unique source RGB first for fast exact Lab distance lookup
+    uniq_rgb, inv_idx = np.unique(src_rgb, axis=0, return_inverse=True)
+    uniq_w = np.bincount(inv_idx, weights=src_w)
+    uniq_cnt = np.bincount(inv_idx)
+    uniq_lab = _srgb_to_lab(uniq_rgb)
+
+    dists = np.linalg.norm(uniq_lab[:, None, :] - pal_lab[None, :, :], axis=2)
+    best_pal = np.argmin(dists, axis=1)
+
+    used_w: dict[int, float] = {}
+    used_raw_cnt: dict[int, int] = {}
+    for p_idx, uw, uc in zip(best_pal.tolist(), uniq_w.tolist(), uniq_cnt.tolist()):
+        used_w[p_idx] = used_w.get(p_idx, 0.0) + uw
+        used_raw_cnt[p_idx] = used_raw_cnt.get(p_idx, 0) + uc
+
+    protect_dark = {
+        i
+        for i, (hx, rgb) in enumerate(zip(pal_hex, pal_rgb))
+        if hx in ("#040406", "#14151B", "#141010")
+        or (0.299 * int(rgb[0]) + 0.587 * int(rgb[1]) + 0.114 * int(rgb[2])) <= 25.0
+    }
+    kept = set(used_w.keys())
+    while len(kept) > max(1, int(max_colors)):
+        kept_list = sorted(kept)
+        best_drop = kept_list[0]
+        best_cost = 1e30
+        for idx in kept_list:
+            others = [o for o in kept_list if o != idx]
+            min_dist = float(np.min(np.linalg.norm(pal_lab[others] - pal_lab[idx], axis=1)))
+            cost = used_w[idx] * (min_dist ** 1.5)
+            if idx in protect_dark and used_raw_cnt.get(idx, 0) >= 8:
+                cost *= 4.0
+            if cost < best_cost:
+                best_cost = cost
+                best_drop = idx
+        kept.remove(best_drop)
+        others = sorted(kept)
+        nn = others[int(np.argmin(np.linalg.norm(pal_lab[others] - pal_lab[best_drop], axis=1)))]
+        used_w[nn] += used_w.pop(best_drop)
+        used_raw_cnt[nn] += used_raw_cnt.pop(best_drop, 0)
+
+    kept_list = sorted(kept)
+    k_rgb = pal_rgb[kept_list]
+    k_lab = pal_lab[kept_list]
+    dists_kept = np.linalg.norm(uniq_lab[:, None, :] - k_lab[None, :, :], axis=2)
+    uniq_to_kept = np.argmin(dists_kept, axis=1)
+
+    out = np.zeros_like(arr)
+    out[:, :, :3][fg] = k_rgb[uniq_to_kept[inv_idx]]
+    out[:, :, 3][fg] = 255
+
+    if protect_outer_pale and bool(np.any(~fg)):
+        padded = np.pad(fg, 1, constant_values=False)
+        edge = fg & (
+            (~padded[:-2, 1:-1])
+            | (~padded[2:, 1:-1])
+            | (~padded[1:-1, :-2])
+            | (~padded[1:-1, 2:])
+        )
+        ey, ex = np.where(edge)
+        outer_pale_indices = []
+        for idx_k, rgb_k in enumerate(k_rgb):
+            if _is_outer_pale_rgb(int(rgb_k[0]), int(rgb_k[1]), int(rgb_k[2])):
+                outer_pale_indices.append(idx_k)
+        if outer_pale_indices and len(ey):
+            safe_k = [i for i in range(len(kept_list)) if i not in outer_pale_indices]
+            if not safe_k:
+                # Fallback only if sprite consists entirely of pale colors
+                fb_idx = pal_hex.index("#14151B") if "#14151B" in pal_hex else 0
+                fb_rgb = pal_rgb[fb_idx]
+                for py, px in zip(ey.tolist(), ex.tolist()):
+                    r, g, b = int(out[py, px, 0]), int(out[py, px, 1]), int(out[py, px, 2])
+                    if _is_outer_pale_rgb(r, g, b):
+                        out[py, px, :3] = fb_rgb
+            else:
+                safe_rgb = k_rgb[safe_k]
+                safe_lab = k_lab[safe_k]
+                for py, px in zip(ey.tolist(), ex.tolist()):
+                    r, g, b = int(out[py, px, 0]), int(out[py, px, 1]), int(out[py, px, 2])
+                    if _is_outer_pale_rgb(r, g, b):
+                        px_lab = _srgb_to_lab(out[py : py + 1, px : px + 1, :3])[0, 0]
+                        best_s = int(np.argmin(np.linalg.norm(safe_lab - px_lab[None, :], axis=1)))
+                        out[py, px, :3] = safe_rgb[best_s]
+
+    # Return ordered list of actually emitted hex colors
+    final_uniq = np.unique(out[:, :, :3][fg], axis=0)
+    used_hex = [f"#{int(c[0]):02X}{int(c[1]):02X}{int(c[2]):02X}" for c in final_uniq]
+    return Image.fromarray(out), used_hex
+
+
+DEFAULT_OUTLINE_HEX = "#14151B"
+DEFAULT_OUTLINE_LUMA_THRESH = 45.0
+DEFAULT_OUTLINE_SKIP_HEXES: tuple[str, ...] = ("#6BE0FF", "#2CA6DC", "#B4F0FF")
+
+
+def _compute_external_transparent_mask(fg: np.ndarray) -> np.ndarray:
+    """4-connected flood fill of transparent pixels (~fg) starting from canvas borders."""
+    h, w = fg.shape
+    ext = np.zeros((h, w), dtype=bool)
+    q: deque[tuple[int, int]] = deque()
+    for x in range(w):
+        for y in (0, h - 1):
+            if not fg[y, x] and not ext[y, x]:
+                ext[y, x] = True
+                q.append((y, x))
+    for y in range(h):
+        for x in (0, w - 1):
+            if not fg[y, x] and not ext[y, x]:
+                ext[y, x] = True
+                q.append((y, x))
+    while q:
+        cy, cx = q.popleft()
+        for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+            if 0 <= ny < h and 0 <= nx < w and (not fg[ny, nx]) and (not ext[ny, nx]):
+                ext[ny, nx] = True
+                q.append((ny, nx))
+    return ext
+
+
+def _compute_skipped_particle_mask(
+    arr: np.ndarray,
+    skip_hexes: Iterable[str] = DEFAULT_OUTLINE_SKIP_HEXES,
+    min_particle_cc_area: int = 6,
+    max_water_cc_area: int = 16,
+) -> np.ndarray:
+    """Identifies splash/sparkle pixels and tiny detached particles exempted from outline sealing."""
+    h, w, _ = arr.shape
+    fg = arr[:, :, 3] > 0
+    skip_mask = np.zeros((h, w), dtype=bool)
+    if not np.any(fg):
+        return skip_mask
+
+    skip_rgb_set = {_hex_to_rgb(hx) for hx in skip_hexes}
+    if skip_rgb_set:
+        fys, fxs = np.where(fg)
+        for py, px in zip(fys.tolist(), fxs.tolist()):
+            if (int(arr[py, px, 0]), int(arr[py, px, 1]), int(arr[py, px, 2])) in skip_rgb_set:
+                skip_mask[py, px] = True
+
+    lbl = np.zeros((h, w), dtype=np.int32)
+    sizes: dict[int, int] = {}
+    cur = 0
+    fys, fxs = np.where(fg)
+    for sy, sx in zip(fys.tolist(), fxs.tolist()):
+        if lbl[sy, sx] != 0:
+            continue
+        cur += 1
+        q: deque[tuple[int, int]] = deque([(sy, sx)])
+        lbl[sy, sx] = cur
+        cnt = 0
+        while q:
+            cy, cx = q.popleft()
+            cnt += 1
+            for ny, nx in ((cy - 1, cx), (cy + 1, cx), (cy, cx - 1), (cy, cx + 1)):
+                if 0 <= ny < h and 0 <= nx < w and fg[ny, nx] and lbl[ny, nx] == 0:
+                    lbl[ny, nx] = cur
+                    q.append((ny, nx))
+        sizes[cur] = cnt
+
+    if sizes:
+        main_lbl = max(sizes, key=lambda k: sizes[k])
+        for lid, area in sizes.items():
+            if lid == main_lbl:
+                continue
+            comp_mask = lbl == lid
+            if area <= min_particle_cc_area:
+                skip_mask |= comp_mask
+            elif area <= max_water_cc_area and bool(np.any(skip_mask & comp_mask)):
+                skip_mask |= comp_mask
+    return skip_mask
+
+
+def _analyze_cell_outline_gaps(
+    cell_arr: np.ndarray,
+    luma_thresh: float = DEFAULT_OUTLINE_LUMA_THRESH,
+    skip_hexes: Iterable[str] = DEFAULT_OUTLINE_SKIP_HEXES,
+    min_particle_cc_area: int = 6,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Returns (ext_transparent_mask, exposed_non_dark_fg_mask) for a 1:1 art cell."""
+    fg = cell_arr[:, :, 3] > 0
+    if not np.any(fg):
+        empty = np.zeros(fg.shape, dtype=bool)
+        return empty, empty
+    ext = _compute_external_transparent_mask(fg)
+    adj_ext = np.zeros_like(fg)
+    adj_ext[1:, :] |= ext[:-1, :]
+    adj_ext[:-1, :] |= ext[1:, :]
+    adj_ext[:, 1:] |= ext[:, :-1]
+    adj_ext[:, :-1] |= ext[:, 1:]
+
+    rgb = cell_arr[:, :, :3].astype(np.float32)
+    luma = 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
+    skip_mask = _compute_skipped_particle_mask(
+        cell_arr,
+        skip_hexes=skip_hexes,
+        min_particle_cc_area=min_particle_cc_area,
+    )
+    exposed = fg & adj_ext & (luma > float(luma_thresh)) & (~skip_mask)
+    return ext, exposed
+
+
+def count_missing_outline_gaps(
+    img: Image.Image,
+    luma_thresh: float = DEFAULT_OUTLINE_LUMA_THRESH,
+    skip_hexes: Iterable[str] = DEFAULT_OUTLINE_SKIP_HEXES,
+    min_particle_cc_area: int = 6,
+    cell_size: tuple[int, int] | None = None,
+) -> dict:
+    """
+    Audits a 1:1 art image (or sprite sheet when `cell_size=(cw, ch)` is supplied) for missing
+    1px dark external outline pixels (`luma > luma_thresh` touching external transparent pixels).
+    """
+    arr = np.array(img.convert("RGBA"), dtype=np.uint8)
+    h, w, _ = arr.shape
+    cw, ch = cell_size if cell_size is not None else (w, h)
+    cols = max(1, w // cw)
+    rows = max(1, h // ch)
+
+    total = 0
+    samples: list[dict] = []
+    for r in range(rows):
+        for c in range(cols):
+            cell = arr[r * ch : (r + 1) * ch, c * cw : (c + 1) * cw]
+            _, exposed = _analyze_cell_outline_gaps(
+                cell,
+                luma_thresh=luma_thresh,
+                skip_hexes=skip_hexes,
+                min_particle_cc_area=min_particle_cc_area,
+            )
+            cnt = int(np.sum(exposed))
+            total += cnt
+            if cnt > 0 and len(samples) < 20:
+                ys, xs = np.where(exposed)
+                for py, px in zip(ys.tolist(), xs.tolist()):
+                    if len(samples) >= 20:
+                        break
+                    rgb = cell[py, px, :3]
+                    luma = 0.299 * float(rgb[0]) + 0.587 * float(rgb[1]) + 0.114 * float(rgb[2])
+                    samples.append({
+                        "cell": [r, c],
+                        "x": px,
+                        "y": py,
+                        "hex": f"#{int(rgb[0]):02X}{int(rgb[1]):02X}{int(rgb[2]):02X}",
+                        "luma": round(luma, 1),
+                    })
+    return {"gap_count": total, "samples": samples}
+
+
+def _choose_outline_hex(
+    arr: np.ndarray,
+    outline_hex: str = DEFAULT_OUTLINE_HEX,
+    max_colors_cap: int | None = None,
+) -> str:
+    fg = arr[:, :, 3] > 0
+    if not np.any(fg):
+        return DEFAULT_OUTLINE_HEX if str(outline_hex).lower() == "auto" else str(outline_hex).upper()
+    uniq = np.unique(arr[:, :, :3][fg], axis=0)
+    uniq_hex = {f"#{int(c[0]):02X}{int(c[1]):02X}{int(c[2]):02X}" for c in uniq}
+    want_auto = str(outline_hex).lower() == "auto"
+    if not want_auto:
+        norm = str(outline_hex).upper()
+        if max_colors_cap is None or len(uniq_hex) < int(max_colors_cap) or norm in uniq_hex:
+            return norm
+    if "#14151B" in uniq_hex:
+        return "#14151B"
+    if "#040406" in uniq_hex:
+        return "#040406"
+    darkest_hex: str | None = None
+    darkest_luma = 45.01
+    for c in uniq:
+        luma = 0.299 * float(c[0]) + 0.587 * float(c[1]) + 0.114 * float(c[2])
+        if luma <= darkest_luma:
+            darkest_luma = luma
+            darkest_hex = f"#{int(c[0]):02X}{int(c[1]):02X}{int(c[2]):02X}"
+    return darkest_hex if darkest_hex is not None else DEFAULT_OUTLINE_HEX
+
+
+def seal_missing_outline(
+    img: Image.Image,
+    outline_hex: str = DEFAULT_OUTLINE_HEX,
+    luma_thresh: float = DEFAULT_OUTLINE_LUMA_THRESH,
+    skip_hexes: Iterable[str] = DEFAULT_OUTLINE_SKIP_HEXES,
+    min_particle_cc_area: int = 6,
+    max_colors_cap: int | None = None,
+) -> Image.Image:
+    """
+    Conditionally seals missing 1px dark outline gaps on a single 1:1 art frame without thickening
+    existing dark outlines (`luma <= luma_thresh`) or adding diagonal 8-neighbor stairs.
+    When `outline_hex="auto"` or `max_colors_cap` is reached, reuses existing `#14151B`/`#040406`.
+    """
+    arr = np.array(img.convert("RGBA"), dtype=np.uint8)
+    h, w, _ = arr.shape
+    chosen_hex = _choose_outline_hex(arr, outline_hex=outline_hex, max_colors_cap=max_colors_cap)
+    or_c, og_c, ob_c = _hex_to_rgb(chosen_hex)
+    out = arr.copy()
+    for _pass in range(3):
+        ext, exposed = _analyze_cell_outline_gaps(
+            out,
+            luma_thresh=luma_thresh,
+            skip_hexes=skip_hexes,
+            min_particle_cc_area=min_particle_cc_area,
+        )
+        if not np.any(exposed):
+            break
+        eys, exs = np.where(exposed)
+        for py, px in zip(eys.tolist(), exs.tolist()):
+            for ny, nx in ((py - 1, px), (py + 1, px), (py, px - 1), (py, px + 1)):
+                if 0 <= ny < h and 0 <= nx < w and ext[ny, nx]:
+                    out[ny, nx] = [or_c, og_c, ob_c, 255]
+    return Image.fromarray(out)
+
+
+def seal_missing_outline_sheet(
+    img: Image.Image,
+    cell_w: int = 64,
+    cell_h: int = 64,
+    outline_hex: str = DEFAULT_OUTLINE_HEX,
+    luma_thresh: float = DEFAULT_OUTLINE_LUMA_THRESH,
+    skip_hexes: Iterable[str] = DEFAULT_OUTLINE_SKIP_HEXES,
+    min_particle_cc_area: int = 6,
+    max_colors_cap: int | None = None,
+) -> Image.Image:
+    """Applies `seal_missing_outline` independently to every `(cell_w x cell_h)` frame in a 1:1 sheet."""
+    rgba = img.convert("RGBA")
+    w, h = rgba.size
+    if w % cell_w != 0 or h % cell_h != 0:
+        raise ValueError(f"Sheet size {(w, h)} is not a clean multiple of cell {(cell_w, cell_h)}")
+    out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    for r in range(h // cell_h):
+        for c in range(w // cell_w):
+            cell = rgba.crop((c * cell_w, r * cell_h, (c + 1) * cell_w, (r + 1) * cell_h))
+            sealed = seal_missing_outline(
+                cell,
+                outline_hex=outline_hex,
+                luma_thresh=luma_thresh,
+                skip_hexes=skip_hexes,
+                min_particle_cc_area=min_particle_cc_area,
+                max_colors_cap=max_colors_cap,
+            )
+            out.paste(sealed, (c * cell_w, r * cell_h))
+    return out

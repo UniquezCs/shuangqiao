@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "active_profile": "scheme_a_64",
+  "available_profiles": [
+    "scheme_a_64",
+    "chibi_32"
+  ]
+}

@@ -8,6 +8,7 @@ const HouseLayoutData := preload("res://src/maps/house_layout_data.gd")
 const TEX_WOOD := preload("res://assets/sprites_2d/maps/tiles/tile_wood_floor.png")
 const TEX_HEARTH := preload("res://assets/sprites_2d/maps/tiles/tile_hearth_brick.png")
 const TEX_THRESHOLD := preload("res://assets/sprites_2d/town/tiles/tile_outer_paver.png")
+const TEX_HALL_RUG := preload("res://assets/sprites_2d/house/furn_woven_rug.png")
 
 
 func _ready() -> void:
@@ -42,28 +43,16 @@ func _draw() -> void:
 	var h := HouseLayoutData.MAP_SIZE.y
 	var ink := Color(0.24, 0.16, 0.10, 0.92)
 
-	# 1. Warm timber interior floorboards across entire house floor (512 * 0.50 = 256 world = 128 art px * 2)
-	_draw_tiled_rect(TEX_WOOD, Rect2(70.0, 200.0, w - 140.0, h - 246.0), 0.50)
+	# 1. Warm timber interior floorboards across entire house floor (128x128 tile = 64x64 art px * 2)
+	_draw_tiled_rect(TEX_WOOD, Rect2(70.0, 200.0, w - 140.0, h - 246.0), 1.0)
 
 	# 2. Kitchen hearth clay-brick pad in NE corner with crisp pixel wood edging strip
 	var hr := HouseLayoutData.HEARTH_FLOOR_RECT
-	_draw_tiled_rect(TEX_HEARTH, hr, 0.50)
+	_draw_tiled_rect(TEX_HEARTH, hr, 1.0)
 	draw_rect(hr, Color(0.24, 0.16, 0.10, 0.92), false, 4.0)
 
-	# 3. Woven straw bedroom mat & central living hall cotton-linen rug (2px pixel-stepped borders)
-	var rug := HouseLayoutData.RUG_RECT
-	draw_rect(rug, Color(0.87, 0.78, 0.59, 0.96), true)
-	for ry in range(int(rug.position.y) + 12, int(rug.end.y) - 8, 14):
-		draw_rect(Rect2(rug.position.x + 8.0, float(ry), rug.size.x - 16.0, 2.0), Color(0.75, 0.64, 0.44, 0.48), true)
-	draw_rect(rug.grow(-6.0), Color(0.74, 0.40, 0.24, 0.82), false, 4.0)
-	draw_rect(rug, ink, false, 2.0)
-
-	var hall_rug := Rect2(640.0, 515.0, 320.0, 170.0)
-	draw_rect(hall_rug, Color(0.83, 0.72, 0.54, 0.94), true)
-	for rx in range(int(hall_rug.position.x) + 14, int(hall_rug.end.x) - 10, 18):
-		draw_rect(Rect2(float(rx), hall_rug.position.y + 8.0, 2.0, hall_rug.size.y - 16.0), Color(0.72, 0.58, 0.40, 0.44), true)
-	draw_rect(hall_rug.grow(-6.0), Color(0.60, 0.28, 0.19, 0.80), false, 4.0)
-	draw_rect(hall_rug, ink, false, 2.0)
+	# 3. AI-generated pixel-art woven rug in the living hall (zero procedural draw_rect rugs)
+	draw_texture_rect(TEX_HALL_RUG, Rect2(640.0, 515.0, 320.0, 170.0), false)
 
 	# 4. North plaster wall (y=16..126) + warm wooden wainscoting (y=126..216)
 	draw_rect(Rect2(68.0, 16.0, w - 136.0, 110.0), Color(0.90, 0.85, 0.75, 1.0), true)
@@ -98,7 +87,7 @@ func _draw() -> void:
 	draw_rect(Rect2(w - 80.0, 216.0, 2.0, h - 274.0), ink, true)
 
 	# 6. South limestone threshold & wooden sill leading out to HomeYard
-	_draw_tiled_rect(TEX_THRESHOLD, Rect2(710.0, h - 62.0, 180.0, 62.0), 0.50)
+	_draw_tiled_rect(TEX_THRESHOLD, Rect2(710.0, h - 62.0, 180.0, 62.0), 1.0)
 	draw_rect(Rect2(704.0, h - 64.0, 192.0, 12.0), Color(0.48, 0.34, 0.21, 1.0), true)
 	draw_rect(Rect2(704.0, h - 64.0, 192.0, 12.0), ink, false, 2.0)
 

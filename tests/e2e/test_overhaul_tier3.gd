@@ -67,8 +67,9 @@ func _run_ot3_01() -> void:
 
 		await send_key(KEY_1 + s_hoe, 1)
 		var held := find_held_item_sprite(player)
-		expect_true(held != null and held.visible and held.texture != null and held.texture.resource_path.ends_with("hoe.png"),
-			"HeldItemSprite displays hoe")
+		expect_eq(GameSession.inventory.get_active_item_id(), "hoe", "Active hotbar item is hoe")
+		expect_true(held != null and not held.visible and held.texture == null,
+			"HeldItemSprite keeps player hands clear")
 		AudioManager.last_sfx_played = ""
 		await send_mouse_click(MOUSE_BUTTON_RIGHT, spos, 1)
 		expect_eq(str(GameSession.farm.get_plot(Vector2i(0, 0)).get("state", "")), "tilled", "Plot tilled")
@@ -311,8 +312,9 @@ func _run_ot3_06() -> void:
 		await snap_player_to(player, cpos + Vector2(0.0, 26.0))
 		await send_key(KEY_1 + s_ora, 1)
 		var held := find_held_item_sprite(player)
-		expect_true(held != null and held.visible and held.texture != null and held.texture.resource_path.ends_with("orange_seed.png"),
-			"HeldItemSprite displays orange_seed.png")
+		expect_eq(GameSession.inventory.get_active_item_id(), "orange_seed", "Active hotbar item is orange_seed")
+		expect_true(held != null and not held.visible,
+			"HeldItemSprite stays hidden with seed selected")
 		await send_mouse_click(MOUSE_BUTTON_RIGHT, world_to_screen(yard, cpos), 1)
 		expect_eq(str(GameSession.farm.get_plot(Vector2i(2, 1)).get("crop_id", "")), "orange", "Direct right-click planted orange")
 	await teardown_main_clean(ctx)
@@ -327,9 +329,9 @@ func _run_ot3_07() -> void:
 	var bldgs := ctx.get("buildings", null) as Node2D
 	var ysort := ctx.get("ysort", null) as Node2D
 	var props := ysort.get_node_or_null("Props") as Node2D if ysort else null
-	expect_eq(bldgs.get_child_count() if bldgs else 0, 86, "86 buildings present")
+	expect_eq(bldgs.get_child_count() if bldgs else 0, 52, "52 buildings present")
 	expect_true(props != null and props.get_child_count() >= 20, "Props populated (>= 20)")
-	expect_eq(TownLayoutData.PROP_TEX_PATHS.size(), 20, "20 prop types registered")
+	expect_eq(TownLayoutData.PROP_TEX_PATHS.size(), 18, "18 prop types registered")
 	var cm := market.get("_crowd_manager") as CrowdManager if market else null
 	var insp := market.call("get_inspector") as Inspector2D if market else null
 	expect_true(cm != null and insp != null, "CrowdManager and Inspector2D present")
@@ -382,8 +384,9 @@ func _run_ot3_08() -> void:
 			expect_true(has_bun_icon, "Hotbar slot 0 synced to breakfast_bun")
 	expect_true(player != null, "HomeYard Player present")
 	var held := find_held_item_sprite(player)
-	expect_true(held != null and held.visible and held.texture != null and held.texture.resource_path.ends_with("breakfast_bun.png"),
-		"HeldItemSprite synced to breakfast_bun")
+	expect_eq(GameSession.inventory.get_active_item_id(), "breakfast_bun", "Active hotbar item synced to breakfast_bun")
+	expect_true(held != null and not held.visible,
+		"HeldItemSprite stays hidden with breakfast_bun selected")
 	GameSession.stamina.current = 50.0
 	await send_mouse_click(MOUSE_BUTTON_RIGHT, Vector2(640.0, 360.0), 1)
 	expect_true(GameSession.stamina.current > 50.0, "Right-click immediately uses swapped breakfast_bun")
@@ -482,7 +485,7 @@ func _run_ot3_11() -> void:
 		"BlanketStall2D renders all 3 new fruits")
 	var c_world := analyze_cloth_image(load_disk_image("res://assets/sprites_2d/town/prop_stall_blanket.png"))
 	var c_modal := analyze_cloth_image(load_disk_image("res://assets/sprites_2d/ui/blanket_grid_cloth.png"))
-	expect_eq(int(c_world.get("width", 0)), 336, "World blanket width")
+	expect_eq(int(c_world.get("width", 0)), 168, "World blanket width")
 	expect_eq(int(c_modal.get("width", 0)), 432, "Modal cloth width")
 	await teardown_main_clean(ctx)
 	end_case()
@@ -536,25 +539,17 @@ func _run_ot3_13() -> void:
 			await send_mouse_click(MOUSE_BUTTON_LEFT, get_control_viewport_rect(slots[app_s]).get_center(), 1)
 			expect_eq(AudioManager.last_sfx_played, "ui_click", "Hotbar click fires ui_click")
 	var held := find_held_item_sprite(player)
-	var ys: Array[float] = []
+	var start_x := player.global_position.x if player != null else 0.0
 	AudioManager.last_sfx_played = ""
 	expect_true(player != null, "Player present")
 	if player != null:
 		Input.action_press("move_right")
 		for _f in range(36):
 			await get_tree().physics_frame
-			if held != null:
-				ys.append(held.position.y)
 		Input.action_release("move_right")
 	expect_eq(AudioManager.last_sfx_played, "footstep", "Walking fires footstep SFX")
-	expect_true(held != null and not ys.is_empty(), "HeldItemSprite sampled during walk")
-	if not ys.is_empty():
-		var min_y := ys[0]
-		var max_y := ys[0]
-		for yv in ys:
-			min_y = minf(min_y, yv)
-			max_y = maxf(max_y, yv)
-		expect_true(max_y - min_y > 0.1, "HeldItemSprite exhibits walk bob")
+	expect_true(player != null and player.global_position.x > start_x + 5.0, "Player walked right cleanly")
+	expect_true(held != null and not held.visible and held.texture == null, "HeldItemSprite remains hidden during walk")
 	await teardown_main_clean(ctx)
 	end_case()
 
@@ -589,7 +584,7 @@ func _run_ot3_14() -> void:
 	var active_id := GameSession.inventory.get_active_item_id()
 	expect_false(active_id.is_empty(), "Active hotbar item non-empty after load")
 	if not active_id.is_empty():
-		expect_true(held != null and held.visible, "HeldItemSprite synced after load")
+		expect_true(held != null and not held.visible and held.texture == null, "HeldItemSprite stays hidden after load")
 	var abs_save := ProjectSettings.globalize_path(save_path)
 	if FileAccess.file_exists(abs_save):
 		DirAccess.remove_absolute(abs_save)

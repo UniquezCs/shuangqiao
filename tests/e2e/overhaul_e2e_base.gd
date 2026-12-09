@@ -37,12 +37,12 @@ const ALL_CROP_IDS: Array[String] = [
 
 const EXPECTED_20_PROP_KEYS: Array[String] = [
 	"willow_tree", "osmanthus_tree", "flower_planter", "wooden_bench", "cargo_crates",
-	"vintage_bicycle", "street_lamp", "stone_bollard", "mailbox", "trash_bin",
-	"utility_pole", "pedicab", "notice_board", "phone_booth", "newsstand",
+	"street_lamp", "stone_bollard", "mailbox", "trash_bin",
+	"utility_pole", "notice_board", "phone_booth", "newsstand",
 	"fire_hydrant", "stone_lantern", "water_pump", "ceramic_jar", "bamboo_drying_rack",
 ]
 const NEW_12_PROP_KEYS: Array[String] = [
-	"mailbox", "trash_bin", "utility_pole", "pedicab", "notice_board", "phone_booth",
+	"mailbox", "trash_bin", "utility_pole", "notice_board", "phone_booth",
 	"newsstand", "fire_hydrant", "stone_lantern", "water_pump", "ceramic_jar", "bamboo_drying_rack",
 ]
 

@@ -37,7 +37,7 @@ func _build_nodes() -> void:
 	_blanket_sprite = Sprite2D.new()
 	_blanket_sprite.name = "BlanketSprite"
 	_blanket_sprite.texture = BLANKET_TEX
-	_blanket_sprite.scale = Vector2(0.5, 0.5)
+	_blanket_sprite.scale = Vector2(1.0, 1.0)
 	_blanket_sprite.z_index = -2
 	add_child(_blanket_sprite)
 

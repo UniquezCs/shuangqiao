@@ -191,7 +191,7 @@ func spawn_pedestrian(start_midway: bool = false) -> Npc2D:
 	if sh_raw is Array and (sh_raw as Array).size() >= 2:
 		shadow.scale = Vector2(float(sh_raw[0]), float(sh_raw[1]))
 	else:
-		shadow.scale = Vector2(0.80, 0.64)
+		shadow.scale = Vector2(0.98, 0.74)
 	npc.add_child(shadow)
 
 	var anim := AnimatedSprite2D.new()

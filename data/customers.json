@@ -21,7 +21,9 @@
         "apple",
         "pear",
         "cabbage",
-        "potato"
+        "potato",
+        "crucian_carp",
+        "river_shrimp"
       ],
       "budget_min": 12,
       "budget_max": 22,
@@ -226,7 +228,10 @@
         "apple",
         "orange",
         "cucumber",
-        "tomato"
+        "tomato",
+        "wild_hare",
+        "pheasant",
+        "grass_carp"
       ],
       "budget_min": 14,
       "budget_max": 28,
@@ -267,7 +272,10 @@
         "cabbage",
         "tomato",
         "loquat",
-        "plum"
+        "plum",
+        "turtledove",
+        "crucian_carp",
+        "brook_perch"
       ],
       "budget_min": 12,
       "budget_max": 24,
@@ -308,7 +316,9 @@
         "grape",
         "peach",
         "watermelon",
-        "banana"
+        "banana",
+        "hairy_crab",
+        "pheasant"
       ],
       "budget_min": 18,
       "budget_max": 35,

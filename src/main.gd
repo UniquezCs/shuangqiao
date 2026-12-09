@@ -7,6 +7,7 @@ const MAP_SCENES := {
 	"house": "res://scenes/maps/house.tscn",
 	"home_yard": "res://scenes/maps/home_yard.tscn",
 	"mountain": "res://scenes/maps/mountain.tscn",
+	"brick_yard": "res://scenes/maps/brick_yard.tscn",
 }
 
 @onready var map_container: Node2D = $MapContainer

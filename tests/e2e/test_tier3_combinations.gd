@@ -122,15 +122,15 @@ func _run_t3_05() -> void:
 	var groc := TownLayoutData.get_building("b_grocery")
 	var p_coop: Vector2 = coop["street_pos"]
 	var p_groc: Vector2 = groc["street_pos"]
-	var p_south := Vector2(2600.0, 3240.0)
+	var p_south := Vector2(3100.0, TownLayoutData.CANAL_GRASS_TOP + 220.0)
 	expect_true(TownLayoutData.is_point_on_grey_paver(p_coop), "b_coop apron must be grey paver")
 	expect_true(TownLayoutData.is_point_on_grey_paver(p_groc), "b_grocery apron must be grey paver")
 	expect_true(bool(TownLayoutData.validate_stall_placement(p_coop, p_coop).get("ok", false)), "b_coop apron accepts stall")
 	expect_true(bool(TownLayoutData.validate_stall_placement(p_groc, p_groc).get("ok", false)), "b_grocery apron accepts stall")
 	expect_true(bool(TownLayoutData.validate_stall_placement(p_south, p_south).get("ok", false)), "South grey stone open space accepts stall")
-	expect_false(bool(TownLayoutData.validate_stall_placement(Vector2(3280.0, 2550.0), p_coop).get("ok", false)), "Road rejects stall")
-	expect_false(bool(TownLayoutData.validate_stall_placement(Vector2(2850.0, 2402.0), Vector2(2850.0, 2402.0)).get("ok", false)), "Alley rd_v_aw rejects stall")
-	expect_false(bool(TownLayoutData.validate_stall_placement(Vector2(3530.0, 2888.0), Vector2(3530.0, 2888.0)).get("ok", false)), "Bridge rejects stall")
+	expect_false(bool(TownLayoutData.validate_stall_placement(p_coop + Vector2(0.0, 148.0), p_coop).get("ok", false)), "Road rejects stall")
+	expect_false(bool(TownLayoutData.validate_stall_placement(Vector2(3560.0, p_coop.y), Vector2(3560.0, p_coop.y)).get("ok", false)), "Alley rd_v_aw rejects stall")
+	expect_false(bool(TownLayoutData.validate_stall_placement(Vector2(float(TownLayoutData.BRIDGES[1]["x"]), float(TownLayoutData.BRIDGES[1]["y"])), Vector2(float(TownLayoutData.BRIDGES[1]["x"]), float(TownLayoutData.BRIDGES[1]["y"]))).get("ok", false)), "Bridge rejects stall")
 	end_case()
 
 
@@ -198,9 +198,9 @@ func _run_t3_08() -> void:
 	var brick_r := query_shop_brick_rects()
 	var outer_r := query_outer_paving_rects()
 	expect_true(brick_r.is_empty() and not outer_r.is_empty(), "Shop red bricks removed and outer grey paving required")
-	for x in [1760.0, 2850.0, 3530.0, 4380.0, 5380.0]:
+	for x: float in [2030.0, 3560.0, 4770.0, 5880.0, 7130.0]:
 		# Canal water check
-		var water_pt := Vector2(x, 2940.0)
+		var water_pt := Vector2(x, (TownLayoutData.CANAL_WATER_TOP + TownLayoutData.CANAL_WATER_BOTTOM) * 0.5)
 		var is_bridge := false
 		for br in TownLayoutData.BRIDGES:
 			if (br["walk_rect"] as Rect2).has_point(water_pt):
@@ -223,7 +223,7 @@ func _run_t3_09() -> void:
 	rng.seed = 9001
 	var saw_row5 := false
 	for i in range(20):
-		var trip := TownLayoutData.pick_random_trip(Vector2(3530.0, 2600.0), rng, 3500.0)
+		var trip := TownLayoutData.pick_random_trip(Vector2(4770.0, 3510.0), rng, 4500.0)
 		var wp: PackedVector2Array = trip["waypoints"]
 		expect_true(wp.size() >= 3, "Trip %d must have >= 3 waypoints" % i)
 		if str(trip["dest_id"]).begins_with("b_r5") or str(trip["origin_id"]).begins_with("b_r5"):

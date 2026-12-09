@@ -29,19 +29,19 @@ func _run_smoke_test() -> void:
 	assert(player != null, "Missing Player actor in TownMarket")
 
 	var bldgs := market.get_node_or_null("YSortWorld/Buildings")
-	assert(bldgs != null and bldgs.get_child_count() >= 70, "Expected >= 70 buildings in TownMarket")
+	assert(bldgs != null and bldgs.get_child_count() >= 50, "Expected >= 50 buildings in TownMarket")
 
 	var npcs: Array = market.call("get_all_npcs")
 	assert(npcs.size() >= 10, "Expected active crowd NPCs, got %d" % npcs.size())
 
-	# 1. Placement preview must reject asphalt road and allow red-brick storefront sidewalk
+	# 1. Placement preview must reject asphalt road and allow grey-stone storefront sidewalk
 	market.call("begin_blanket_placement")
 	assert(bool(market.get("_placing_blanket")))
-	var road_pos := Vector2(3280.0, 2555.0)
+	var sidewalk_pos := TownLayoutData.PLAYER_START_POS
+	var road_pos := sidewalk_pos + Vector2(0.0, 150.0)
 	assert(not bool(market.call("confirm_blanket_placement_at", road_pos)), "Asphalt road must reject stall")
 
-	var sidewalk_pos := Vector2(3280.0, 2402.0)
-	assert(bool(market.call("confirm_blanket_placement_at", sidewalk_pos)), "Storefront red-brick sidewalk must accept stall")
+	assert(bool(market.call("confirm_blanket_placement_at", sidewalk_pos)), "Storefront grey-stone sidewalk must accept stall")
 	assert(GameSession.stall.is_open)
 	assert(str(ui_layer.call("get_active_panel")) == "stall")
 
@@ -121,8 +121,8 @@ func _run_m1_empty_stall_r_tests(market: Node, ui_layer: Node, player: Character
 	# Path 1: Esc
 	_open_empty_stall_at(market, ui_layer, player, sidewalk_pos)
 	var spr := blanket_stall.get_node_or_null("BlanketSprite") as Sprite2D
-	assert(spr != null and spr.scale == Vector2(0.5, 0.5), "BlanketSprite scale must be 0.5x")
-	assert(spr.texture != null and spr.texture.get_size() == Vector2(336, 160), "prop_stall_blanket.png must be 336x160")
+	assert(spr != null and spr.scale == Vector2(1.0, 1.0), "BlanketSprite scale must be 1.0x")
+	assert(spr.texture != null and spr.texture.get_size() == Vector2(168, 80), "prop_stall_blanket.png must be 168x80")
 	var grid_canvas := stall_modal.get("_grid_canvas") as StallGridCanvas
 	assert(grid_canvas != null and grid_canvas.custom_minimum_size == Vector2(432, 288), "StallGridCanvas must be 432x288")
 	assert(StallGridCanvas.BLANKET_TEX.get_size() == Vector2(432, 288), "blanket_grid_cloth.png must be 432x288")
@@ -187,7 +187,7 @@ func _run_m1_empty_stall_r_tests(market: Node, ui_layer: Node, player: Character
 	_assert_not_stalling(market, blanket_stall, player, ui_layer, crowd_mgr, "0-item close via dialogue preemption")
 
 	# 6c. Invisible BlanketStall InteractArea guard: E at a neutral spot with hidden blanket must NOT place a stall
-	var neutral_pos := Vector2(2220.0, 2402.0)
+	var neutral_pos := Vector2(2460.0, TownLayoutData.PLAYER_START_POS.y)
 	player.global_position = neutral_pos
 	_open_empty_stall_at(market, ui_layer, player, neutral_pos)
 	_assert_blanket_interact_disabled(blanket_stall, false)

@@ -1,0 +1,173 @@
+{
+  "version": 1,
+  "name": "Shuangqiao 1998 Jiangnan Warm Autumn Chibi 48",
+  "groups": [
+    {
+      "id": "outlines_neutrals",
+      "label": "描边与中性灰白（含V3主墨线）",
+      "count": 6,
+      "colors": [
+        { "hex": "#141010", "name": "核心暖墨黑" },
+        { "hex": "#252222", "name": "乌黑深发" },
+        { "hex": "#3E3D42", "name": "炭灰深轮廓" },
+        { "hex": "#877F6D", "name": "旧石暖灰" },
+        { "hex": "#CDCDD2", "name": "内衬暗银白" },
+        { "hex": "#FFFFFF", "name": "纯白内衫高光" }
+      ]
+    },
+    {
+      "id": "skin_warm_brown",
+      "label": "人物肤色与暖棕（V3兼容）",
+      "count": 5,
+      "colors": [
+        { "hex": "#521D12", "name": "深耳鬓棕影" },
+        { "hex": "#7B3420", "name": "暖褐暗肤" },
+        { "hex": "#CE6446", "name": "面颊暖红棕" },
+        { "hex": "#ED7D58", "name": "自然暖肤" },
+        { "hex": "#FCAE85", "name": "亮面润肤" }
+      ]
+    },
+    {
+      "id": "khaki_trousers",
+      "label": "九十年代卡其外套与深灰裤（V3兼容）",
+      "count": 6,
+      "colors": [
+        { "hex": "#633519", "name": "卡其暗折棕" },
+        { "hex": "#84552B", "name": "卡其外套主调" },
+        { "hex": "#B0894F", "name": "卡其受光浅黄" },
+        { "hex": "#292A34", "name": "深藏青裤影" },
+        { "hex": "#404450", "name": "石板蓝灰裤" },
+        { "hex": "#6B6D7A", "name": "裤鞋灰蓝高光" }
+      ]
+    },
+    {
+      "id": "plaster_stone_roof",
+      "label": "江南粉墙黛瓦与青石板",
+      "count": 8,
+      "colors": [
+        { "hex": "#3B424E", "name": "黛瓦深灰" },
+        { "hex": "#62656A", "name": "柏油石面" },
+        { "hex": "#949EA8", "name": "瓦檐浅青灰" },
+        { "hex": "#B4C0CC", "name": "白铁反光" },
+        { "hex": "#A29E90", "name": "青石中灰" },
+        { "hex": "#C4A886", "name": "暖灰泥墙" },
+        { "hex": "#D2CBB6", "name": "粉墙暗白" },
+        { "hex": "#E7DCBE", "name": "江南石灰墙" }
+      ]
+    },
+    {
+      "id": "brick_wood_earth_bamboo",
+      "label": "红砖、老木头、黄土与竹篱",
+      "count": 7,
+      "colors": [
+        { "hex": "#462A16", "name": "老门板深棕" },
+        { "hex": "#946036", "name": "老木受光" },
+        { "hex": "#8B3A2C", "name": "青红砖暗部" },
+        { "hex": "#B8543E", "name": "红砖主色" },
+        { "hex": "#A66828", "name": "黄土菜地深" },
+        { "hex": "#C98C46", "name": "黄土小径" },
+        { "hex": "#EED49B", "name": "竹编亮草" }
+      ]
+    },
+    {
+      "id": "workwear_retro_blue",
+      "label": "工装藏青与复古蓝",
+      "count": 4,
+      "colors": [
+        { "hex": "#222A3E", "name": "藏青深褶" },
+        { "hex": "#3F5064", "name": "工装靛蓝" },
+        { "hex": "#385698", "name": "供销社复古蓝" },
+        { "hex": "#7098CE", "name": "复古蓝亮部" }
+      ]
+    },
+    {
+      "id": "canal_water_glass",
+      "label": "运河水与窗玻璃青",
+      "count": 5,
+      "colors": [
+        { "hex": "#1C3A44", "name": "深河底墨青" },
+        { "hex": "#2B5B5E", "name": "老邮筒深绿青" },
+        { "hex": "#46867E", "name": "河水阴影青" },
+        { "hex": "#689E96", "name": "双桥运河绿水" },
+        { "hex": "#A2D8C8", "name": "水波窗光青" }
+      ]
+    },
+    {
+      "id": "foliage_crops_accents",
+      "label": "植被秋叶与招牌点缀红",
+      "count": 7,
+      "colors": [
+        { "hex": "#1C3C22", "name": "深竹叶阴" },
+        { "hex": "#306834", "name": "桂树深绿" },
+        { "hex": "#56A648", "name": "鲜菜嫩绿" },
+        { "hex": "#86761E", "name": "秋草橄榄黄" },
+        { "hex": "#F4CC3A", "name": "银杏秋叶黄" },
+        { "hex": "#D24E1E", "name": "枫叶深橘红" },
+        { "hex": "#DC382E", "name": "供销社招牌红" }
+      ]
+    }
+  ],
+  "colors": [
+    "#141010", "#252222", "#3E3D42", "#877F6D", "#CDCDD2", "#FFFFFF",
+    "#521D12", "#7B3420", "#CE6446", "#ED7D58", "#FCAE85",
+    "#633519", "#84552B", "#B0894F", "#292A34", "#404450", "#6B6D7A",
+    "#3B424E", "#62656A", "#949EA8", "#B4C0CC", "#A29E90", "#C4A886", "#D2CBB6", "#E7DCBE",
+    "#462A16", "#946036", "#8B3A2C", "#B8543E", "#A66828", "#C98C46", "#EED49B",
+    "#222A3E", "#3F5064", "#385698", "#7098CE",
+    "#1C3A44", "#2B5B5E", "#46867E", "#689E96", "#A2D8C8",
+    "#1C3C22", "#306834", "#56A648", "#86761E", "#F4CC3A", "#D24E1E", "#DC382E"
+  ],
+  "subset_limits": {
+    "small_item_crop": 8,
+    "character_base": 16,
+    "character_tool": 24,
+    "structure_tile_ui": 24
+  },
+  "small_prop_paths": [
+    "town/prop_ceramic_jar.png",
+    "town/prop_fire_hydrant.png",
+    "town/prop_mailbox.png",
+    "town/prop_stone_bollard.png",
+    "town/prop_stone_lantern.png",
+    "town/prop_trash_bin.png",
+    "town/prop_water_pump.png",
+    "town/prop_flower_planter.png",
+    "town/prop_wooden_bench.png",
+    "town/prop_cargo_crates.png",
+    "mountain/hunt_hare.png",
+    "mountain/hunt_pheasant.png",
+    "mountain/hunt_turtledove.png",
+    "mountain/mtn_trail_sign.png",
+    "mountain/mtn_trap_armed.png",
+    "mountain/mtn_trap_caught.png",
+    "ui/seal_badge.png",
+    "ui/world_map_hotspot_ring.png",
+    "ui/world_map_icon_civic.png",
+    "ui/world_map_icon_home.png",
+    "ui/world_map_icon_shop.png",
+    "ui/world_map_pin_player.png"
+  ],
+  "character_tool_paths": [
+    "player/player_till_sheet.png",
+    "player/player_water_sheet.png",
+    "player/player_harvest_sheet.png"
+  ],
+  "outline_exempt_paths": [
+    "house/furn_woven_rug.png",
+    "town/prop_stall_blanket.png"
+  ],
+  "walkable_ground_tiles": [
+    "maps/tiles/tile_autumn_grass.png",
+    "maps/tiles/tile_hearth_brick.png",
+    "maps/tiles/tile_mountain_trail.png",
+    "maps/tiles/tile_wood_floor.png",
+    "maps/tiles/tile_yard_earth.png",
+    "town/tiles/tile_organic_meadow.png",
+    "town/tiles/tile_outer_paver.png",
+    "town/tiles/tile_redbrick_paver.png",
+    "town/tiles/tile_worn_asphalt.png"
+  ],
+  "max_exceptions_per_asset": 3,
+  "exception_themes": {},
+  "asset_exceptions": {}
+}

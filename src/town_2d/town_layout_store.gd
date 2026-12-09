@@ -33,13 +33,11 @@ const PROP_LABELS := {
 	"cargo_crates": "木货箱",
 	"willow_tree": "垂柳",
 	"osmanthus_tree": "桂花树",
-	"vintage_bicycle": "二八单车",
 	"street_lamp": "铸铁街灯",
 	"stone_bollard": "青石柱",
 	"mailbox": "绿邮筒",
 	"trash_bin": "果皮箱",
 	"utility_pole": "电线杆",
-	"pedicab": "三轮车",
 	"notice_board": "宣传栏",
 	"phone_booth": "电话亭",
 	"newsstand": "报刊亭",
@@ -392,7 +390,7 @@ static func apply_to_world(buildings_container: Node2D, props_container: Node2D,
 				"label": str(ad.get("label", BLDG_LABELS.get(style, style))),
 				"category": str(ad.get("category", "home")),
 				"interact_id": str(ad.get("interact_id", "")),
-				"pos": Vector2(float(ad.get("x", 3280.0)), float(ad.get("y", 2340.0))),
+				"pos": Vector2(float(ad.get("x", TownLayoutData.PLAYER_START_POS.x)), float(ad.get("y", TownLayoutData.PLAYER_START_POS.y - 62.0))),
 				"target_w": float(ad.get("w", TownLayoutData.DEFAULT_WEIGHTS.get(style, 280.0))),
 			}
 			var bn := spawn_building_node(spec, tex)
@@ -424,7 +422,7 @@ static func apply_to_world(buildings_container: Node2D, props_container: Node2D,
 			var ptex: Texture2D = prop_cache.get(ptype, null)
 			if ptex == null:
 				continue
-			var pspec := TownLayoutData._prop_spec(ptype, Vector2(float(ad.get("x", 3280.0)), float(ad.get("y", 2402.0))))
+			var pspec := TownLayoutData._prop_spec(ptype, Vector2(float(ad.get("x", TownLayoutData.PLAYER_START_POS.x)), float(ad.get("y", TownLayoutData.PLAYER_START_POS.y))))
 			var custom_w := float(ad.get("w", 0.0))
 			if custom_w > 0.0:
 				pspec["target_w"] = custom_w

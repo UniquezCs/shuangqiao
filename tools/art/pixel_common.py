@@ -24,6 +24,12 @@ if TOOLS_DIR not in sys.path:
     sys.path.insert(0, TOOLS_DIR)
 
 from perfect_pixel import purify_outer_fringe, snap_to_palette  # noqa: E402
+from master_palette_64 import (  # noqa: E402
+    PALETTE_MASTER_64,
+    PALETTE_MASTER_64_SET,
+    audit_palette_compliance,
+    get_subset_limit,
+)
 
 # ---------------------------------------------------------------------------
 # Protagonist-Anchored Canonical Outlines & Shared Material Color Ramps
@@ -127,6 +133,8 @@ def audit_png(
     expected_size: tuple[int, int] | None = None,
     expected_block: int | None = None,
     max_colors: int = 32,
+    check_master_palette: bool = False,
+    rel_path: str | None = None,
 ) -> dict:
     img = Image.open(path).convert("RGBA")
     arr = np.array(img, dtype=np.uint8)
@@ -152,7 +160,7 @@ def audit_png(
     if outer_pale != 0:
         errors.append(f"outer_pale={outer_pale} != 0")
 
-    return {
+    res = {
         "path": path,
         "size": img.size,
         "uniq_colors": uniq_colors,
@@ -162,6 +170,18 @@ def audit_png(
         "ok": len(errors) == 0,
         "errors": errors,
     }
+    if check_master_palette:
+        comp = audit_palette_compliance(img, rel_path=rel_path or path)
+        res["palette_compliance"] = comp
+        if not comp["subset_ok"]:
+            errors.append(f"subset={comp['unique_colors']} > {comp['subset_limit']}")
+        if not comp["exception_budget_ok"]:
+            if comp["unregistered_colors"]:
+                errors.append(f"unregistered_colors={comp['unregistered_colors']}")
+            else:
+                errors.append(f"exceptions={comp['out_of_master_count']} > {comp['max_exceptions']}")
+        res["ok"] = len(errors) == 0
+    return res
 
 
 class ArtCanvas:

@@ -53,10 +53,10 @@ func _run_f1_boundaries() -> void:
 	var ctx := await boot_main(true)
 	var market: Node = ctx.get("market", null)
 	var blanket := ctx.get("blanket", null) as Node2D
-	for bad_pos in [
-		Vector2(3280.0, 2555.0), # asphalt road
-		Vector2(3280.0, 2900.0), # canal
-		Vector2(3530.0, 2888.0), # bridge
+	for bad_pos: Vector2 in [
+		TownLayoutData.PLAYER_START_POS + Vector2(0.0, 150.0), # asphalt road
+		Vector2(TownLayoutData.PLAYER_START_POS.x, (TownLayoutData.CANAL_WATER_TOP + TownLayoutData.CANAL_WATER_BOTTOM) * 0.5), # canal
+		Vector2(float(TownLayoutData.BRIDGES[1]["x"]), float(TownLayoutData.BRIDGES[1]["y"])), # bridge
 		Vector2(600.0, 492.0),   # far distance
 	]:
 		var res := bool(market.call("confirm_blanket_placement_at", bad_pos))
@@ -432,7 +432,7 @@ func _run_f6_boundaries() -> void:
 
 	# T2-F6-05
 	begin_case("T2-F6-05", "Narrow riverside promenade rejects 164x76 stall but remains walkable")
-	var prom := Vector2(3280.0, 2682.0)
+	var prom := Vector2(TownLayoutData.PLAYER_START_POS.x, TownLayoutData.CANAL_WALL_Y - 38.0)
 	expect_true(TownLayoutData.is_walkable_surface(prom), "Riverside promenade must be walkable")
 	var v_res := TownLayoutData.validate_stall_placement(prom, prom)
 	expect_false(bool(v_res.get("ok", false)), "Narrow promenade must reject 164x76 stall")
@@ -469,7 +469,7 @@ func _run_f7_boundaries() -> void:
 	var ground: Node = ctx.get("ground", null)
 	var curbs := query_curb_segments(ground)
 	expect_true(not curbs.is_empty(), "Must expose get_curb_segments() to verify alley mouths")
-	for pt in [Vector2(2850.0, 1910.0), Vector2(2850.0, 2475.0), Vector2(4520.0, 815.0), Vector2(4520.0, 1355.0)]:
+	for pt: Vector2 in [Vector2(3560.0, 2680.0), Vector2(3560.0, 3435.0), Vector2(5880.0, 836.0), Vector2(5880.0, 1750.0)]:
 		expect_true(TownLayoutData.is_point_on_asphalt_road(pt), "Alley mouth %s must be asphalt" % str(pt))
 		for seg in curbs:
 			var cr: Rect2 = seg if seg is Rect2 else (seg.get("rect", Rect2()) as Rect2)
@@ -479,7 +479,7 @@ func _run_f7_boundaries() -> void:
 
 	# T2-F7-04
 	begin_case("T2-F7-04", "Major crossroads centers are asphalt and free of sidewalk/curb overlap")
-	for pt in [Vector2(1760.0, 1930.0), Vector2(3745.0, 1415.0), Vector2(3530.0, 1910.0), Vector2(3530.0, 2550.0), Vector2(5380.0, 2550.0)]:
+	for pt: Vector2 in [Vector2(2030.0, 2700.0), Vector2(4985.0, 1800.0), Vector2(4770.0, 2680.0), Vector2(4770.0, 3510.0), Vector2(7130.0, 3510.0)]:
 		expect_true(TownLayoutData.is_point_on_asphalt_road(pt), "Intersection %s must be road" % str(pt))
 		expect_false(TownLayoutData.is_point_on_sidewalk(pt), "Intersection %s must not be sidewalk" % str(pt))
 	end_case()
@@ -488,7 +488,7 @@ func _run_f7_boundaries() -> void:
 	begin_case("T2-F7-05", "Outer flanks east/west and Row 5 flanks covered consistently by outer paving")
 	var outer2 := query_outer_paving_rects()
 	expect_true(not outer2.is_empty(), "Missing get_outer_paving_rects()")
-	for pt in [Vector2(60.0, 1200.0), Vector2(6980.0, 1200.0), Vector2(900.0, 3400.0), Vector2(6000.0, 3400.0)]:
+	for pt: Vector2 in [Vector2(60.0, 1200.0), Vector2(8740.0, 1200.0), Vector2(900.0, 4500.0), Vector2(7600.0, 4500.0)]:
 		var hit := false
 		for r in outer2:
 			if r is Rect2 and (r as Rect2).has_point(pt):
@@ -547,7 +547,7 @@ func _run_f8_boundaries() -> void:
 
 	# T2-F8-04
 	begin_case("T2-F8-04", "South bank below canal validates stall placement cleanly without errors")
-	var s_res := TownLayoutData.validate_stall_placement(Vector2(3530.0, 3482.0), Vector2(3530.0, 3482.0))
+	var s_res := TownLayoutData.validate_stall_placement(Vector2(4770.0, 4830.0), Vector2(4770.0, 4830.0))
 	expect_true(s_res.has("ok") and s_res.has("reason"), "validate_stall_placement south bank must return well-formed dict")
 	end_case()
 
@@ -602,7 +602,7 @@ func _run_f9_boundaries() -> void:
 	end_case()
 
 	# T2-F9-03
-	begin_case("T2-F9-03", "Every TownLayoutData building has a YSortWorld/Buildings node and all 40 interactables have InteractArea")
+	begin_case("T2-F9-03", "Every TownLayoutData building has a YSortWorld/Buildings node and all 30 interactables have InteractArea")
 	var inter_nodes := 0
 	for b in TownLayoutData.get_buildings():
 		var node := bldgs_node.get_node_or_null(str(b["id"])) if bldgs_node else null
@@ -610,7 +610,7 @@ func _run_f9_boundaries() -> void:
 		if not str(b.get("interact_id", "")).is_empty() and node != null:
 			if node.get_node_or_null("InteractArea") != null:
 				inter_nodes += 1
-	expect_eq(inter_nodes, 40, "Live InteractArea count across buildings")
+	expect_eq(inter_nodes, 30, "Live InteractArea count across buildings")
 	end_case()
 
 	# T2-F9-04

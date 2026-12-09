@@ -1,0 +1,166 @@
+{
+  "id": "scheme_a_64",
+  "name": "Scheme A (64x64 / 32px=1m)",
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "stretch_mode": "canvas_items"
+  },
+  "camera": {
+    "zoom": [1.0, 1.0],
+    "visible_art_size": [640, 360],
+    "world_px_per_art_px": 2,
+    "screen_px_per_art_px": 2
+  },
+  "scale_ruler": {
+    "art_px_per_meter": 32
+  },
+  "palette": {
+    "file": "data/palette_master_64.json",
+    "mode": "strict_master",
+    "expected_color_count": 64,
+    "expected_channel_count": 8,
+    "max_exceptions_per_asset": 6,
+    "subset_limits": {
+      "small_item_crop": 12,
+      "character_base": 24,
+      "character_tool": 32,
+      "structure_tile_ui": 32
+    }
+  },
+  "export_blocks": {
+    "player": 4,
+    "npcs": 4,
+    "portraits": 4,
+    "items": 2,
+    "maps/tiles": 2,
+    "town/tiles": 2,
+    "farm": 2,
+    "yard": 2,
+    "house": 2,
+    "mountain": 2,
+    "brick_yard": 2,
+    "town": 2
+  },
+  "node_scales": {
+    "player": [0.5, 0.5],
+    "npcs": [0.5, 0.5],
+    "world_objects": [1.0, 1.0]
+  },
+  "canvas_sizes": {
+    "actor_cell_art": [64, 64],
+    "portrait_art": [64, 64],
+    "item_art": [32, 32],
+    "logic_tile_art": [32, 32],
+    "seamless_tile_art": [64, 64]
+  },
+  "character": {
+    "cell_art": 64,
+    "export_scale": 4,
+    "target_art_h": 55.0,
+    "height_audit_range": [53, 57],
+    "foot_y": 60,
+    "guide_cell_px": 256,
+    "head_lock_y_max": 27,
+    "bob_dy_seq": [1, 0, 0, 1, 0, 0],
+    "crown_sway_dx_seq": [-1, 0, 0, 1, 0, 0],
+    "crown_cut_offset": 10,
+    "walk_frames": 6,
+    "walk_fps": 9,
+    "run_frames": 6,
+    "run_fps": 10,
+    "eye_style": "detailed_sclera",
+    "landmarks": {
+      "head_top_y": 6.0,
+      "chin_y": 26.0,
+      "waist_y": 40.0,
+      "head_w": 22.0,
+      "torso_fb_w": 17.0,
+      "torso_side_w": 12.0
+    }
+  },
+  "buildings": {
+    "door_h_range": [64, 76],
+    "floor_h_range": [90, 105],
+    "h_1f": [170, 210],
+    "h_2f": [230, 270],
+    "h_3f": [300, 350]
+  },
+  "outline": {
+    "mode": "uniform_dark",
+    "default_seal_hex": "#14151B",
+    "skip_hexes": ["#6BE0FF", "#2CA6DC", "#B4F0FF"],
+    "rules_by_category": {
+      "actors": {
+        "enabled": true,
+        "luma_max": 45.0,
+        "seal_hex": "#14151B"
+      },
+      "items_crops": {
+        "enabled": true,
+        "luma_max": 45.0,
+        "seal_hex": "#14151B"
+      },
+      "world_objects": {
+        "enabled": true,
+        "luma_max": 45.0,
+        "seal_hex": "#14151B"
+      },
+      "portraits": {
+        "enabled": true,
+        "luma_max": 45.0,
+        "seal_hex": "#14151B"
+      }
+    }
+  },
+  "walkable_tiles": {
+    "max_colors": 6,
+    "luma_std_min": 2.55,
+    "luma_std_max": 15.0,
+    "target_luma_std_range": [4.0, 14.5],
+    "dark_luma_floor": 45.0,
+    "max_dark_pixels": 0
+  },
+  "audit_overrides": {
+    "variance_check_files": {
+      "ui/blanket_grid_cloth.png": 0.015,
+      "town/prop_stall_blanket.png": 0.015,
+      "town/tiles/tile_outer_paver.png": 0.010
+    },
+    "canonical_sizes": {
+      "res://assets/sprites_2d/yard/yard_chen_cottage.png": [640, 472],
+      "res://assets/sprites_2d/town/prop_wooden_bench.png": [108, 56],
+      "res://assets/sprites_2d/town/prop_stall_blanket.png": [168, 80],
+      "res://assets/sprites_2d/house/furn_brick_hearth.png": [246, 200],
+      "res://assets/sprites_2d/house/furn_study_desk.png": [206, 156],
+      "res://assets/sprites_2d/npcs/inspector_run_sheet.png": [1024, 768],
+      "res://assets/sprites_2d/town/bldg_apartment_brick.png": [560, 640],
+      "res://assets/sprites_2d/town/bldg_apartment_stucco.png": [480, 620],
+      "res://assets/sprites_2d/town/bldg_dept_arcade.png": [560, 480],
+      "res://assets/sprites_2d/town/bldg_courtyard_house.png": [520, 360],
+      "res://assets/sprites_2d/town/bldg_grocery_shop.png": [460, 350],
+      "res://assets/sprites_2d/town/bldg_barber_photo.png": [460, 350],
+      "res://assets/sprites_2d/town/bldg_noodle_shop.png": [480, 360],
+      "res://assets/sprites_2d/town/bldg_supply_coop.png": [480, 370],
+      "res://assets/sprites_2d/town/bldg_post_office.png": [520, 400],
+      "res://assets/sprites_2d/town/bldg_clinic.png": [560, 410],
+      "res://assets/sprites_2d/town/bldg_bus_station.png": [600, 360],
+      "res://assets/sprites_2d/town/bldg_lottery_kiosk.png": [280, 280],
+      "res://assets/sprites_2d/town/bldg_factory_gate.png": [560, 400],
+      "res://assets/sprites_2d/yard/yard_tool_shed.png": [320, 270],
+      "res://assets/sprites_2d/town/bldg_school.png": [560, 640],
+      "res://assets/sprites_2d/town/bldg_town_gov.png": [480, 620]
+    },
+    "expected_town_buildings": 52,
+    "expected_char_sheets": 20,
+    "expected_outlined_objects": 148,
+    "expected_walkable_tiles": 9,
+    "min_total_pngs": 190,
+    "sit_col0_min_span_art": 47
+  },
+  "qa_look": {
+    "isolated_max_pct": 2.5,
+    "max_reopt_rounds": 3,
+    "ref_screenshot": null
+  }
+}

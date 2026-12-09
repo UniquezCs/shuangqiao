@@ -56,7 +56,6 @@ const YARD_ASSET_FILES: Array[String] = [
 	"res://assets/sprites_2d/yard/yard_chen_cottage.png",
 	"res://assets/sprites_2d/yard/yard_firewood_stack.png",
 	"res://assets/sprites_2d/yard/yard_laundry_rack.png",
-	"res://assets/sprites_2d/yard/yard_stone_mill.png",
 	"res://assets/sprites_2d/yard/yard_stone_well.png",
 	"res://assets/sprites_2d/yard/yard_tool_shed.png",
 	"res://assets/sprites_2d/yard/yard_water_vat.png",
@@ -377,8 +376,8 @@ func _run_f3() -> void:
 	var bl_path := "res://assets/sprites_2d/town/prop_stall_blanket.png"
 	var bl_res := check_pixel_art_png(bl_path, true, 32)
 	if bool(bl_res.get("ok", false)):
-		expect_eq(int(bl_res["width"]), 336, "prop_stall_blanket width")
-		expect_eq(int(bl_res["height"]), 160, "prop_stall_blanket height")
+		expect_eq(int(bl_res["width"]), 168, "prop_stall_blanket width")
+		expect_eq(int(bl_res["height"]), 80, "prop_stall_blanket height")
 	var cloth_st := analyze_cloth_image(load_disk_image(bl_path))
 	expect_true(bool(cloth_st.get("ok", false)), "analyze_cloth_image ok")
 	expect_true(int(cloth_st.get("transparent_px", 0)) > 0, "Blanket has transparent px")
@@ -391,9 +390,9 @@ func _run_f3() -> void:
 # F4: 20 Common Outdoor Props & Scene Placement
 # ==============================================================================
 func _run_f4() -> void:
-	begin_case("OT1-F4-01", "TownLayoutData.PROP_TEX_PATHS defines all 20 required outdoor prop keys")
+	begin_case("OT1-F4-01", "TownLayoutData.PROP_TEX_PATHS defines all 18 required outdoor prop keys")
 	var prop_map: Dictionary = TownLayoutData.PROP_TEX_PATHS
-	expect_eq(prop_map.size(), 20, "PROP_TEX_PATHS size == 20")
+	expect_eq(prop_map.size(), 18, "PROP_TEX_PATHS size == 18")
 	for pk in EXPECTED_20_PROP_KEYS:
 		expect_true(prop_map.has(pk), "PROP_TEX_PATHS has key %s" % pk)
 	end_case()
@@ -448,8 +447,8 @@ func _run_f4() -> void:
 
 	begin_case("OT1-F4-05", "MapDebugEditor / TownLayoutStore supports all 20 props")
 	var labels_dict: Variant = get_script_const(TownLayoutStore, "PROP_LABELS")
-	expect_true(labels_dict is Dictionary and (labels_dict as Dictionary).size() >= 20,
-		"TownLayoutStore.PROP_LABELS has >= 20 entries")
+	expect_true(labels_dict is Dictionary and (labels_dict as Dictionary).size() >= 18,
+		"TownLayoutStore.PROP_LABELS has >= 18 entries")
 	if labels_dict is Dictionary:
 		for pk in EXPECTED_20_PROP_KEYS:
 			expect_true((labels_dict as Dictionary).has(pk), "PROP_LABELS contains %s" % pk)
@@ -461,7 +460,7 @@ func _run_f4() -> void:
 			add_child(ed)
 			await get_tree().process_frame
 			await get_tree().process_frame
-			expect_eq(int(ed.call("get_palette_item_count", "props")), 20, "MapDebugEditor prop palette count == 20")
+			expect_eq(int(ed.call("get_palette_item_count", "props")), 18, "MapDebugEditor prop palette count == 18")
 			remove_child(ed)
 			ed.queue_free()
 			await get_tree().process_frame
@@ -1046,7 +1045,7 @@ func _run_f9() -> void:
 	expect_true(wm != null and player != null, "WorldMapModal and Player exist")
 	if wm != null and player != null:
 		GameSession.clock.day = 4
-		player.global_position = Vector2(1760.0, 2402.0)
+		player.global_position = Vector2(2030.0, TownLayoutData.PLAYER_START_POS.y)
 		wm.call("refresh", player.global_position)
 		await get_tree().process_frame
 		var canvas: Control = wm.get("_canvas") as Control
@@ -1057,7 +1056,7 @@ func _run_f9() -> void:
 			pin_pos_1 = (pv1 as Vector2) if pv1 is Vector2 else Vector2.ZERO
 			expect_eq(str(canvas.get("hotspot_zone")), "coop", "Day 4 hotspot is coop")
 		GameSession.clock.day = 6
-		player.global_position = Vector2(4500.0, 2402.0)
+		player.global_position = Vector2(5800.0, TownLayoutData.PLAYER_START_POS.y)
 		wm.call("refresh", player.global_position)
 		await get_tree().process_frame
 		if canvas != null:
@@ -1138,7 +1137,7 @@ func _run_f10() -> void:
 	await teardown_main_clean(ctx)
 	end_case()
 
-	begin_case("OT1-F10-04", "Player2D renders HeldItemSprite synced to active hotbar item")
+	begin_case("OT1-F10-04", "Player2D keeps HeldItemSprite hidden while active hotbar item tracks selection")
 	ctx = await boot_main(true)
 	var player := ctx.get("player", null) as CharacterBody2D
 	var held := find_held_item_sprite(player)
@@ -1148,20 +1147,20 @@ func _run_f10() -> void:
 		expect_true(hoe_slot >= 0 and hoe_slot < 9, "hoe in hotbar slots 0..8")
 		if hoe_slot >= 0 and hoe_slot < 9:
 			await send_key(KEY_1 + hoe_slot, 1)
-			expect_true(held.visible and held.texture != null and held.texture.resource_path.ends_with("hoe.png"),
-				"HeldItemSprite shows hoe.png")
+			expect_eq(GameSession.inventory.get_active_item_id(), "hoe", "Active hotbar item is hoe")
+			expect_true(not held.visible and held.texture == null, "HeldItemSprite remains hidden")
 		var apple_slot := find_inventory_slot("apple")
 		expect_true(apple_slot >= 0 and apple_slot < 9, "apple in hotbar slots 0..8")
 		if apple_slot >= 0 and apple_slot < 9:
 			await send_key(KEY_1 + apple_slot, 1)
-			expect_true(held.visible and held.texture != null and held.texture.resource_path.ends_with("apple.png"),
-				"HeldItemSprite shows apple.png")
+			expect_eq(GameSession.inventory.get_active_item_id(), "apple", "Active hotbar item is apple")
+			expect_true(not held.visible and held.texture == null, "HeldItemSprite remains hidden")
 		await send_key(KEY_9, 1)
-		expect_true(not held.visible or held.texture == null, "Empty slot 8 hides HeldItemSprite")
+		expect_true(not held.visible or held.texture == null, "Empty slot 8 keeps HeldItemSprite hidden")
 	await teardown_main_clean(ctx)
 	end_case()
 
-	begin_case("OT1-F10-05", "Player2D HeldItemSprite tracks 4 facing_dirs & walk/run bob")
+	begin_case("OT1-F10-05", "Player2D facing_dir & walk work cleanly with HeldItemSprite hidden")
 	ctx = await boot_main(true)
 	player = ctx.get("player", null) as CharacterBody2D
 	held = find_held_item_sprite(player)
@@ -1171,27 +1170,18 @@ func _run_f10() -> void:
 	if held != null and apple_slot >= 0 and apple_slot < 9:
 		await send_key(KEY_1 + apple_slot, 1)
 		await drive_player_movement(player, "move_right", 6)
-		var pos_r := held.position
+		expect_eq(str(player.get("facing_dir")), "right", "Player faces right")
 		await drive_player_movement(player, "move_left", 6)
-		var pos_l := held.position
-		expect_true(pos_r.x != pos_l.x or held.flip_h, "HeldItemSprite mirrors between left and right")
+		expect_eq(str(player.get("facing_dir")), "left", "Player faces left")
 		await drive_player_movement(player, "move_up", 6)
-		var pos_u := held.position
+		expect_eq(str(player.get("facing_dir")), "up", "Player faces up")
 		await drive_player_movement(player, "move_down", 6)
-		var pos_d := held.position
-		expect_true(pos_u != pos_d or held.z_index <= 0, "HeldItemSprite adjusts between up and down")
-		var ys: Array[float] = []
+		expect_eq(str(player.get("facing_dir")), "down", "Player faces down")
 		Input.action_press("move_right")
 		for _f in range(12):
 			await get_tree().physics_frame
-			ys.append(held.position.y)
+			expect_false(held.visible, "HeldItemSprite stays hidden during walk")
 		Input.action_release("move_right")
-		var min_y := ys[0]
-		var max_y := ys[0]
-		for yv in ys:
-			min_y = minf(min_y, yv)
-			max_y = maxf(max_y, yv)
-		expect_true(max_y - min_y > 0.1, "HeldItemSprite bobs during walk")
 	await teardown_main_clean(ctx)
 	end_case()
 

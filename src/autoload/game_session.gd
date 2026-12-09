@@ -27,10 +27,13 @@ var current_spawn_id: String = "default"
 var current_zone_id: String = "street"
 var is_begging: bool = false
 var foraged_spots_today: Dictionary = {}
+var brick_shifts_today: int = 0
+var mountain_traps: Array[Dictionary] = []
 var owned_upgrades: Dictionary = {}
 var family_flags: Dictionary = {"father_bond": 0, "daughter_gifts": [], "last_bill_outcome": {}}
 var intro_pending: bool = false
 var _last_emitted_stamina_int: int = 100
+var _trap_seq: int = 0
 
 
 func _ready() -> void:
@@ -64,6 +67,9 @@ func new_game(save_immediately: bool = false) -> void:
 	current_zone_id = "street"
 	is_begging = false
 	foraged_spots_today.clear()
+	brick_shifts_today = 0
+	mountain_traps.clear()
+	_trap_seq = 0
 	owned_upgrades.clear()
 	family_flags = {"father_bond": 0, "daughter_gifts": [], "last_bill_outcome": {}}
 	intro_pending = false
@@ -122,6 +128,8 @@ func buy_shop_item(item_id: String, qty: int = 1) -> Dictionary:
 	var item := DataRegistry.get_item(item_id)
 	if item.is_empty() or qty <= 0:
 		return {"ok": false, "reason": "商品无效"}
+	if int(item.get("max_stack", 99)) == 1 and (inventory.count_item(item_id) >= 1 or qty > 1):
+		return {"ok": false, "reason": "已经有一件%s啦，不用重复购买" % str(item.get("name", item_id))}
 	var total_cost := int(item.get("buy_price", 0)) * qty
 	if total_cost <= 0:
 		return {"ok": false, "reason": "该物品不可购买"}
@@ -187,7 +195,7 @@ func is_item_sellable_on_stall(item_id: String) -> bool:
 	var info := DataRegistry.get_item(item_id)
 	if info.is_empty():
 		return false
-	return str(info.get("category", "")) == "produce"
+	return str(info.get("category", "")) in ["produce", "game", "fish"]
 
 
 func get_item_stall_size(item_id: String) -> Vector2i:
@@ -290,6 +298,8 @@ func sleep_and_advance_day(forced_late: bool = false) -> Dictionary:
 	farm.advance_day()
 	clock.next_day()
 	foraged_spots_today.clear()
+	brick_shifts_today = 0
+	_fill_traps_overnight()
 	economy.reset_daily_ledger()
 	stamina.reset_morning(20.0 if forced_late else 0.0)
 	_last_emitted_stamina_int = int(round(stamina.current))
@@ -621,6 +631,247 @@ func forage_spot(spot_id: String, item_id: String, min_qty: int = 1, max_qty: in
 	return {"ok": true, "item_id": item_id, "qty": added, "name": nm}
 
 
+func _roll_game_id(rng: RandomNumberGenerator = null) -> String:
+	var roll := rng.randi_range(1, 100) if rng != null else randi_range(1, 100)
+	if roll <= 45:
+		return "turtledove"
+	if roll <= 80:
+		return "wild_hare"
+	return "pheasant"
+
+
+func _fill_traps_overnight() -> void:
+	for i in range(mountain_traps.size()):
+		var t: Dictionary = mountain_traps[i]
+		if str(t.get("caught_item", "")).is_empty():
+			t["caught_item"] = _roll_game_id()
+			mountain_traps[i] = t
+
+
+func get_brick_yard_config() -> Dictionary:
+	var raw: Variant = DataRegistry.get_world_config().get("brick_yard", {})
+	return raw as Dictionary if raw is Dictionary else {}
+
+
+func can_do_brick_shift() -> Dictionary:
+	var cfg := get_brick_yard_config()
+	var max_shifts := int(cfg.get("max_shifts_per_day", 4))
+	var close_min := float(cfg.get("close_minute", 1080))
+	if clock.minute_of_day >= close_min:
+		return {"ok": false, "reason": "工地已经过了 18:00 收工点了，明早再来搬砖吧！", "shifts": brick_shifts_today, "max_shifts": max_shifts}
+	if brick_shifts_today >= max_shifts:
+		return {"ok": false, "reason": "今天 4 班活已经干满啦，注意歇息，明天再来！", "shifts": brick_shifts_today, "max_shifts": max_shifts}
+	var cost := get_stamina_cost("brick_shift")
+	if not stamina.can_afford(cost):
+		return {"ok": false, "reason": "体力不够搬这一班砖（需 %d 体力），吃个包子再上！ " % int(round(cost)), "shifts": brick_shifts_today, "max_shifts": max_shifts}
+	return {"ok": true, "shifts": brick_shifts_today, "max_shifts": max_shifts, "cost": cost}
+
+
+func complete_brick_shift(score_ratio: float, perfect_count: int = 0) -> Dictionary:
+	var check := can_do_brick_shift()
+	if not bool(check.get("ok", false)):
+		return check
+	var cfg := get_brick_yard_config()
+	var cost := get_stamina_cost("brick_shift")
+	consume_stamina(cost)
+	var ratio := clampf(score_ratio, 0.0, 1.0)
+	var base_pay := int(cfg.get("base_pay", 12))
+	var max_pay := int(cfg.get("max_pay", 26))
+	var pay := clampi(int(round(lerpf(float(base_pay), float(max_pay), ratio))) + (1 if perfect_count >= 4 else 0), base_pay, max_pay + 2)
+	var shift_mins := float(cfg.get("shift_minutes", 45))
+	clock.minute_of_day = minf(1310.0, clock.minute_of_day + shift_mins)
+	EventBus.clock_changed.emit(clock.get_time_string(), clock.get_phase_label())
+	brick_shifts_today += 1
+	add_cash(pay)
+	economy.record_brick_pay(pay)
+	return {
+		"ok": true,
+		"pay": pay,
+		"shifts_today": brick_shifts_today,
+		"max_shifts": int(cfg.get("max_shifts_per_day", 4)),
+		"score_ratio": ratio,
+		"perfect_count": perfect_count,
+	}
+
+
+func shoot_slingshot() -> Dictionary:
+	if inventory.count_item("slingshot") <= 0:
+		return {"ok": false, "reason": "需要先在供销社买一把木弹弓"}
+	var cost := get_stamina_cost("hunt_shot")
+	if not consume_stamina(cost):
+		return {"ok": false, "reason": "体力不足，拉不开弹弓啦！"}
+	return {"ok": true}
+
+
+func record_hunt_catch(item_id: String) -> Dictionary:
+	var added := inventory.add_item(item_id, 1)
+	if added <= 0:
+		return {"ok": false, "reason": "竹筐装满啦！"}
+	economy.record_hunt_catch(added)
+	EventBus.inventory_changed.emit()
+	var nm := str(DataRegistry.get_item(item_id).get("name", item_id))
+	return {"ok": true, "item_id": item_id, "qty": added, "name": nm}
+
+
+func place_snare_trap(world_pos: Vector2) -> Dictionary:
+	if inventory.count_item("snare_trap") <= 0:
+		return {"ok": false, "reason": "包里没有竹捕兽夹"}
+	if mountain_traps.size() >= 4:
+		return {"ok": false, "reason": "后山最多同时布设 4 只捕兽夹"}
+	var cost := get_stamina_cost("set_trap")
+	if not consume_stamina(cost):
+		return {"ok": false, "reason": "体力不够，先吃点东西再下夹吧！"}
+	inventory.remove_item("snare_trap", 1)
+	_trap_seq += 1
+	var tid := "trap_%d_%d" % [clock.day, _trap_seq]
+	var entry := {
+		"id": tid,
+		"pos_x": world_pos.x,
+		"pos_y": world_pos.y,
+		"placed_day": clock.day,
+		"placed_minute": clock.minute_of_day,
+		"caught_item": "",
+	}
+	mountain_traps.append(entry)
+	EventBus.inventory_changed.emit()
+	return {"ok": true, "trap": entry}
+
+
+func trigger_trap_with_item(trap_id: String, item_id: String) -> bool:
+	for i in range(mountain_traps.size()):
+		var t: Dictionary = mountain_traps[i]
+		if str(t.get("id", "")) == trap_id and str(t.get("caught_item", "")).is_empty():
+			t["caught_item"] = item_id
+			mountain_traps[i] = t
+			return true
+	return false
+
+
+func try_trigger_traps_by_time(rng: RandomNumberGenerator = null) -> Array[String]:
+	var triggered: Array[String] = []
+	for i in range(mountain_traps.size()):
+		var t: Dictionary = mountain_traps[i]
+		if not str(t.get("caught_item", "")).is_empty():
+			continue
+		var placed_day := int(t.get("placed_day", clock.day))
+		var placed_min := float(t.get("placed_minute", clock.minute_of_day))
+		var elapsed := (clock.day - placed_day) * 1440.0 + (clock.minute_of_day - placed_min)
+		if elapsed >= 60.0:
+			var roll := rng.randf() if rng != null else randf()
+			if roll <= 0.45:
+				t["caught_item"] = _roll_game_id(rng)
+				mountain_traps[i] = t
+				triggered.append(str(t["id"]))
+			else:
+				t["placed_minute"] = clock.minute_of_day
+				mountain_traps[i] = t
+	return triggered
+
+
+func collect_snare_trap(trap_id: String) -> Dictionary:
+	for i in range(mountain_traps.size()):
+		var t: Dictionary = mountain_traps[i]
+		if str(t.get("id", "")) != trap_id:
+			continue
+		var caught := str(t.get("caught_item", ""))
+		if not caught.is_empty():
+			var added := inventory.add_item(caught, 1)
+			if added <= 0:
+				return {"ok": false, "reason": "竹筐装满啦，腾出空位再来收夹！"}
+			economy.record_hunt_catch(added)
+			mountain_traps.remove_at(i)
+			EventBus.inventory_changed.emit()
+			var c_name := str(DataRegistry.get_item(caught).get("name", caught))
+			return {"ok": true, "caught_item": caught, "name": c_name, "trap_returned": false}
+		var ret := inventory.add_item("snare_trap", 1)
+		if ret <= 0:
+			return {"ok": false, "reason": "竹筐装满啦，腾出空位再收夹！"}
+		mountain_traps.remove_at(i)
+		EventBus.inventory_changed.emit()
+		return {"ok": true, "caught_item": "", "name": "竹捕兽夹", "trap_returned": true}
+	return {"ok": false, "reason": "未找到捕兽夹"}
+
+
+func start_fishing_cast() -> Dictionary:
+	if inventory.count_item("fishing_rod") <= 0:
+		return {"ok": false, "reason": "需要先在供销社买一根竹制鱼竿"}
+	var cost := get_stamina_cost("fish_cast")
+	if not consume_stamina(cost):
+		return {"ok": false, "reason": "体力不够甩竿啦，先歇歇或吃点果子吧！"}
+	var used_bait := false
+	if inventory.count_item("earthworm_bait") > 0:
+		inventory.remove_item("earthworm_bait", 1)
+		used_bait = true
+		EventBus.inventory_changed.emit()
+	return {"ok": true, "used_bait": used_bait}
+
+
+func roll_fish_catch(water_zone: String, used_bait: bool, rng: RandomNumberGenerator = null) -> String:
+	var table: Array[Dictionary] = []
+	if water_zone == "brook":
+		table = [
+			{"id": "river_shrimp", "w": 22 if not used_bait else 10},
+			{"id": "crucian_carp", "w": 30 if not used_bait else 20},
+			{"id": "brook_perch", "w": 36 if not used_bait else 48},
+			{"id": "hairy_crab", "w": 12 if not used_bait else 22},
+		]
+	else:
+		table = [
+			{"id": "river_shrimp", "w": 30 if not used_bait else 12},
+			{"id": "crucian_carp", "w": 38 if not used_bait else 32},
+			{"id": "grass_carp", "w": 22 if not used_bait else 36},
+			{"id": "hairy_crab", "w": 10 if not used_bait else 20},
+		]
+	var total := 0
+	for row in table:
+		total += int(row["w"])
+	var roll := rng.randi_range(1, total) if rng != null else randi_range(1, total)
+	var acc := 0
+	for row in table:
+		acc += int(row["w"])
+		if roll <= acc:
+			return str(row["id"])
+	return "crucian_carp"
+
+
+func complete_fish_catch(item_id: String) -> Dictionary:
+	var added := inventory.add_item(item_id, 1)
+	if added <= 0:
+		return {"ok": false, "reason": "竹筐装满啦，鱼获先放回水里了……"}
+	economy.record_fish_catch(added)
+	EventBus.inventory_changed.emit()
+	var nm := str(DataRegistry.get_item(item_id).get("name", item_id))
+	return {"ok": true, "item_id": item_id, "qty": added, "name": nm}
+
+
+func get_direct_buyback_price(item_id: String, buyer_key: String = "noodle_shop") -> int:
+	var info := DataRegistry.get_item(item_id)
+	var base := int(info.get("base_sell_price", 10))
+	var mult := 0.85 if buyer_key == "noodle_shop" else 0.75
+	return maxi(1, int(round(float(base) * mult)))
+
+
+func sell_catch_direct(item_id: String, qty: int, buyer_key: String = "noodle_shop") -> Dictionary:
+	if qty <= 0:
+		return {"ok": false, "reason": "数量无效"}
+	var info := DataRegistry.get_item(item_id)
+	var cat := str(info.get("category", ""))
+	if cat != "game" and cat != "fish":
+		return {"ok": false, "reason": "只收购鲜活野味与河鲜"}
+	var owned := inventory.count_item(item_id)
+	var actual := mini(qty, owned)
+	if actual <= 0:
+		return {"ok": false, "reason": "包里没有该物品"}
+	var unit_p := get_direct_buyback_price(item_id, buyer_key)
+	var total := unit_p * actual
+	inventory.remove_item(item_id, actual)
+	add_cash(total)
+	economy.record_buyback_sale(item_id, actual, total)
+	EventBus.inventory_changed.emit()
+	var nm := str(info.get("name", item_id))
+	return {"ok": true, "item_id": item_id, "name": nm, "qty": actual, "unit_price": unit_p, "total": total}
+
+
 func give_daughter_gift(item_id: String) -> Dictionary:
 	if inventory.count_item(item_id) <= 0:
 		return {"ok": false}
@@ -664,6 +915,8 @@ func save_game(custom_path: String = "") -> bool:
 		"current_map_id": current_map_id,
 		"current_spawn_id": current_spawn_id,
 		"foraged_spots_today": foraged_spots_today.duplicate(),
+		"brick_shifts_today": brick_shifts_today,
+		"mountain_traps": mountain_traps.duplicate(true),
 		"owned_upgrades": owned_upgrades.duplicate(),
 		"family_flags": family_flags.duplicate(true),
 		"inventory": inventory.to_dict(),
@@ -697,6 +950,14 @@ func load_game(custom_path: String = "") -> bool:
 	current_spawn_id = str(data.get("current_spawn_id", "default"))
 	is_begging = false
 	foraged_spots_today = (data.get("foraged_spots_today", {}) as Dictionary).duplicate()
+	brick_shifts_today = int(data.get("brick_shifts_today", 0))
+	mountain_traps.clear()
+	var raw_traps: Variant = data.get("mountain_traps", [])
+	if raw_traps is Array:
+		for rt in raw_traps:
+			if rt is Dictionary:
+				mountain_traps.append((rt as Dictionary).duplicate(true))
+	_trap_seq = mountain_traps.size()
 	owned_upgrades = (data.get("owned_upgrades", {}) as Dictionary).duplicate()
 	if data.get("family_flags") is Dictionary:
 		family_flags = (data["family_flags"] as Dictionary).duplicate(true)

@@ -22,6 +22,8 @@ if ART_DIR not in sys.path:
     sys.path.insert(0, ART_DIR)
 
 from pixel_common import (  # noqa: E402
+    PALETTE_MASTER_64,
+    PALETTE_MASTER_64_SET,
     ArtCanvas,
     OUT_BLACK,
     OUT_CHARCOAL,

@@ -86,12 +86,22 @@
     "study_book",
     "cassette_tape"
   ],
+  "gear_catalog": [
+    "slingshot",
+    "snare_trap",
+    "fishing_rod",
+    "earthworm_bait"
+  ],
   "stamina": {
     "max": 100,
     "till": 6,
     "water": 4,
     "harvest": 3,
     "forage": 12,
+    "hunt_shot": 4,
+    "set_trap": 6,
+    "fish_cast": 6,
+    "brick_shift": 18,
     "sprint_per_sec": 1.2,
     "sit_recover_per_sec": 0.5
   },
@@ -149,12 +159,20 @@
     "tip_max": 4,
     "tip_chance": 0.35
   },
+  "brick_yard": {
+    "max_shifts_per_day": 4,
+    "close_minute": 1080,
+    "shift_minutes": 45,
+    "base_pay": 12,
+    "max_pay": 26
+  },
   "portraits": {
     "player": "",
     "father": "res://assets/sprites_2d/portraits/portrait_father.png",
     "daughter": "res://assets/sprites_2d/portraits/portrait_daughter.png",
     "inspector": "res://assets/sprites_2d/portraits/portrait_inspector.png",
     "worker": "res://assets/sprites_2d/portraits/portrait_worker.png",
+    "foreman": "res://assets/sprites_2d/portraits/portrait_foreman.png",
     "youth": "res://assets/sprites_2d/portraits/portrait_youth.png",
     "elder_man": "res://assets/sprites_2d/portraits/portrait_elder_man.png",
     "vendor_man": "res://assets/sprites_2d/portraits/portrait_vendor_man.png",

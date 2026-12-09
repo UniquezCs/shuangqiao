@@ -65,7 +65,7 @@ func setup_visuals(sf: SpriteFrames, shadow_tex: Texture2D) -> void:
 		sh.texture = shadow_tex
 		sh.z_index = -1
 		sh.position = Vector2(0.0, -4.0)
-		sh.scale = Vector2(0.84, 0.66)
+		sh.scale = Vector2(0.98, 0.74)
 		add_child(sh)
 
 	sprite = AnimatedSprite2D.new()

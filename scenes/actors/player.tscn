@@ -13,7 +13,7 @@ radius = 48.0
 collision_layer = 4
 collision_mask = 1
 script = ExtResource("1_player")
-metadata/shadow_scale = Vector2(0.84, 0.68)
+metadata/shadow_scale = Vector2(0.98, 0.74)
 metadata/shadow_offset = Vector2(0, -4)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
@@ -25,8 +25,8 @@ offset = Vector2(0, -112)
 [node name="HeldItemSprite" type="Sprite2D" parent="."]
 visible = false
 z_index = 1
-position = Vector2(14, -34)
-scale = Vector2(0.22, 0.22)
+position = Vector2(18, -44)
+scale = Vector2(0.25, 0.25)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 position = Vector2(0, -8)
@@ -39,7 +39,7 @@ shape = SubResource("Circ_sensor")
 
 [node name="Camera2D" type="Camera2D" parent="."]
 offset = Vector2(0, -35)
-zoom = Vector2(1.44, 1.44)
+zoom = Vector2(1, 1)
 limit_left = 340
 limit_top = 20
 limit_right = 6660

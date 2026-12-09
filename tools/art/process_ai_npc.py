@@ -18,6 +18,7 @@ from __future__ import annotations
 import argparse
 from collections import deque
 import json
+import math
 import os
 import sys
 from typing import Iterable
@@ -33,13 +34,37 @@ for p in (TOOLS_DIR, ART_DIR):
     if p not in sys.path:
         sys.path.insert(0, p)
 
+from build_character_pipeline import (  # noqa: E402
+    _binarize_alpha,
+    _clean_back_collar_white_speck,
+    _draw_fb_mannequin,
+    _draw_side_mannequin,
+    _get_font,
+    _pixelate_guide_to_art_grid,
+    _prune_outer_1px_spurs,
+    _quantize_cells_adaptive,
+    _slice_raw_strip,
+    _snap_foot_to,
+)
+from master_palette_64 import (  # noqa: E402
+    MAX_EXCEPTIONS_PER_ASSET,
+    get_allowed_palette_for_asset,
+)
+from pixel_profile import (  # noqa: E402
+    get_outline_rule,
+    get_subset_limit,
+    load_profile,
+)
 from perfect_pixel import (  # noqa: E402
     align_frames_onionskin,
+    count_missing_outline_gaps,
     estimate_sheet_period,
     filter_cell_components,
     perfect_pixelize,
     purify_outer_fringe,
     remove_bg_clean,
+    seal_missing_outline,
+    snap_to_master_subset,
     snap_to_palette,
 )
 
@@ -53,10 +78,32 @@ PORTRAITS_OUT_DIR = os.path.join(ROOT_DIR, "assets", "sprites_2d", "portraits")
 FLOOR_TILE_PATH = os.path.join(ROOT_DIR, "assets", "sprites_2d", "maps", "tiles", "tile_wood_floor.png")
 
 BG_CREAM = (255, 248, 234)
-CANVAS_ART = 64
-UPSCALE = 4
-FOOT_ART_Y = 60
-ANCHOR_PALETTE_HEX = ["#040406", "#14151B", "#202328", "#F2ECE4"]
+_ACTIVE_PROFILE_ID: str | None = None
+_PROFILE = load_profile()
+CANVAS_ART = int(_PROFILE["character"]["cell_art"])
+UPSCALE = int(_PROFILE["character"]["export_scale"])
+FOOT_ART_Y = int(_PROFILE["character"]["foot_y"])
+TARGET_ART_H = float(_PROFILE["character"]["target_art_h"])
+HEAD_LOCK_Y_MAX = int(_PROFILE["character"]["head_lock_y_max"])
+PORTRAIT_ART = int(_PROFILE.get("canvas_sizes", {}).get("portrait_art", [CANVAS_ART, CANVAS_ART])[0])
+PORTRAIT_UPSCALE = int(_PROFILE.get("export_blocks", {}).get("portraits", UPSCALE))
+ANCHOR_PALETTE_HEX = list(_PROFILE["palette_cfg"]["colors"][:6])
+
+
+def _apply_profile(profile_id: str | None) -> dict:
+    global _ACTIVE_PROFILE_ID, _PROFILE, CANVAS_ART, UPSCALE, FOOT_ART_Y, TARGET_ART_H
+    global HEAD_LOCK_Y_MAX, PORTRAIT_ART, PORTRAIT_UPSCALE, ANCHOR_PALETTE_HEX
+    _ACTIVE_PROFILE_ID = profile_id
+    _PROFILE = load_profile(profile_id)
+    CANVAS_ART = int(_PROFILE["character"]["cell_art"])
+    UPSCALE = int(_PROFILE["character"]["export_scale"])
+    FOOT_ART_Y = int(_PROFILE["character"]["foot_y"])
+    TARGET_ART_H = float(_PROFILE["character"]["target_art_h"])
+    HEAD_LOCK_Y_MAX = int(_PROFILE["character"]["head_lock_y_max"])
+    PORTRAIT_ART = int(_PROFILE.get("canvas_sizes", {}).get("portrait_art", [CANVAS_ART, CANVAS_ART])[0])
+    PORTRAIT_UPSCALE = int(_PROFILE.get("export_blocks", {}).get("portraits", UPSCALE))
+    ANCHOR_PALETTE_HEX = list(_PROFILE["palette_cfg"]["colors"][:6])
+    return _PROFILE
 
 
 def _hex_to_rgb(hx: str) -> tuple[int, int, int]:
@@ -201,6 +248,51 @@ def _draw_silhouette_3view_guide(scale_factor: float = 1.0) -> Image.Image:
 
 def cmd_prep_guides(scratch_dir: str) -> None:
     os.makedirs(scratch_dir, exist_ok=True)
+    if _PROFILE["id"] != "scheme_a_64":
+        char_cfg = _PROFILE["character"]
+        art_size = int(char_cfg["cell_art"])
+        cell_px = int(char_cfg["guide_cell_px"])
+        foot_art_y = int(char_cfg["foot_y"])
+        gscale = float(cell_px) / float(art_size)
+        g_foot_y = (float(foot_art_y) + 1.0) * gscale
+        lm = dict(char_cfg["landmarks"])
+        lm["foot_art_y"] = float(foot_art_y)
+        phases = [0.0, math.pi * 0.5, math.pi, math.pi * 1.5]
+        for kind in ("walk", "run"):
+            amp_hip = 0.90 if kind == "run" else 0.62
+            amp_knee = 0.92 if kind == "run" else 0.65
+            amp_arm = 0.92 if kind == "run" else 0.65
+            amp_lift = (3.2 if kind == "run" else 2.5) * gscale
+            amp_sw = (2.4 if kind == "run" else 1.75) * gscale
+            amp_bob = (1.1 if kind == "run" else 0.75) * gscale
+            lean = 0.22 if kind == "run" else 0.0
+
+            im_r = Image.new("RGB", (4 * cell_px, cell_px), BG_CREAM)
+            dr = ImageDraw.Draw(im_r)
+            for k, ph in enumerate(phases):
+                bob = max(0.0, math.cos(2.0 * ph)) * amp_bob
+                _draw_side_mannequin(
+                    dr, k * cell_px + cell_px * 0.5, gscale, lm, g_foot_y, bob,
+                    -amp_hip * math.cos(ph), max(0.0, math.sin(ph)) * amp_knee,
+                    amp_hip * math.cos(ph), max(0.0, -math.sin(ph)) * amp_knee,
+                    amp_arm * math.cos(ph), -amp_arm * math.cos(ph), lean=lean,
+                )
+            _pixelate_guide_to_art_grid(im_r, 4, art_size, cell_px).save(os.path.join(scratch_dir, f"guide_npc_{kind}_right_4f.png"))
+
+            for d in ("down", "up"):
+                im_fb = Image.new("RGB", (4 * cell_px, cell_px), BG_CREAM)
+                dfb = ImageDraw.Draw(im_fb)
+                for k, ph in enumerate(phases):
+                    bob = max(0.0, math.cos(2.0 * ph)) * amp_bob
+                    _draw_fb_mannequin(
+                        dfb, k * cell_px + cell_px * 0.5, gscale, lm, g_foot_y, d, bob,
+                        max(0.0, math.sin(ph)) * amp_lift, max(0.0, -math.sin(ph)) * amp_lift,
+                        -amp_sw * math.cos(ph), amp_sw * math.cos(ph),
+                    )
+                _pixelate_guide_to_art_grid(im_fb, 4, art_size, cell_px).save(os.path.join(scratch_dir, f"guide_npc_{kind}_{d}_4f.png"))
+        print(f"[prep-guides ({_PROFILE['id']})] Wrote 4f blocky walk/run guides into {scratch_dir}")
+        return
+
     # 1. 3-view guides (adult 1.0x ~55 art px, child 0.87x ~48 art px)
     g3_adult = _draw_silhouette_3view_guide(1.0).convert("RGB")
     g3_child = _draw_silhouette_3view_guide(48.0 / 55.0).convert("RGB")
@@ -472,7 +564,7 @@ def _find_universal_collar_row(arr: np.ndarray) -> int:
     fg = arr[:, :, 3] > 0
     ys = np.where(fg)[0]
     if not len(ys):
-        return 27
+        return HEAD_LOCK_Y_MAX
     y_top = int(ys.min())
     y_bot = int(ys.max())
     h = max(12, y_bot - y_top + 1)
@@ -481,9 +573,11 @@ def _find_universal_collar_row(arr: np.ndarray) -> int:
     r1 = min(CANVAS_ART - 6, y_top + int(round(h * 0.46)))
     best_y = y_top + int(round(h * 0.39))
     best_cnt = 999
+    cx0 = max(0, int(round(CANVAS_ART * 0.31)))
+    cx1 = min(CANVAS_ART, int(round(CANVAS_ART * 0.69)))
     for y in range(r0, r1 + 1):
-        # Count central core opaque pixels [22..42] so side pigtails/braids don't distort neck width
-        cnt = int(np.sum(fg[y, 20:44]))
+        # Count central core opaque pixels so side pigtails/braids don't distort neck width
+        cnt = int(np.sum(fg[y, cx0:cx1]))
         if 2 <= cnt < best_cnt:
             best_cnt = cnt
             best_y = y
@@ -514,7 +608,7 @@ def _lock_npc_head_from_idle(
     head_mask = idle_fg & (yy < idle_collar_y)
     src_ys, src_xs = np.where(head_mask)
     _, idle_nxs = np.where(idle_fg[idle_collar_y:min(CANVAS_ART, idle_collar_y + 4), :])
-    idle_neck_cx = float(idle_nxs.mean()) if len(idle_nxs) else 32.0
+    idle_neck_cx = float(idle_nxs.mean()) if len(idle_nxs) else (CANVAS_ART * 0.5)
 
     locked: list[Image.Image] = []
     for fi, fr in enumerate(frames):
@@ -536,8 +630,9 @@ def _lock_npc_head_from_idle(
         dy = max(dy, frame_collar_y - idle_collar_y)
 
         # Erase old walk frame head strictly above collar line so shoulders/collar stay intact
-        erase = yy < frame_collar_y
-        if direction == "right":
+        erase_y = max(frame_collar_y, HEAD_LOCK_Y_MAX + 1 + dy) if _PROFILE["id"] != "scheme_a_64" else frame_collar_y
+        erase = yy < min(CANVAS_ART, erase_y)
+        if direction == "right" and _PROFILE["id"] == "scheme_a_64":
             # In side profile, clean chin tip area only slightly at collar line
             erase |= (yy == frame_collar_y) & (xx >= int(round(frame_neck_cx)))
         fr_arr[erase] = 0
@@ -572,13 +667,15 @@ def _render_vs_player_preview(
     npc_views: list[Image.Image],
     out_path: str,
     palette_count: int,
+    player_walk_path: str | None = None,
 ) -> None:
     """Renders Protagonist (Down/Right/Up) vs NPC (Down/Right/Up) at 4x on checker & wood floor."""
-    p_sheet = Image.open(PLAYER_WALK_PATH).convert("RGBA")
-    # Protagonist Col 0 Down (y=0), Left (y=512 flipped -> Right), Up (y=768)
-    p_down = p_sheet.crop((0, 0, 256, 256))
-    p_right = p_sheet.crop((0, 512, 256, 768))
-    p_up = p_sheet.crop((0, 768, 256, 1024))
+    p_path = player_walk_path if (player_walk_path and os.path.isfile(player_walk_path)) else PLAYER_WALK_PATH
+    p_sheet = Image.open(p_path).convert("RGBA")
+    p_cell = max(16, p_sheet.height // 4)
+    p_down = p_sheet.crop((0, 0, p_cell, p_cell)).resize((256, 256), Image.Resampling.NEAREST)
+    p_right = p_sheet.crop((0, p_cell * 2, p_cell, p_cell * 3)).resize((256, 256), Image.Resampling.NEAREST)
+    p_up = p_sheet.crop((0, p_cell * 3, p_cell, p_cell * 4)).resize((256, 256), Image.Resampling.NEAREST)
     p_views = [p_down, p_right, p_up]
 
     floor_tile = None
@@ -628,26 +725,80 @@ def _render_vs_player_preview(
     canvas.convert("RGB").save(out_path)
 
 
-def cmd_build_3view(npc_id: str, raw_img_path: str, target_h: float, scratch_dir: str) -> None:
+def _parse_exception_colors(raw: str | None) -> list[str] | None:
+    if not raw:
+        return None
+    cols = [c.strip().upper() for c in str(raw).split(",") if c.strip()]
+    if len(cols) > MAX_EXCEPTIONS_PER_ASSET:
+        raise ValueError(f"At most {MAX_EXCEPTIONS_PER_ASSET} exception colors allowed, got {len(cols)}")
+    return cols
+
+
+def cmd_build_3view(
+    npc_id: str,
+    raw_img_path: str,
+    target_h: float,
+    scratch_dir: str,
+    use_master_palette: bool = True,
+    exception_colors: list[str] | None = None,
+    player_walk_path: str | None = None,
+) -> None:
     os.makedirs(scratch_dir, exist_ok=True)
-    raw = Image.open(raw_img_path).convert("RGB")
-    views_art, period = _process_strip_cells(raw, n_cells=3, expected_art_h=target_h)
-    palette = _extract_tailored_palette(views_art, max_colors=28)
+    if _PROFILE["id"] != "scheme_a_64":
+        cells = _slice_raw_strip(raw_img_path, 3)
+        q_views = _quantize_cells_adaptive(cells, ["down", "right", "up"], _PROFILE, f"npc3v:{npc_id}")
+        aligned = align_frames_onionskin(q_views, canvas_art=CANVAS_ART, foot_y=FOOT_ART_Y + 1, allow_nearest_resize=False)
+        head_y_max = int(_PROFILE["character"]["head_lock_y_max"])
+        waist_y = int(round(float(_PROFILE["character"]["landmarks"]["waist_y"])))
+        views_art = []
+        for nm, f in zip(("down", "right", "up"), aligned):
+            f2 = _binarize_alpha(_snap_foot_to(_fill_enclosed_pinholes(f), FOOT_ART_Y))
+            if nm == "up":
+                f2 = _clean_back_collar_white_speck(f2, head_y_max=head_y_max, waist_y=waist_y)
+            views_art.append(f2)
+        period = (0.0, 0.0)
+    else:
+        raw = Image.open(raw_img_path).convert("RGB")
+        views_art, period = _process_strip_cells(raw, n_cells=3, expected_art_h=target_h)
+    if use_master_palette:
+        rel_npc = f"npcs/{npc_id}_sheet.png"
+        raw_strip = Image.new("RGBA", (CANVAS_ART * 3, CANVAS_ART), (0, 0, 0, 0))
+        for i, v in enumerate(views_art):
+            raw_strip.paste(v, (i * CANVAS_ART, 0), v)
+        allowed = get_allowed_palette_for_asset(rel_npc, exception_colors, profile=_PROFILE)
+        max_npc_c = get_subset_limit(rel_npc, _PROFILE)
+        _, palette = snap_to_master_subset(
+            raw_strip,
+            max_colors=max_npc_c,
+            allowed_palette=allowed,
+            protect_outer_pale=True,
+            face_weight=True,
+        )
+    else:
+        palette = _extract_tailored_palette(views_art, max_colors=24)
     views_locked = [
         _fill_enclosed_pinholes(_clean_outer_pale_edge(snap_to_palette(v, palette)))
         for v in views_art
     ]
-    views_locked = [_clean_outer_pale_edge(snap_to_palette(v, palette)) for v in views_locked]
+    actor_rule = get_outline_rule("npcs/sheet.png", _PROFILE)
+    views_locked = [
+        seal_missing_outline(
+            _clean_outer_pale_edge(snap_to_palette(v, palette)),
+            outline_hex=str(actor_rule.get("seal_hex", "auto")),
+            luma_thresh=float(actor_rule.get("luma_max", 45.0)),
+        )
+        for v in views_locked
+    ]
 
-    # Save 192x64 1:1 art px master 3-view
+    # Save 1:1 art px master 3-view
     art_strip = Image.new("RGBA", (CANVAS_ART * 3, CANVAS_ART), (0, 0, 0, 0))
     for i, v in enumerate(views_locked):
         art_strip.paste(v, (i * CANVAS_ART, 0), v)
     art_out = os.path.join(scratch_dir, f"npc_{npc_id}_3view_art.png")
     art_strip.save(art_out)
 
-    # Save 5x reference strip on #FFF8EA for downstream walk/portrait generation
-    ref_scale = 5
+    # Save reference strip on #FFF8EA for downstream walk/portrait generation
+    ref_scale = max(5, 256 // CANVAS_ART)
     margin = 20
     ref_img = Image.new(
         "RGB",
@@ -659,26 +810,35 @@ def cmd_build_3view(npc_id: str, raw_img_path: str, target_h: float, scratch_dir
     ref_out = os.path.join(scratch_dir, f"ref_npc_{npc_id}_3view.png")
     ref_img.save(ref_out)
 
-    # Save palette JSON
+    # Also save isolated single-direction 256px references so directional strips never turn sideways
+    single_dim = max(256, CANVAS_ART * max(4, 256 // CANVAS_ART))
+    art_sq = CANVAS_ART * max(4, 224 // CANVAS_ART)
+    pad_sq = (single_dim - art_sq) // 2
+    for dname, view_im in zip(("down", "right", "up"), views_locked):
+        s_img = Image.new("RGBA", (single_dim, single_dim), BG_CREAM + (255,))
+        s_img.alpha_composite(view_im.resize((art_sq, art_sq), Image.Resampling.NEAREST), (pad_sq, pad_sq))
+        s_img.convert("RGB").save(os.path.join(scratch_dir, f"ref_npc_{npc_id}_{dname}.png"))
+
     pal_out = os.path.join(scratch_dir, f"pal_npc_{npc_id}.json")
     with open(pal_out, "w", encoding="utf-8") as f:
         json.dump(palette, f, indent=2)
 
-    # Save player comparison preview
     prev_out = os.path.join(scratch_dir, f"preview_{npc_id}_vs_player.png")
-    _render_vs_player_preview(npc_id, views_locked, prev_out, len(palette))
+    _render_vs_player_preview(npc_id, views_locked, prev_out, len(palette), player_walk_path=player_walk_path)
 
     metrics = _audit_rgba_metrics(art_strip)
+    gap_res = count_missing_outline_gaps(art_strip, luma_thresh=float(actor_rule.get("luma_max", 45.0)), cell_size=(CANVAS_ART, CANVAS_ART))
     heights = []
     for v in views_locked:
         ys = np.where(np.array(v)[:, :, 3] > 0)[0]
         heights.append(int(ys.max() - ys.min() + 1) if len(ys) else 0)
     print(
-        f"[build-3view] {npc_id}: period=({period[0]:.2f},{period[1]:.2f}), heights={heights}, "
-        f"colors={metrics['colors']}, semi_alpha={metrics['semi_alpha']}, outer_pale={metrics['outer_pale']}"
+        f"[build-3view ({_PROFILE['id']})] {npc_id}: period=({period[0]:.2f},{period[1]:.2f}), heights={heights}, "
+        f"colors={metrics['colors']}, semi_alpha={metrics['semi_alpha']}, outer_pale={metrics['outer_pale']}, gaps={gap_res['gap_count']}"
     )
-    if metrics["colors"] > 32 or metrics["semi_alpha"] > 0 or metrics["outer_pale"] > 0:
-        raise RuntimeError(f"3-view audit failed for {npc_id}: {metrics}")
+    max_npc_c = get_subset_limit(f"npcs/{npc_id}_sheet.png", _PROFILE)
+    if metrics["colors"] > max_npc_c or metrics["semi_alpha"] > 0 or metrics["outer_pale"] > 0 or gap_res["gap_count"] > 0:
+        raise RuntimeError(f"3-view audit failed for {npc_id}: {metrics}, gaps={gap_res['gap_count']}")
 
 
 def _save_walk_gif(rows_art: list[list[Image.Image]], out_gif: str, fps: float = 6.0) -> None:
@@ -699,6 +859,28 @@ def _save_walk_gif(rows_art: list[list[Image.Image]], out_gif: str, fps: float =
         duration=int(round(1000.0 / fps)),
         loop=0,
     )
+
+
+def _save_walk_qa(rows_art: list[list[Image.Image]], out_qa: str, npc_id: str) -> None:
+    z = max(2, 192 // CANVAS_ART)
+    cw, ch = CANVAS_ART * z, CANVAS_ART * z
+    lw, hdr = 110, 34
+    n_cols = len(rows_art[0])
+    qa = Image.new("RGB", (lw + n_cols * cw, hdr + len(rows_art) * ch), BG_CREAM)
+    qd = ImageDraw.Draw(qa)
+    font = _get_font(16)
+    qd.rectangle([0, 0, qa.width, hdr], fill=(34, 36, 44))
+    for c in range(n_cols):
+        qd.text((lw + c * cw + cw // 3, 7), f"F{c}", fill=(250, 242, 210), font=font)
+    for r, (dname, seq) in enumerate(zip(("DOWN", "RIGHT", "UP"), rows_art)):
+        y0 = hdr + r * ch
+        qd.rectangle([0, y0, lw, y0 + ch], fill=(44, 46, 54))
+        qd.text((16, y0 + ch // 2 - 10), f"{npc_id[:8]} {dname}", fill=(250, 242, 210), font=font)
+        for c, f in enumerate(seq):
+            tile = Image.new("RGBA", (cw, ch), BG_CREAM + (255,))
+            tile.alpha_composite(f.resize((cw, ch), Image.Resampling.NEAREST))
+            qa.paste(tile.convert("RGB"), (lw + c * cw, y0))
+    qa.save(out_qa)
 
 
 def cmd_build_walk(
@@ -729,28 +911,46 @@ def cmd_build_walk(
 
     dir_inputs = [("down", raw_down), ("right", raw_right), ("up", raw_up)]
     rows_art: list[list[Image.Image]] = []
+    head_y_max = int(_PROFILE["character"]["head_lock_y_max"])
+    waist_y = int(round(float(_PROFILE["character"]["landmarks"]["waist_y"])))
 
     for direction, path in dir_inputs:
-        raw = Image.open(path).convert("RGB")
-        # AI 1x4 guide sequence is [Stride A (0), Passing A (1), Stride B (2), Passing B (3)]
-        gen_cells, period = _process_strip_cells(
-            raw,
-            n_cells=4,
-            expected_art_h=target_h,
-            remove_interior_holes=True,
-            hole_tol=8.0,
-        )
-        gen_cells = [snap_to_palette(c, palette) for c in gen_cells]
+        if _PROFILE["id"] != "scheme_a_64":
+            cells = _slice_raw_strip(path, 4)
+            q_frames = _quantize_cells_adaptive(cells, [direction] * 4, _PROFILE, f"npc_{npc_id}:{direction}")
+            aligned = align_frames_onionskin(q_frames, canvas_art=CANVAS_ART, foot_y=FOOT_ART_Y + 1, allow_nearest_resize=False)
+            gen_cells = []
+            for f in aligned:
+                f2 = _binarize_alpha(_snap_foot_to(_fill_enclosed_pinholes(f), FOOT_ART_Y))
+                if direction == "up":
+                    f2 = _clean_back_collar_white_speck(f2, head_y_max=head_y_max, waist_y=waist_y)
+                gen_cells.append(snap_to_palette(f2, palette))
+            period = (0.0, 0.0)
+        else:
+            raw = Image.open(path).convert("RGB")
+            gen_cells, period = _process_strip_cells(
+                raw,
+                n_cells=4,
+                expected_art_h=target_h,
+                remove_interior_holes=True,
+                hole_tol=8.0,
+            )
+            gen_cells = [snap_to_palette(c, palette) for c in gen_cells]
         if use_master_col0:
-            # Map sheet columns so col 0 is clean standing Idle (used by `idle_*` in .tres),
-            # col 1 = Stride A, col 2 = Passing, col 3 = Stride B -> smooth 4f walk loop!
-            seq = [
-                idle_views[direction].copy(),
-                gen_cells[0],
-                gen_cells[1],
-                gen_cells[2],
-            ]
-            # Lock heads on moving frames (1, 2, 3) to Master Idle head
+            if _PROFILE["id"] != "scheme_a_64" and direction in ("down", "up"):
+                seq = [
+                    idle_views[direction].copy(),
+                    gen_cells[1],
+                    gen_cells[2],
+                    gen_cells[3],
+                ]
+            else:
+                seq = [
+                    idle_views[direction].copy(),
+                    gen_cells[0],
+                    gen_cells[1],
+                    gen_cells[2],
+                ]
             locked_moving = _lock_npc_head_from_idle(
                 seq[1:],
                 idle_views[direction],
@@ -759,7 +959,6 @@ def cmd_build_walk(
             )
             seq = [seq[0]] + [snap_to_palette(f, palette) for f in locked_moving]
         else:
-            # For run sheets, keep all 4 running poses (do not insert standing idle at col 0)
             locked = _lock_npc_head_from_idle(
                 gen_cells,
                 idle_views[direction],
@@ -775,34 +974,54 @@ def cmd_build_walk(
             hs.append(int(ys.max() - ys.min() + 1) if len(ys) else 0)
         print(f"  [{npc_id} {direction}] period=({period[0]:.2f},{period[1]:.2f}), frame_heights={hs}")
 
+    actor_rule = get_outline_rule(f"npcs/{npc_id}_sheet.png", _PROFILE)
     sheet_art = Image.new("RGBA", (CANVAS_ART * 4, CANVAS_ART * 3), (0, 0, 0, 0))
     for r, row_frames in enumerate(rows_art):
         for c, fr in enumerate(row_frames):
-            sheet_art.paste(fr, (c * CANVAS_ART, r * CANVAS_ART), fr)
+            sealed = seal_missing_outline(
+                fr,
+                outline_hex=str(actor_rule.get("seal_hex", "auto")),
+                luma_thresh=float(actor_rule.get("luma_max", 45.0)),
+            )
+            sheet_art.paste(sealed, (c * CANVAS_ART, r * CANVAS_ART), sealed)
 
-    sheet_256 = sheet_art.resize((CANVAS_ART * 4 * UPSCALE, CANVAS_ART * 3 * UPSCALE), Image.Resampling.NEAREST)
-    dest_path = out_sheet or os.path.join(NPCS_OUT_DIR, f"{npc_id}_sheet.png")
-    sheet_256.save(dest_path)
-
-    metrics = _audit_rgba_metrics(sheet_256)
-    print(
-        f"[build-walk] Wrote {dest_path} ({sheet_256.size[0]}x{sheet_256.size[1]}) | "
-        f"colors={metrics['colors']} | semi_alpha={metrics['semi_alpha']} | outer_pale={metrics['outer_pale']}"
+    sheet_out = (
+        sheet_art.resize((CANVAS_ART * 4 * UPSCALE, CANVAS_ART * 3 * UPSCALE), Image.Resampling.NEAREST)
+        if UPSCALE > 1
+        else sheet_art
     )
-    if metrics["colors"] > 32 or metrics["semi_alpha"] > 0 or metrics["outer_pale"] > 0:
-        raise RuntimeError(f"Walk sheet audit failed for {dest_path}: {metrics}")
+    dest_path = out_sheet or os.path.join(NPCS_OUT_DIR, f"{npc_id}_sheet.png")
+    os.makedirs(os.path.dirname(os.path.abspath(dest_path)), exist_ok=True)
+    sheet_out.save(dest_path)
+
+    metrics = _audit_rgba_metrics(sheet_out)
+    gap_res = count_missing_outline_gaps(sheet_art, luma_thresh=float(actor_rule.get("luma_max", 45.0)), cell_size=(CANVAS_ART, CANVAS_ART))
+    max_npc_c = get_subset_limit(f"npcs/{npc_id}_sheet.png", _PROFILE)
+    print(
+        f"[build-walk ({_PROFILE['id']})] Wrote {dest_path} ({sheet_out.size[0]}x{sheet_out.size[1]}) | "
+        f"colors={metrics['colors']}/{max_npc_c} | semi_alpha={metrics['semi_alpha']} | outer_pale={metrics['outer_pale']} | gaps={gap_res['gap_count']}"
+    )
+    if metrics["colors"] > max_npc_c or metrics["semi_alpha"] > 0 or metrics["outer_pale"] > 0 or gap_res["gap_count"] > 0:
+        raise RuntimeError(f"Walk sheet audit failed for {dest_path}: {metrics}, gaps={gap_res['gap_count']}")
 
     tag = "run" if not use_master_col0 else "walk"
     _save_walk_gif(rows_art, os.path.join(scratch_dir, f"anim_{npc_id}_{tag}.gif"), fps=6.0)
+    _save_walk_qa(rows_art, os.path.join(scratch_dir, f"qa_{npc_id}_{tag}.png"), npc_id)
 
 
-def cmd_build_portrait(npc_id: str, raw_portrait: str, scratch_dir: str) -> None:
+def cmd_build_portrait(
+    npc_id: str,
+    raw_portrait: str,
+    scratch_dir: str,
+    use_master_palette: bool = True,
+    exception_colors: list[str] | None = None,
+    out_file: str | None = None,
+) -> None:
     os.makedirs(PORTRAITS_OUT_DIR, exist_ok=True)
     raw = Image.open(raw_portrait).convert("RGB")
     clean = remove_bg_clean(raw, tol=44.0, remove_interior_holes=False)
     clean = filter_cell_components(clean, keep_largest_cc=True)
 
-    # Crop tight around bust
     arr = np.array(clean, dtype=np.uint8)
     fg = arr[:, :, 3] > 0
     if not np.any(fg):
@@ -810,49 +1029,74 @@ def cmd_build_portrait(npc_id: str, raw_portrait: str, scratch_dir: str) -> None
     ys, xs = np.where(fg)
     crop = clean.crop((int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
 
-    # Quantize onto clean 64x64 art grid anchored to bottom
-    sp = estimate_sheet_period([crop], min_p=2.5, max_p=24.0, expected_art_h=58.0)
+    exp_ph = max(24.0, float(PORTRAIT_ART) - 4.0)
+    sp = estimate_sheet_period([crop], min_p=2.5, max_p=max(24.0, crop.height / max(16.0, exp_ph * 0.7)), expected_art_h=exp_ph)
     art, _ = perfect_pixelize(
         crop,
         forced_period=sp,
-        palette_merge_dist=6.0,
+        palette_merge_dist=4.5,
         preserve_interior=True,
         skip_fringe=True,
     )
+    if _PROFILE["id"] != "scheme_a_64":
+        art = _prune_outer_1px_spurs(art)
     art = _clean_outer_pale_edge(art)
 
-    # Fit into 64x64 art canvas bottom-aligned (portrait bust fills frame cleanly up to 62px wide / 60px tall)
+    max_pw = max(8, PORTRAIT_ART - 2)
+    max_ph = max(8, PORTRAIT_ART - 4)
     aw, ah = art.size
-    if aw > 62 or ah > 60:
-        scale = min(62.0 / aw, 60.0 / ah)
+    if aw > max_pw or ah > max_ph:
+        scale = min(float(max_pw) / aw, float(max_ph) / ah)
         art = art.resize((max(8, int(round(aw * scale))), max(8, int(round(ah * scale)))), Image.Resampling.NEAREST)
-    can = Image.new("RGBA", (CANVAS_ART, CANVAS_ART), (0, 0, 0, 0))
-    dx = (CANVAS_ART - art.width) // 2
-    dy = CANVAS_ART - art.height
+    can = Image.new("RGBA", (PORTRAIT_ART, PORTRAIT_ART), (0, 0, 0, 0))
+    dx = (PORTRAIT_ART - art.width) // 2
+    dy = PORTRAIT_ART - art.height
     can.paste(art, (dx, dy), art)
     can = _fill_enclosed_pinholes(_clean_outer_pale_edge(can))
 
-    palette = _extract_tailored_palette([can], max_colors=30)
-    can = snap_to_palette(can, palette)
-    can = _clean_outer_pale_edge(can)
-    can = snap_to_palette(can, palette)
+    rel_port = f"portraits/portrait_{npc_id}.png"
+    max_port_c = get_subset_limit(rel_port, _PROFILE)
+    if use_master_palette:
+        allowed = get_allowed_palette_for_asset(rel_port, exception_colors, profile=_PROFILE)
+        can, _palette = snap_to_master_subset(
+            can,
+            max_colors=max_port_c,
+            allowed_palette=allowed,
+            protect_outer_pale=True,
+            face_weight=True,
+        )
+    else:
+        palette = _extract_tailored_palette([can], max_colors=min(30, max_port_c))
+        can = snap_to_palette(can, palette)
+        can = _clean_outer_pale_edge(can)
+        can = snap_to_palette(can, palette)
+    port_rule = get_outline_rule(rel_port, _PROFILE)
+    can = seal_missing_outline(
+        can,
+        outline_hex=str(port_rule.get("seal_hex", "auto")),
+        luma_thresh=float(port_rule.get("luma_max", 45.0)),
+    )
 
-    out_256 = can.resize((256, 256), Image.Resampling.NEAREST)
-    dest_path = os.path.join(PORTRAITS_OUT_DIR, f"portrait_{npc_id}.png")
+    out_dim = PORTRAIT_ART * PORTRAIT_UPSCALE
+    out_256 = can.resize((out_dim, out_dim), Image.Resampling.NEAREST) if PORTRAIT_UPSCALE > 1 else can
+    dest_path = out_file or os.path.join(PORTRAITS_OUT_DIR, f"portrait_{npc_id}.png")
+    os.makedirs(os.path.dirname(os.path.abspath(dest_path)), exist_ok=True)
     out_256.save(dest_path)
 
     metrics = _audit_rgba_metrics(out_256)
+    gap_res = count_missing_outline_gaps(can, luma_thresh=float(port_rule.get("luma_max", 45.0)), cell_size=(PORTRAIT_ART, PORTRAIT_ART))
     print(
-        f"[build-portrait] Wrote {dest_path} (256x256, period=({sp[0]:.2f},{sp[1]:.2f})) | "
-        f"colors={metrics['colors']} | semi_alpha={metrics['semi_alpha']} | outer_pale={metrics['outer_pale']}"
+        f"[build-portrait ({_PROFILE['id']})] Wrote {dest_path} ({out_dim}x{out_dim}, period=({sp[0]:.2f},{sp[1]:.2f})) | "
+        f"colors={metrics['colors']}/{max_port_c} | semi_alpha={metrics['semi_alpha']} | outer_pale={metrics['outer_pale']} | gaps={gap_res['gap_count']}"
     )
-    if metrics["colors"] > 32 or metrics["semi_alpha"] > 0 or metrics["outer_pale"] > 0:
-        raise RuntimeError(f"Portrait audit failed for {dest_path}: {metrics}")
+    if metrics["colors"] > max_port_c or metrics["semi_alpha"] > 0 or metrics["outer_pale"] > 0 or gap_res["gap_count"] > 0:
+        raise RuntimeError(f"Portrait audit failed for {dest_path}: {metrics}, gaps={gap_res['gap_count']}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="AI-to-Pixel NPC & Portrait Processor")
     parser.add_argument("--scratch-dir", default=DEFAULT_SCRATCH_DIR)
+    parser.add_argument("--profile", default=None, help="Pixel profile id (default: data/pixel_profiles/active.json)")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("prep-guides", help="Prepare adult/child 3-view and 4f walk/run guides")
@@ -860,42 +1104,65 @@ def main() -> None:
     p3 = sub.add_parser("build-3view", help="Process AI 1x3 turnaround into master 3-view & palette")
     p3.add_argument("npc_id")
     p3.add_argument("raw_img")
-    p3.add_argument("--target-h", type=float, default=55.0)
+    p3.add_argument("--target-h", type=float, default=None)
+    p3.add_argument("--player-walk", default=None)
+    p3.add_argument("--exception-colors", default=None, help="Comma-separated #RRGGBB exceptions")
+    p3.add_argument("--legacy-free-palette", action="store_true")
 
-    pw = sub.add_parser("build-walk", help="Process AI 1x4 walk/run strips into 1024x768 sheet")
+    pw = sub.add_parser("build-walk", help="Process AI 1x4 walk/run strips into sheet")
     pw.add_argument("npc_id")
     pw.add_argument("raw_down")
     pw.add_argument("raw_right")
     pw.add_argument("raw_up")
-    pw.add_argument("--target-h", type=float, default=55.0)
+    pw.add_argument("--target-h", type=float, default=None)
     pw.add_argument("--out-sheet", default=None)
     pw.add_argument("--no-master-col0", action="store_true")
 
-    pp = sub.add_parser("build-portrait", help="Process AI bust portrait into 256x256 portrait PNG")
+    pp = sub.add_parser("build-portrait", help="Process AI bust portrait into portrait PNG")
     pp.add_argument("npc_id")
     pp.add_argument("raw_portrait")
+    pp.add_argument("--out-file", default=None)
+    pp.add_argument("--exception-colors", default=None, help="Comma-separated #RRGGBB exceptions")
+    pp.add_argument("--legacy-free-palette", action="store_true")
 
     args_in = list(sys.argv[1:])
     if args_in and args_in[0] in ("--prep-guides", "--build-3view", "--build-walk", "--build-portrait"):
         args_in[0] = args_in[0][2:]
     args = parser.parse_args(args_in)
+    _apply_profile(args.profile)
+    eff_target_h = float(args.target_h) if getattr(args, "target_h", None) is not None else TARGET_ART_H
     if args.cmd == "prep-guides":
         cmd_prep_guides(args.scratch_dir)
     elif args.cmd == "build-3view":
-        cmd_build_3view(args.npc_id, args.raw_img, args.target_h, args.scratch_dir)
+        cmd_build_3view(
+            args.npc_id,
+            args.raw_img,
+            eff_target_h,
+            args.scratch_dir,
+            use_master_palette=not args.legacy_free_palette,
+            exception_colors=_parse_exception_colors(args.exception_colors),
+            player_walk_path=args.player_walk,
+        )
     elif args.cmd == "build-walk":
         cmd_build_walk(
             args.npc_id,
             args.raw_down,
             args.raw_right,
             args.raw_up,
-            args.target_h,
+            eff_target_h,
             args.scratch_dir,
             out_sheet=args.out_sheet,
             use_master_col0=not args.no_master_col0,
         )
     elif args.cmd == "build-portrait":
-        cmd_build_portrait(args.npc_id, args.raw_portrait, args.scratch_dir)
+        cmd_build_portrait(
+            args.npc_id,
+            args.raw_portrait,
+            args.scratch_dir,
+            use_master_palette=not args.legacy_free_palette,
+            exception_colors=_parse_exception_colors(args.exception_colors),
+            out_file=args.out_file,
+        )
 
 
 if __name__ == "__main__":

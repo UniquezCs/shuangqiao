@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dr18oq0qve3ux"
-path="res://.godot/imported/prop_pedicab.png-01df44439c9a0ed004168b76a7244ee6.ctex"
+uid="uid://cj5ebs8yk31ep"
+path="res://.godot/imported/earthworm_bait.png-6b165bf7c5ff35c899c539376f81cd5e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites_2d/town/prop_pedicab.png"
-dest_files=["res://.godot/imported/prop_pedicab.png-01df44439c9a0ed004168b76a7244ee6.ctex"]
+source_file="res://assets/sprites_2d/items/earthworm_bait.png"
+dest_files=["res://.godot/imported/earthworm_bait.png-6b165bf7c5ff35c899c539376f81cd5e.ctex"]
 
 [params]
 

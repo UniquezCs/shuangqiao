@@ -3,7 +3,7 @@ extends RefCounted
 ## Layout & prop definitions for 2400x1500 strictly orthographic 2.5D 家门前菜地 courtyard.
 
 const MAP_SIZE := Vector2(2400.0, 1500.0)
-const CAMERA_ZOOM := Vector2(1.44, 1.44)
+const CAMERA_ZOOM := Vector2(1.0, 1.0)
 
 const GRID_COLS: int = 8
 const GRID_ROWS: int = 3
@@ -35,10 +35,8 @@ const TEX_PATHS := {
 	"fence_h": "res://assets/sprites_2d/yard/yard_bamboo_fence_h.png",
 	"fence_v": "res://assets/sprites_2d/yard/yard_bamboo_fence_v.png",
 	"laundry": "res://assets/sprites_2d/yard/yard_laundry_rack.png",
-	"mill": "res://assets/sprites_2d/yard/yard_stone_mill.png",
 	"osmanthus": "res://assets/sprites_2d/town/prop_osmanthus_tree.png",
 	"bench": "res://assets/sprites_2d/town/prop_wooden_bench.png",
-	"bike": "res://assets/sprites_2d/town/prop_vintage_bicycle.png",
 	"crates": "res://assets/sprites_2d/town/prop_cargo_crates.png",
 	"water_pump": "res://assets/sprites_2d/town/prop_water_pump.png",
 	"ceramic_jar": "res://assets/sprites_2d/town/prop_ceramic_jar.png",
@@ -69,9 +67,9 @@ const STRUCTURES_AND_PROPS := [
 		"id": "tool_shed",
 		"tex": "tool_shed",
 		"pos": Vector2(1865.0, 505.0),
-		"target_w": 235.0,
-		"col_size": Vector2(204.0, 74.0),
-		"col_offset": Vector2(0.0, -34.0),
+		"target_w": 320.0,
+		"col_size": Vector2(280.0, 82.0),
+		"col_offset": Vector2(0.0, -38.0),
 	},
 	{
 		"id": "patio_bench",
@@ -81,20 +79,12 @@ const STRUCTURES_AND_PROPS := [
 		"col_size": Vector2(88.0, 28.0),
 		"col_offset": Vector2(0.0, -14.0),
 	},
-	{
-		"id": "patio_bike",
-		"tex": "bike",
-		"pos": Vector2(1455.0, 565.0),
-		"target_w": 92.0,
-		"col_size": Vector2(72.0, 26.0),
-		"col_offset": Vector2(0.0, -12.0),
-	},
 	# West water & processing corner
 	{
 		"id": "water_vat",
 		"tex": "water_vat",
 		"pos": Vector2(685.0, 595.0),
-		"target_w": 115.0,
+		"target_w": 116.0,
 		"col_size": Vector2(90.0, 44.0),
 		"col_offset": Vector2(0.0, -20.0),
 	},
@@ -107,18 +97,10 @@ const STRUCTURES_AND_PROPS := [
 		"col_offset": Vector2(0.0, -28.0),
 	},
 	{
-		"id": "stone_mill",
-		"tex": "mill",
-		"pos": Vector2(475.0, 915.0),
-		"target_w": 124.0,
-		"col_size": Vector2(96.0, 54.0),
-		"col_offset": Vector2(0.0, -24.0),
-	},
-	{
 		"id": "laundry_rack",
 		"tex": "laundry",
 		"pos": Vector2(515.0, 1175.0),
-		"target_w": 175.0,
+		"target_w": 176.0,
 		"col_size": Vector2(146.0, 34.0),
 		"col_offset": Vector2(0.0, -16.0),
 	},
@@ -126,19 +108,19 @@ const STRUCTURES_AND_PROPS := [
 		"id": "south_crates",
 		"tex": "crates",
 		"pos": Vector2(1915.0, 1185.0),
-		"target_w": 120.0,
+		"target_w": 112.0,
 		"col_size": Vector2(98.0, 46.0),
 		"col_offset": Vector2(0.0, -22.0),
 	},
 	# Autumn Osmanthus trees framing yard & cottages
-	{"id": "tree_nw", "tex": "osmanthus", "pos": Vector2(215.0, 430.0), "target_w": 225.0, "col_size": Vector2(52.0, 32.0), "col_offset": Vector2(0.0, -16.0)},
-	{"id": "tree_n1", "tex": "osmanthus", "pos": Vector2(735.0, 445.0), "target_w": 215.0, "col_size": Vector2(50.0, 30.0), "col_offset": Vector2(0.0, -15.0)},
-	{"id": "tree_n2", "tex": "osmanthus", "pos": Vector2(1690.0, 415.0), "target_w": 205.0, "col_size": Vector2(48.0, 30.0), "col_offset": Vector2(0.0, -15.0)},
-	{"id": "tree_ne", "tex": "osmanthus", "pos": Vector2(2195.0, 415.0), "target_w": 225.0, "col_size": Vector2(52.0, 32.0), "col_offset": Vector2(0.0, -16.0)},
+	{"id": "tree_nw", "tex": "osmanthus", "pos": Vector2(215.0, 430.0), "target_w": 220.0, "col_size": Vector2(52.0, 32.0), "col_offset": Vector2(0.0, -16.0)},
+	{"id": "tree_n1", "tex": "osmanthus", "pos": Vector2(735.0, 445.0), "target_w": 220.0, "col_size": Vector2(50.0, 30.0), "col_offset": Vector2(0.0, -15.0)},
+	{"id": "tree_n2", "tex": "osmanthus", "pos": Vector2(1690.0, 415.0), "target_w": 220.0, "col_size": Vector2(48.0, 30.0), "col_offset": Vector2(0.0, -15.0)},
+	{"id": "tree_ne", "tex": "osmanthus", "pos": Vector2(2195.0, 415.0), "target_w": 220.0, "col_size": Vector2(52.0, 32.0), "col_offset": Vector2(0.0, -16.0)},
 	{"id": "tree_sw", "tex": "osmanthus", "pos": Vector2(220.0, 1340.0), "target_w": 220.0, "col_size": Vector2(52.0, 32.0), "col_offset": Vector2(0.0, -16.0)},
 	{"id": "tree_se", "tex": "osmanthus", "pos": Vector2(2190.0, 1345.0), "target_w": 220.0, "col_size": Vector2(52.0, 32.0), "col_offset": Vector2(0.0, -16.0)},
-	{"id": "tree_s_gate_w", "tex": "osmanthus", "pos": Vector2(960.0, 1415.0), "target_w": 195.0, "col_size": Vector2(46.0, 28.0), "col_offset": Vector2(0.0, -14.0)},
-	{"id": "tree_s_gate_e", "tex": "osmanthus", "pos": Vector2(1445.0, 1415.0), "target_w": 195.0, "col_size": Vector2(46.0, 28.0), "col_offset": Vector2(0.0, -14.0)},
+	{"id": "tree_s_gate_w", "tex": "osmanthus", "pos": Vector2(960.0, 1415.0), "target_w": 220.0, "col_size": Vector2(46.0, 28.0), "col_offset": Vector2(0.0, -14.0)},
+	{"id": "tree_s_gate_e", "tex": "osmanthus", "pos": Vector2(1445.0, 1415.0), "target_w": 220.0, "col_size": Vector2(46.0, 28.0), "col_offset": Vector2(0.0, -14.0)},
 	{"id": "yard_water_pump", "tex": "water_pump", "pos": Vector2(485.0, 775.0), "target_w": 58.0, "col_size": Vector2(34.0, 26.0), "col_offset": Vector2(0.0, -12.0)},
 	{"id": "yard_ceramic_jar_n", "tex": "ceramic_jar", "pos": Vector2(785.0, 585.0), "target_w": 48.0, "col_size": Vector2(32.0, 26.0), "col_offset": Vector2(0.0, -12.0)},
 	{"id": "yard_ceramic_jar_s", "tex": "ceramic_jar", "pos": Vector2(1805.0, 1215.0), "target_w": 48.0, "col_size": Vector2(32.0, 26.0), "col_offset": Vector2(0.0, -12.0)},
@@ -149,32 +131,37 @@ const STRUCTURES_AND_PROPS := [
 	{"id": "yard_planter_e", "tex": "planter", "pos": Vector2(1355.0, 628.0), "target_w": 78.0, "col_size": Vector2(62.0, 24.0), "col_offset": Vector2(0.0, -12.0)},
 ]
 
-# Strictly horizontal & vertical perimeter bamboo fence segments enclosing x=330..2070, y=475..1310
+# Strictly horizontal & vertical perimeter bamboo fence segments enclosing x=330..2070, y=475..1310 (1.0x exact scale)
 const FENCE_SEGMENTS := [
-	# North fence west of cottage (x=330..885)
-	{"dir": "h", "pos": Vector2(422.0, 478.0), "target_w": 185.0},
-	{"dir": "h", "pos": Vector2(607.0, 478.0), "target_w": 185.0},
-	{"dir": "h", "pos": Vector2(792.0, 478.0), "target_w": 185.0},
-	# North fence east of cottage (x=1515..2070)
-	{"dir": "h", "pos": Vector2(1607.0, 478.0), "target_w": 185.0},
-	{"dir": "h", "pos": Vector2(1792.0, 478.0), "target_w": 185.0},
-	{"dir": "h", "pos": Vector2(1977.0, 478.0), "target_w": 185.0},
-	# South fence west of walkway (x=330..1120)
-	{"dir": "h", "pos": Vector2(429.0, 1310.0), "target_w": 198.0},
-	{"dir": "h", "pos": Vector2(627.0, 1310.0), "target_w": 198.0},
-	{"dir": "h", "pos": Vector2(825.0, 1310.0), "target_w": 198.0},
-	{"dir": "h", "pos": Vector2(1023.0, 1310.0), "target_w": 198.0},
-	# South fence east of walkway (x=1280..2070)
-	{"dir": "h", "pos": Vector2(1379.0, 1310.0), "target_w": 198.0},
-	{"dir": "h", "pos": Vector2(1577.0, 1310.0), "target_w": 198.0},
-	{"dir": "h", "pos": Vector2(1775.0, 1310.0), "target_w": 198.0},
-	{"dir": "h", "pos": Vector2(1973.0, 1310.0), "target_w": 198.0},
-	# West vertical fence (continuous y=475..1310; overlap slightly so zero seam gap)
-	{"dir": "v", "pos": Vector2(330.0, 902.0), "target_w": 39.2},
-	{"dir": "v", "pos": Vector2(330.0, 1310.0), "target_w": 39.2},
-	# East vertical fence below mountain trail (y=710..1310; 27px wide = 303px tall)
-	{"dir": "v", "pos": Vector2(2070.0, 1012.0), "target_w": 27.0},
-	{"dir": "v", "pos": Vector2(2070.0, 1310.0), "target_w": 27.0},
+	# North fence west of cottage (x=330..888)
+	{"dir": "h", "pos": Vector2(423.0, 478.0), "target_w": 186.0},
+	{"dir": "h", "pos": Vector2(609.0, 478.0), "target_w": 186.0},
+	{"dir": "h", "pos": Vector2(795.0, 478.0), "target_w": 186.0},
+	# North fence east of cottage (x=1515..2073)
+	{"dir": "h", "pos": Vector2(1608.0, 478.0), "target_w": 186.0},
+	{"dir": "h", "pos": Vector2(1794.0, 478.0), "target_w": 186.0},
+	{"dir": "h", "pos": Vector2(1980.0, 478.0), "target_w": 186.0},
+	# South fence west of walkway (x=337..1081)
+	{"dir": "h", "pos": Vector2(430.0, 1310.0), "target_w": 186.0},
+	{"dir": "h", "pos": Vector2(616.0, 1310.0), "target_w": 186.0},
+	{"dir": "h", "pos": Vector2(802.0, 1310.0), "target_w": 186.0},
+	{"dir": "h", "pos": Vector2(988.0, 1310.0), "target_w": 186.0},
+	# South fence east of walkway (x=1285..2029)
+	{"dir": "h", "pos": Vector2(1378.0, 1310.0), "target_w": 186.0},
+	{"dir": "h", "pos": Vector2(1564.0, 1310.0), "target_w": 186.0},
+	{"dir": "h", "pos": Vector2(1750.0, 1310.0), "target_w": 186.0},
+	{"dir": "h", "pos": Vector2(1936.0, 1310.0), "target_w": 186.0},
+	# West vertical fence (continuous y=475..1310; 64x186 segments)
+	{"dir": "v", "pos": Vector2(330.0, 660.0), "target_w": 64.0},
+	{"dir": "v", "pos": Vector2(330.0, 825.0), "target_w": 64.0},
+	{"dir": "v", "pos": Vector2(330.0, 990.0), "target_w": 64.0},
+	{"dir": "v", "pos": Vector2(330.0, 1155.0), "target_w": 64.0},
+	{"dir": "v", "pos": Vector2(330.0, 1315.0), "target_w": 64.0},
+	# East vertical fence below mountain trail (y=710..1310; 64x186 segments)
+	{"dir": "v", "pos": Vector2(2070.0, 860.0), "target_w": 64.0},
+	{"dir": "v", "pos": Vector2(2070.0, 1010.0), "target_w": 64.0},
+	{"dir": "v", "pos": Vector2(2070.0, 1160.0), "target_w": 64.0},
+	{"dir": "v", "pos": Vector2(2070.0, 1315.0), "target_w": 64.0},
 ]
 
 

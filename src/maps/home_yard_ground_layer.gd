@@ -47,9 +47,9 @@ func _draw_raised_bed(bed_rect: Rect2) -> void:
 	draw_rect(bed_rect, Color(0.54, 0.38, 0.22, 1.0), true)
 	draw_rect(Rect2(bed_rect.position + Vector2(2.0, 2.0), Vector2(bed_rect.size.x - 4.0, 4.0)), Color(0.68, 0.50, 0.30, 1.0), true)
 	draw_rect(bed_rect, ink, false, 2.0)
-	# Inner loamy soil pad at exact 0.50 pixel scale
+	# Inner loamy soil pad at 1.0x scale (128x128 world = 64x64 art px * 2)
 	var inner := bed_rect.grow(-8.0)
-	_draw_tiled_rect(TEX_EARTH, inner, 0.50, Color(0.84, 0.72, 0.58, 1.0))
+	_draw_tiled_rect(TEX_EARTH, inner, 1.0, Color(0.84, 0.72, 0.58, 1.0))
 	draw_rect(inner, Color(0.32, 0.21, 0.12, 0.88), false, 2.0)
 	# Neat timber corner posts
 	for cp in [
@@ -67,26 +67,26 @@ func _draw() -> void:
 	var h := HomeYardLayoutData.MAP_SIZE.y
 	var ink := Color(0.24, 0.16, 0.10, 0.85)
 
-	# 1. Autumn grass field base across entire 2400x1500 (exact 1 art px = 2 world units)
-	_draw_tiled_rect(TEX_GRASS, Rect2(0.0, 0.0, w, h), 0.50)
+	# 1. Autumn grass field base across entire 2400x1500 (128x128 tile = 64x64 art px * 2)
+	_draw_tiled_rect(TEX_GRASS, Rect2(0.0, 0.0, w, h), 1.0)
 
 	# 2. Packed earthen courtyard interior + stepped pixel soil rim
 	var cy := HomeYardLayoutData.COURTYARD_RECT
 	draw_rect(cy.grow(6.0), Color(0.58, 0.46, 0.28, 0.34), true)
-	_draw_tiled_rect(TEX_EARTH, cy, 0.50)
+	_draw_tiled_rect(TEX_EARTH, cy, 1.0)
 	draw_rect(cy, Color(0.42, 0.30, 0.18, 0.45), false, 2.0)
 
 	# 3. East dirt footpath connecting courtyard to Mountain
 	var mp := HomeYardLayoutData.MOUNTAIN_PATH_RECT
-	_draw_tiled_rect(TEX_TRAIL, mp, 0.50)
+	_draw_tiled_rect(TEX_TRAIL, mp, 1.0)
 	draw_rect(Rect2(mp.position.x + 20.0, mp.position.y, mp.size.x - 20.0, 2.0), Color(0.40, 0.30, 0.18, 0.40), true)
 	draw_rect(Rect2(mp.position.x + 20.0, mp.end.y - 2.0, mp.size.x - 20.0, 2.0), Color(0.40, 0.30, 0.18, 0.40), true)
 
 	# 4. Limestone front patio under cottage + seamless N-S garden walkway down to Shuangqiao Town
 	var patio := HomeYardLayoutData.PATIO_RECT
 	var walk := HomeYardLayoutData.TOWN_WALKWAY_RECT
-	_draw_tiled_rect(TEX_PAVER, patio, 0.50)
-	_draw_tiled_rect(TEX_PAVER, walk, 0.50)
+	_draw_tiled_rect(TEX_PAVER, patio, 1.0)
+	_draw_tiled_rect(TEX_PAVER, walk, 1.0)
 	# Crisp 2px pixel patio borders (walkway left cleanly open)
 	draw_rect(Rect2(patio.position, Vector2(patio.size.x, 2.0)), ink, true)
 	draw_rect(Rect2(patio.position, Vector2(2.0, patio.size.y)), ink, true)

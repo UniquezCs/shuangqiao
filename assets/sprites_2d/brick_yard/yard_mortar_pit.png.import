@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ctfmn7ckilghs"
-path="res://.godot/imported/yard_stone_mill.png-33656a9861d6b1d9dc71b8fd85be3d9b.ctex"
+uid="uid://b7dkvb4o8luat"
+path="res://.godot/imported/yard_mortar_pit.png-39e8388804b85093ef33d65f95fc4f98.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites_2d/yard/yard_stone_mill.png"
-dest_files=["res://.godot/imported/yard_stone_mill.png-33656a9861d6b1d9dc71b8fd85be3d9b.ctex"]
+source_file="res://assets/sprites_2d/brick_yard/yard_mortar_pit.png"
+dest_files=["res://.godot/imported/yard_mortar_pit.png-39e8388804b85093ef33d65f95fc4f98.ctex"]
 
 [params]
 

@@ -5,16 +5,16 @@ extends RefCounted
 ## buildings (y_offset=0.0), unified grey limestone paving (zero red brick aprons, zero grass),
 ## free grey-paver stalling, curated hand-drawn props, and connected sidewalk Dijkstra graph.
 
-const WORLD_SIZE := Vector2(7040.0, 4096.0)
-const CAMERA_LIMIT_RECT := Rect2(340.0, 20.0, 6320.0, 4055.0)
+const WORLD_SIZE := Vector2(8800.0, 5760.0)
+const CAMERA_LIMIT_RECT := Rect2(340.0, 20.0, 8120.0, 5720.0)
 # Player starts on the broad grey stone apron directly in front of 双桥镇供销社 near Central Crossroads
-const PLAYER_START_POS := Vector2(3280.0, 2402.0)
+const PLAYER_START_POS := Vector2(4340.0, 3362.0)
 
-const CANAL_WALL_Y: float = 2720.0
-const CANAL_WATER_TOP: float = 2848.0
-const CANAL_WATER_BOTTOM: float = 3044.0
-const CANAL_SOUTH_CURB_Y: float = 3044.0
-const CANAL_GRASS_TOP: float = 3064.0
+const CANAL_WALL_Y: float = 3680.0
+const CANAL_WATER_TOP: float = 3808.0
+const CANAL_WATER_BOTTOM: float = 4004.0
+const CANAL_SOUTH_CURB_Y: float = 4004.0
+const CANAL_GRASS_TOP: float = 4024.0
 
 const TEX_PATHS := {
 	"coop": "res://assets/sprites_2d/town/bldg_supply_coop.png",
@@ -40,13 +40,11 @@ const PROP_TEX_PATHS := {
 	"flower_planter": "res://assets/sprites_2d/town/prop_flower_planter.png",
 	"wooden_bench": "res://assets/sprites_2d/town/prop_wooden_bench.png",
 	"cargo_crates": "res://assets/sprites_2d/town/prop_cargo_crates.png",
-	"vintage_bicycle": "res://assets/sprites_2d/town/prop_vintage_bicycle.png",
 	"street_lamp": "res://assets/sprites_2d/town/prop_street_lamp.png",
 	"stone_bollard": "res://assets/sprites_2d/town/prop_stone_bollard.png",
 	"mailbox": "res://assets/sprites_2d/town/prop_mailbox.png",
 	"trash_bin": "res://assets/sprites_2d/town/prop_trash_bin.png",
 	"utility_pole": "res://assets/sprites_2d/town/prop_utility_pole.png",
-	"pedicab": "res://assets/sprites_2d/town/prop_pedicab.png",
 	"notice_board": "res://assets/sprites_2d/town/prop_notice_board.png",
 	"phone_booth": "res://assets/sprites_2d/town/prop_phone_booth.png",
 	"newsstand": "res://assets/sprites_2d/town/prop_newsstand.png",
@@ -58,135 +56,135 @@ const PROP_TEX_PATHS := {
 }
 
 const DEFAULT_WEIGHTS := {
-	"coop": 320.0,
-	"grocery": 250.0,
-	"dept_arcade": 280.0,
-	"noodle_shop": 250.0,
-	"barber_photo": 240.0,
-	"lottery": 210.0,
-	"clinic": 310.0,
-	"post_office": 270.0,
-	"school": 500.0,
-	"town_gov": 440.0,
-	"bus_station": 360.0,
-	"factory_gate": 430.0,
-	"courtyard_house": 275.0,
-	"apartment_stucco": 300.0,
-	"apartment_brick": 300.0,
+	"coop": 480.0,
+	"grocery": 460.0,
+	"dept_arcade": 560.0,
+	"noodle_shop": 480.0,
+	"barber_photo": 460.0,
+	"lottery": 280.0,
+	"clinic": 560.0,
+	"post_office": 520.0,
+	"school": 560.0,
+	"town_gov": 480.0,
+	"bus_station": 600.0,
+	"factory_gate": 560.0,
+	"courtyard_house": 520.0,
+	"apartment_stucco": 480.0,
+	"apartment_brick": 560.0,
 }
 
 # Explicit architectural hierarchy weight overrides
 const WIDTH_WEIGHT_OVERRIDES := {
-	"b_coop": 310.0,
-	"b_grocery": 265.0,
-	"b_noodle": 265.0,
-	"b_r4_c_barber": 240.0,
-	"b_r4_c_dept": 295.0,
-	"b_lottery": 210.0,
-	"b_town_gov": 450.0,
-	"b_school": 500.0,
-	"b_bus_station": 390.0,
-	"b_factory_gate": 430.0,
-	"b_clinic": 320.0,
-	"b_post": 280.0,
+	"b_coop": 480.0,
+	"b_grocery": 460.0,
+	"b_noodle": 480.0,
+	"b_r4_c_barber": 460.0,
+	"b_r4_c_dept": 560.0,
+	"b_lottery": 280.0,
+	"b_town_gov": 480.0,
+	"b_school": 560.0,
+	"b_bus_station": 600.0,
+	"b_factory_gate": 560.0,
+	"b_clinic": 560.0,
+	"b_post": 520.0,
 }
 
 # Precomputed h/w ratios matching sprite dimensions
 const TEX_ASPECT := {
-	"coop": 0.72,
-	"grocery": 0.80,
-	"dept_arcade": 0.82,
-	"noodle_shop": 0.80,
-	"barber_photo": 0.78,
-	"lottery": 0.75,
-	"clinic": 0.82,
-	"post_office": 0.78,
-	"school": 1.115,
-	"town_gov": 1.274,
-	"bus_station": 0.76,
-	"factory_gate": 1.340,
-	"courtyard_house": 0.85,
-	"apartment_stucco": 0.90,
-	"apartment_brick": 0.90,
+	"coop": 0.771,
+	"grocery": 0.761,
+	"dept_arcade": 0.857,
+	"noodle_shop": 0.750,
+	"barber_photo": 0.761,
+	"lottery": 1.000,
+	"clinic": 0.732,
+	"post_office": 0.769,
+	"school": 1.143,
+	"town_gov": 1.292,
+	"bus_station": 0.600,
+	"factory_gate": 0.714,
+	"courtyard_house": 0.692,
+	"apartment_stucco": 1.292,
+	"apartment_brick": 1.143,
 }
 
 # Intricate staggered non-grid road network (T-junctions, L-bends, jogged lanes, varying widths)
 # Storefront sidewalks keep >= 104px clearance (base_y = road_top - 104, sidewalk_y = road_top - 52)
 const ASPHALT_ROADS: Array[Dictionary] = [
 	# === Row 1: North Rim Streets (staggered, leaving tall compound depth above) ===
-	{"id": "rd_north_w", "name": "北大街西段", "rect": Rect2(340.0, 755.0, 3470.0, 120.0), "dir": "h", "center": 815.0},
-	{"id": "rd_north_e", "name": "北大街东段", "rect": Rect2(3680.0, 725.0, 2980.0, 120.0), "dir": "h", "center": 785.0},
+	{"id": "rd_north_w", "name": "北大街西段", "rect": Rect2(340.0, 800.0, 4710.0, 120.0), "dir": "h", "center": 860.0},
+	{"id": "rd_north_e", "name": "北大街东段", "rect": Rect2(4920.0, 776.0, 3540.0, 120.0), "dir": "h", "center": 836.0},
 
 	# === Row 2: Xincun / Factory Mid-North Lanes (3-tier vertical stagger) ===
-	{"id": "rd_n2_w", "name": "西厂南路", "rect": Rect2(340.0, 1315.0, 1980.0, 120.0), "dir": "h", "center": 1375.0},
-	{"id": "rd_n2_c", "name": "新村中巷", "rect": Rect2(2190.0, 1355.0, 2390.0, 120.0), "dir": "h", "center": 1415.0},
-	{"id": "rd_n2_e", "name": "东苑北路", "rect": Rect2(4460.0, 1295.0, 2200.0, 120.0), "dir": "h", "center": 1355.0},
+	{"id": "rd_n2_w", "name": "西厂南路", "rect": Rect2(340.0, 1710.0, 2530.0, 120.0), "dir": "h", "center": 1770.0},
+	{"id": "rd_n2_c", "name": "新村中巷", "rect": Rect2(2740.0, 1740.0, 3200.0, 120.0), "dir": "h", "center": 1800.0},
+	{"id": "rd_n2_e", "name": "东苑北路", "rect": Rect2(5820.0, 1690.0, 2640.0, 120.0), "dir": "h", "center": 1750.0},
 
 	# === Row 3: Central Mid-South Alleys (jogged around bridge heads, meeting at rd_v_aw & rd_v_ae) ===
-	{"id": "rd_mid_w", "name": "西桥中巷", "rect": Rect2(340.0, 1870.0, 2570.0, 120.0), "dir": "h", "center": 1930.0},
-	{"id": "rd_mid_c", "name": "中心后街", "rect": Rect2(2790.0, 1850.0, 1790.0, 120.0), "dir": "h", "center": 1910.0},
-	{"id": "rd_mid_e", "name": "东巷老道", "rect": Rect2(4460.0, 1885.0, 2200.0, 120.0), "dir": "h", "center": 1945.0},
+	{"id": "rd_mid_w", "name": "西桥中巷", "rect": Rect2(340.0, 2640.0, 3280.0, 120.0), "dir": "h", "center": 2700.0},
+	{"id": "rd_mid_c", "name": "中心后街", "rect": Rect2(3500.0, 2620.0, 2440.0, 120.0), "dir": "h", "center": 2680.0},
+	{"id": "rd_mid_e", "name": "东巷老道", "rect": Rect2(5820.0, 2655.0, 2640.0, 120.0), "dir": "h", "center": 2715.0},
 
 	# === Row 4: Old Market Street along North Canal ===
-	{"id": "rd_old_w", "name": "西市老街", "rect": Rect2(340.0, 2420.0, 1490.0, 125.0), "dir": "h", "center": 2482.5},
-	{"id": "rd_old", "name": "双桥老街", "rect": Rect2(1690.0, 2475.0, 3760.0, 150.0), "dir": "h", "center": 2550.0},
-	{"id": "rd_old_e", "name": "东桥老街", "rect": Rect2(5310.0, 2415.0, 1350.0, 125.0), "dir": "h", "center": 2477.5},
+	{"id": "rd_old_w", "name": "西市老街", "rect": Rect2(340.0, 3395.0, 1760.0, 125.0), "dir": "h", "center": 3457.5},
+	{"id": "rd_old", "name": "双桥老街", "rect": Rect2(1960.0, 3435.0, 5240.0, 150.0), "dir": "h", "center": 3510.0},
+	{"id": "rd_old_e", "name": "东桥老街", "rect": Rect2(7060.0, 3390.0, 1400.0, 125.0), "dir": "h", "center": 3452.5},
 
 	# === Row 5 & Row 6: South Bank (河南) Staggered Streets ===
-	{"id": "rd_south_w", "name": "河南西街", "rect": Rect2(520.0, 3485.0, 3080.0, 110.0), "dir": "h", "center": 3540.0},
-	{"id": "rd_south_e", "name": "河南东街", "rect": Rect2(3460.0, 3505.0, 2820.0, 110.0), "dir": "h", "center": 3560.0},
-	{"id": "rd_south_rim", "name": "南巷尾路", "rect": Rect2(520.0, 3975.0, 5760.0, 100.0), "dir": "h", "center": 4025.0},
+	{"id": "rd_south_w", "name": "河南西街", "rect": Rect2(520.0, 4870.0, 4320.0, 110.0), "dir": "h", "center": 4925.0},
+	{"id": "rd_south_e", "name": "河南东街", "rect": Rect2(4700.0, 4890.0, 3480.0, 110.0), "dir": "h", "center": 4945.0},
+	{"id": "rd_south_rim", "name": "南巷尾路", "rect": Rect2(520.0, 5534.0, 7660.0, 100.0), "dir": "h", "center": 5584.0},
 
 	# === Staggered North-South Connectors (no full straight grid avenues!) ===
-	{"id": "rd_v_west", "name": "西门环路", "rect": Rect2(340.0, 755.0, 130.0, 1790.0), "dir": "v", "center": 405.0},
-	{"id": "rd_v_nw_alley", "name": "西北短巷", "rect": Rect2(1310.0, 755.0, 115.0, 680.0), "dir": "v", "center": 1367.5},
-	{"id": "rd_v_wbr", "name": "西桥大街", "rect": Rect2(1690.0, 1870.0, 140.0, 1725.0), "dir": "v", "center": 1760.0},
-	{"id": "rd_v_mid_w", "name": "工农中巷", "rect": Rect2(2190.0, 755.0, 130.0, 1235.0), "dir": "v", "center": 2255.0},
-	{"id": "rd_v_aw", "name": "旧宅小巷", "rect": Rect2(2790.0, 1355.0, 120.0, 1270.0), "dir": "v", "center": 2850.0},
-	{"id": "rd_v_ctr_top", "name": "镇府前巷", "rect": Rect2(3680.0, 725.0, 130.0, 750.0), "dir": "v", "center": 3745.0},
-	{"id": "rd_v_center", "name": "双桥中路", "rect": Rect2(3460.0, 1850.0, 140.0, 2225.0), "dir": "v", "center": 3530.0},
-	{"id": "rd_v_ae", "name": "书院东巷", "rect": Rect2(4460.0, 725.0, 120.0, 1280.0), "dir": "v", "center": 4520.0},
-	{"id": "rd_v_ebr", "name": "东桥大街", "rect": Rect2(5310.0, 1295.0, 140.0, 2320.0), "dir": "v", "center": 5380.0},
-	{"id": "rd_v_east", "name": "车站东路", "rect": Rect2(6530.0, 725.0, 130.0, 1815.0), "dir": "v", "center": 6595.0},
-	{"id": "rd_v_south_w", "name": "南岸西巷", "rect": Rect2(520.0, 3485.0, 125.0, 590.0), "dir": "v", "center": 582.5},
-	{"id": "rd_v_south_e", "name": "南岸东巷", "rect": Rect2(6155.0, 3505.0, 125.0, 570.0), "dir": "v", "center": 6217.5},
+	{"id": "rd_v_west", "name": "西门环路", "rect": Rect2(340.0, 800.0, 130.0, 2720.0), "dir": "v", "center": 405.0},
+	{"id": "rd_v_nw_alley", "name": "西北短巷", "rect": Rect2(1340.0, 800.0, 115.0, 1030.0), "dir": "v", "center": 1397.5},
+	{"id": "rd_v_wbr", "name": "西桥大街", "rect": Rect2(1960.0, 2640.0, 140.0, 2340.0), "dir": "v", "center": 2030.0},
+	{"id": "rd_v_mid_w", "name": "工农中巷", "rect": Rect2(2740.0, 800.0, 130.0, 1960.0), "dir": "v", "center": 2805.0},
+	{"id": "rd_v_aw", "name": "旧宅小巷", "rect": Rect2(3500.0, 1740.0, 120.0, 1845.0), "dir": "v", "center": 3560.0},
+	{"id": "rd_v_ctr_top", "name": "镇府前巷", "rect": Rect2(4920.0, 776.0, 130.0, 1084.0), "dir": "v", "center": 4985.0},
+	{"id": "rd_v_center", "name": "双桥中路", "rect": Rect2(4700.0, 2620.0, 140.0, 3014.0), "dir": "v", "center": 4770.0},
+	{"id": "rd_v_ae", "name": "书院东巷", "rect": Rect2(5820.0, 776.0, 120.0, 1999.0), "dir": "v", "center": 5880.0},
+	{"id": "rd_v_ebr", "name": "东桥大街", "rect": Rect2(7060.0, 1690.0, 140.0, 3310.0), "dir": "v", "center": 7130.0},
+	{"id": "rd_v_east", "name": "车站东路", "rect": Rect2(8330.0, 776.0, 130.0, 2739.0), "dir": "v", "center": 8395.0},
+	{"id": "rd_v_south_w", "name": "南岸西巷", "rect": Rect2(520.0, 4870.0, 125.0, 764.0), "dir": "v", "center": 582.5},
+	{"id": "rd_v_south_e", "name": "南岸东巷", "rect": Rect2(8055.0, 4890.0, 125.0, 744.0), "dir": "v", "center": 8117.5},
 ]
 
 # Asymmetric stone arch bridges matching exact inner stone walkway widths
 const BRIDGES: Array[Dictionary] = [
-	{"id": "bridge_west", "x": 1760.0, "y": 2888.0, "walk_rect": Rect2(1708.0, 2642.0, 104.0, 492.0), "scale": Vector2(1.34, 1.48)},
-	{"id": "bridge_center", "x": 3530.0, "y": 2888.0, "walk_rect": Rect2(3476.0, 2642.0, 108.0, 492.0), "scale": Vector2(1.40, 1.48)},
-	{"id": "bridge_east", "x": 5380.0, "y": 2888.0, "walk_rect": Rect2(5328.0, 2642.0, 104.0, 492.0), "scale": Vector2(1.34, 1.48)},
+	{"id": "bridge_west", "x": 2030.0, "y": 3848.0, "walk_rect": Rect2(1978.0, 3602.0, 104.0, 492.0), "scale": Vector2(1.34, 1.48)},
+	{"id": "bridge_center", "x": 4770.0, "y": 3848.0, "walk_rect": Rect2(4716.0, 3602.0, 108.0, 492.0), "scale": Vector2(1.40, 1.48)},
+	{"id": "bridge_east", "x": 7130.0, "y": 3848.0, "walk_rect": Rect2(7078.0, 3602.0, 104.0, 492.0), "scale": Vector2(1.34, 1.48)},
 ]
 
-# Pedestrian routing graph nodes aligned to storefront sidewalk centerlines (road_top - 52, or 2402 at Old St)
+# Pedestrian routing graph nodes aligned to storefront sidewalk centerlines (road_top - 52, or 3362 at Old St)
 const GRAPH_NODES := {
-	# Row 1W (y=703) & Row 1E (y=673)
-	"r1w_vlane": Vector2(405.0, 703.0), "r1w_nwa": Vector2(1367.5, 703.0),
-	"r1w_midw": Vector2(2255.0, 703.0), "r1w_ctrt": Vector2(3745.0, 703.0),
-	"r1e_ctrt": Vector2(3745.0, 673.0), "r1e_ae": Vector2(4520.0, 673.0), "r1e_est": Vector2(6595.0, 673.0),
+	# Row 1W (y=748) & Row 1E (y=724)
+	"r1w_vlane": Vector2(405.0, 748.0), "r1w_nwa": Vector2(1397.5, 748.0),
+	"r1w_midw": Vector2(2805.0, 748.0), "r1w_ctrt": Vector2(4985.0, 748.0),
+	"r1e_ctrt": Vector2(4985.0, 724.0), "r1e_ae": Vector2(5880.0, 724.0), "r1e_est": Vector2(8395.0, 724.0),
 
-	# Row 2W (y=1263), Row 2C (y=1303), Row 2E (y=1243)
-	"r2w_vlane": Vector2(405.0, 1263.0), "r2w_nwa": Vector2(1367.5, 1263.0), "r2w_midw": Vector2(2255.0, 1263.0),
-	"r2c_midw": Vector2(2255.0, 1303.0), "r2c_aw": Vector2(2850.0, 1303.0), "r2c_ctrt": Vector2(3745.0, 1303.0), "r2c_ae": Vector2(4520.0, 1303.0),
-	"r2e_ae": Vector2(4520.0, 1243.0), "r2e_ebr": Vector2(5380.0, 1243.0), "r2e_est": Vector2(6595.0, 1243.0),
+	# Row 2W (y=1658), Row 2C (y=1688), Row 2E (y=1638)
+	"r2w_vlane": Vector2(405.0, 1658.0), "r2w_nwa": Vector2(1397.5, 1658.0), "r2w_midw": Vector2(2805.0, 1658.0),
+	"r2c_midw": Vector2(2805.0, 1688.0), "r2c_aw": Vector2(3560.0, 1688.0), "r2c_ctrt": Vector2(4985.0, 1688.0), "r2c_ae": Vector2(5880.0, 1688.0),
+	"r2e_ae": Vector2(5880.0, 1638.0), "r2e_ebr": Vector2(7130.0, 1638.0), "r2e_est": Vector2(8395.0, 1638.0),
 
-	# Row 3W (y=1818), Row 3C (y=1798), Row 3E (y=1833)
-	"r3w_vlane": Vector2(405.0, 1818.0), "r3w_wbr": Vector2(1760.0, 1818.0), "r3w_midw": Vector2(2255.0, 1818.0), "r3w_aw": Vector2(2850.0, 1818.0),
-	"r3c_aw": Vector2(2850.0, 1798.0), "r3c_ctr": Vector2(3530.0, 1798.0), "r3c_ae": Vector2(4520.0, 1798.0),
-	"r3e_ae": Vector2(4520.0, 1833.0), "r3e_ebr": Vector2(5380.0, 1833.0), "r3e_est": Vector2(6595.0, 1833.0),
+	# Row 3W (y=2588), Row 3C (y=2568), Row 3E (y=2603)
+	"r3w_vlane": Vector2(405.0, 2588.0), "r3w_wbr": Vector2(2030.0, 2588.0), "r3w_midw": Vector2(2805.0, 2588.0), "r3w_aw": Vector2(3560.0, 2588.0),
+	"r3c_aw": Vector2(3560.0, 2568.0), "r3c_ctr": Vector2(4770.0, 2568.0), "r3c_ae": Vector2(5880.0, 2568.0),
+	"r3e_ae": Vector2(5880.0, 2603.0), "r3e_ebr": Vector2(7130.0, 2603.0), "r3e_est": Vector2(8395.0, 2603.0),
 
-	# Row 4W (y=2368), Row 4C Old St (y=2402), Row 4E (y=2363)
-	"r4w_vlane": Vector2(405.0, 2368.0), "r4w_wbr": Vector2(1760.0, 2368.0),
-	"r4c_wbr": Vector2(1760.0, 2402.0), "r4c_aw": Vector2(2850.0, 2402.0), "r4c_ctr": Vector2(3530.0, 2402.0), "r4c_ebr": Vector2(5380.0, 2402.0),
-	"r4e_ebr": Vector2(5380.0, 2363.0), "r4e_est": Vector2(6595.0, 2363.0),
+	# Row 4W (y=3343), Row 4C Old St (y=3362), Row 4E (y=3338)
+	"r4w_vlane": Vector2(405.0, 3343.0), "r4w_wbr": Vector2(2030.0, 3343.0),
+	"r4c_wbr": Vector2(2030.0, 3362.0), "r4c_aw": Vector2(3560.0, 3362.0), "r4c_ctr": Vector2(4770.0, 3362.0), "r4c_ebr": Vector2(7130.0, 3362.0),
+	"r4e_ebr": Vector2(7130.0, 3338.0), "r4e_est": Vector2(8395.0, 3338.0),
 
-	# Row 5W (y=3433), Row 5E (y=3453)
-	"r5w_svw": Vector2(582.5, 3433.0), "r5w_wbr": Vector2(1760.0, 3433.0), "r5w_ctr": Vector2(3530.0, 3433.0),
-	"r5e_ctr": Vector2(3530.0, 3453.0), "r5e_ebr": Vector2(5380.0, 3453.0), "r5e_sve": Vector2(6217.5, 3453.0),
+	# Row 5W (y=4818), Row 5E (y=4838)
+	"r5w_svw": Vector2(582.5, 4818.0), "r5w_wbr": Vector2(2030.0, 4818.0), "r5w_ctr": Vector2(4770.0, 4818.0),
+	"r5e_ctr": Vector2(4770.0, 4838.0), "r5e_ebr": Vector2(7130.0, 4838.0), "r5e_sve": Vector2(8117.5, 4838.0),
 
-	# Row 6 Southern Rim (y=3923)
-	"r6_svw": Vector2(582.5, 3923.0), "r6_ctr": Vector2(3530.0, 3923.0), "r6_sve": Vector2(6217.5, 3923.0),
+	# Row 6 Southern Rim (y=5482)
+	"r6_svw": Vector2(582.5, 5482.0), "r6_ctr": Vector2(4770.0, 5482.0), "r6_sve": Vector2(8117.5, 5482.0),
 }
 
 const GRAPH_EDGES: Array = [
@@ -228,17 +226,15 @@ const GRAPH_EDGES: Array = [
 ]
 
 const CORNER_FILLET_RADIUS: float = 20.0
-const BUS_LAYBY_RECT := Rect2(5060.0, 845.0, 320.0, 14.0)
+const BUS_LAYBY_RECT := Rect2(6660.0, 896.0, 320.0, 14.0)
 
 # Curated paired storefronts flush seam; all other adjacent buildings get organic courtyard pockets
 const PAIRED_SHOP_SEAMS := {
 	"b_r1_barber|b_r1_noodle_w": 3.0,
-	"b_r3_grocery_w|b_r3_noodle_w": 3.0,
 	"b_r4_noodle_w|b_r4_barber_w": 3.0,
 	"b_r4_b2_barber|b_coop": 3.0,
 	"b_grocery|b_noodle": 3.0,
 	"b_r4_c_barber|b_r4_c_dept": 3.0,
-	"b_r4_e_grocery|b_r4_e_noodle": 3.0,
 }
 
 static var _cached_buildings: Array[Dictionary] = []
@@ -309,8 +305,8 @@ static func _pack_organic_block_row(
 		var s_id := str(s["id"])
 		raw_sum += float(WIDTH_WEIGHT_OVERRIDES.get(s_id, DEFAULT_WEIGHTS.get(str(s["tex_key"]), 280.0)))
 
-	# Clamp upper scale so wide blocks stay proportioned cleanly while narrow flank blocks still fit inside inner_span
-	var ratio := minf(avail_w / maxf(1.0, raw_sum), 1.06)
+	# Clamp upper scale to 1.00 so non-crowded buildings render at exact 1.0 pixel scale
+	var ratio := minf(avail_w / maxf(1.0, raw_sum), 1.00)
 	var widths: Array[float] = []
 	var sum_w := 0.0
 	for s in specs:
@@ -378,176 +374,142 @@ static func get_buildings() -> Array[Dictionary]:
 
 	var list: Array[Dictionary] = []
 
-	# === Row 1W: North West Street (rd_north_w top=755 -> base_y=651, sw=703) ===
-	list += _pack_organic_block_row(505.0, 1275.0, 651.0, "r1w_vlane", "r1w_nwa", 703.0, [
+	# === Row 1W: North West Street (rd_north_w top=800 -> base_y=696, sw=748) ===
+	list += _pack_organic_block_row(505.0, 1305.0, 696.0, "r1w_vlane", "r1w_nwa", 748.0, [
 		_spec("b_factory_gate", "factory_gate", "factory", "双桥纺织厂", "factory"),
 	])
-	list += _pack_organic_block_row(1460.0, 2155.0, 651.0, "r1w_nwa", "r1w_midw", 703.0, [
+	list += _pack_organic_block_row(1490.0, 2705.0, 696.0, "r1w_nwa", "r1w_midw", 748.0, [
 		_spec("b_r1_house_a", "courtyard_house", "home", "北街宅院"),
 		_spec("b_r1_apt_b", "apartment_brick", "home", "机关宿舍楼"),
 	])
-	list += _pack_organic_block_row(2355.0, 3640.0, 651.0, "r1w_midw", "r1w_ctrt", 703.0, [
+	list += _pack_organic_block_row(2905.0, 4885.0, 696.0, "r1w_midw", "r1w_ctrt", 748.0, [
 		_spec("b_town_gov", "town_gov", "gov", "双桥镇人民政府", "town_gov"),
 		_spec("b_r1_barber", "barber_photo", "shop", "国营照相美发", "barber_photo"),
 		_spec("b_r1_noodle_w", "noodle_shop", "shop", "府前早点铺", "noodle_shop"),
-		_spec("b_r1_dept", "dept_arcade", "shop", "双桥百货大楼", "grocery"),
 	])
 
-	# === Row 1E: North East Street (rd_north_e top=725 -> base_y=621, sw=673) ===
-	list += _pack_organic_block_row(3845.0, 4425.0, 621.0, "r1e_ctrt", "r1e_ae", 673.0, [
+	# === Row 1E: North East Street (rd_north_e top=776 -> base_y=672, sw=724) ===
+	list += _pack_organic_block_row(5085.0, 5785.0, 672.0, "r1e_ctrt", "r1e_ae", 724.0, [
 		_spec("b_school", "school", "school", "双桥镇中心小学", "school"),
 	])
-	list += _pack_organic_block_row(4615.0, 6490.0, 621.0, "r1e_ae", "r1e_est", 673.0, [
-		_spec("b_r1_house_c1", "courtyard_house", "home", "百货巷宅"),
-		_spec("b_r1_noodle_e", "noodle_shop", "shop", "车站面馆", "noodle_shop"),
+	list += _pack_organic_block_row(5975.0, 8295.0, 672.0, "r1e_ae", "r1e_est", 724.0, [
+		_spec("b_r1_dept", "dept_arcade", "shop", "双桥百货大楼", "grocery"),
 		_spec("b_bus_station", "bus_station", "station", "双桥汽车站", "bus_station"),
 		_spec("b_r1_grocery", "grocery", "shop", "站前副食", "grocery"),
 		_spec("b_r1_apt_e", "apartment_stucco", "home", "车站宿舍"),
-		_spec("b_r1_flank_e", "courtyard_house", "home", "东站民居"),
 	])
 
-	# === Row 2W: West Factory Lane (rd_n2_w top=1315 -> base_y=1211, sw=1263) ===
-	list += _pack_organic_block_row(505.0, 1275.0, 1211.0, "r2w_vlane", "r2w_nwa", 1263.0, [
-		_spec("b_r1_apt_w", "apartment_stucco", "home", "振镇一村"),
+	# === Row 2W: West Factory Lane (rd_n2_w top=1710 -> base_y=1606, sw=1658) ===
+	list += _pack_organic_block_row(505.0, 1305.0, 1606.0, "r2w_vlane", "r2w_nwa", 1658.0, [
 		_spec("b_clinic", "clinic", "clinic", "双桥镇卫生院", "clinic"),
-		_spec("b_post", "post_office", "post", "中国邮政所", "post_office"),
 	])
-	list += _pack_organic_block_row(1460.0, 2155.0, 1211.0, "r2w_nwa", "r2w_midw", 1263.0, [
-		_spec("b_r2_flank_w", "courtyard_house", "home", "西厂住宅"),
+	list += _pack_organic_block_row(1490.0, 2705.0, 1606.0, "r2w_nwa", "r2w_midw", 1658.0, [
+		_spec("b_post", "post_office", "post", "中国邮政所", "post_office"),
 		_spec("b_r2_worker_apt", "apartment_brick", "home", "工人新村"),
-		_spec("b_r2_noodle_a", "noodle_shop", "shop", "厂门口面摊", "noodle_shop"),
-		_spec("b_r2_house_c2", "courtyard_house", "home", "石榴巷民居"),
 	])
 
-	# === Row 2C: Xincun Mid Alley (rd_n2_c top=1355 -> base_y=1251, sw=1303) ===
-	list += _pack_organic_block_row(2355.0, 2755.0, 1251.0, "r2c_midw", "r2c_aw", 1303.0, [
-		_spec("b_r2_clinic_w", "clinic", "clinic", "厂区医务室", "clinic"),
-	])
-	list += _pack_organic_block_row(2945.0, 3645.0, 1251.0, "r2c_aw", "r2c_ctrt", 1303.0, [
+	# === Row 2C: Xincun Mid Alley (rd_n2_c top=1740 -> base_y=1636, sw=1688) ===
+	list += _pack_organic_block_row(2905.0, 3465.0, 1636.0, "r2c_midw", "r2c_aw", 1688.0, [
 		_spec("b_r2_house_b1", "courtyard_house", "home", "李家老宅"),
-		_spec("b_r2_apt_b1", "apartment_stucco", "home", "新村二幢"),
 	])
-	list += _pack_organic_block_row(3845.0, 4425.0, 1251.0, "r2c_ctrt", "r2c_ae", 1303.0, [
-		_spec("b_r2_apt_b2", "apartment_brick", "home", "红砖筒子楼"),
+	list += _pack_organic_block_row(3655.0, 4885.0, 1636.0, "r2c_aw", "r2c_ctrt", 1688.0, [
+		_spec("b_r2_apt_b1", "apartment_stucco", "home", "新村二幢"),
 		_spec("b_r2_barber_b", "barber_photo", "shop", "新村理发室", "barber_photo"),
 	])
+	list += _pack_organic_block_row(5085.0, 5785.0, 1636.0, "r2c_ctrt", "r2c_ae", 1688.0, [
+		_spec("b_r2_apt_b2", "apartment_brick", "home", "红砖筒子楼"),
+	])
 
-	# === Row 2E: East Residence Street (rd_n2_e top=1295 -> base_y=1191, sw=1243) ===
-	list += _pack_organic_block_row(4615.0, 5275.0, 1191.0, "r2e_ae", "r2e_ebr", 1243.0, [
+	# === Row 2E: East Residence Street (rd_n2_e top=1690 -> base_y=1586, sw=1638) ===
+	list += _pack_organic_block_row(5975.0, 7025.0, 1586.0, "r2e_ae", "r2e_ebr", 1638.0, [
 		_spec("b_r2_clinic_c", "clinic", "clinic", "社区卫生站", "clinic"),
-		_spec("b_r2_noodle_c", "noodle_shop", "shop", "阿芳米线", "noodle_shop"),
-		_spec("b_r2_apt_c2", "apartment_stucco", "home", "书院北舍"),
 	])
-	list += _pack_organic_block_row(5485.0, 6490.0, 1191.0, "r2e_ebr", "r2e_est", 1243.0, [
-		_spec("b_r2_apt_e1", "apartment_brick", "home", "东苑一栋"),
-		_spec("b_r2_house_e", "courtyard_house", "home", "张叔小院"),
+	list += _pack_organic_block_row(7235.0, 8295.0, 1586.0, "r2e_ebr", "r2e_est", 1638.0, [
 		_spec("b_r2_apt_e2", "apartment_stucco", "home", "东苑二栋"),
-		_spec("b_r2_post_e", "post_office", "post", "东区代办所", "post_office"),
 	])
 
-	# === Row 3W: West Mid Alley (rd_mid_w top=1870 -> base_y=1766, sw=1818) ===
-	list += _pack_organic_block_row(505.0, 1655.0, 1766.0, "r3w_vlane", "r3w_wbr", 1818.0, [
-		_spec("b_r3_flank_w", "courtyard_house", "home", "西河人家"),
+	# === Row 3W: West Mid Alley (rd_mid_w top=2640 -> base_y=2536, sw=2588) ===
+	list += _pack_organic_block_row(505.0, 1925.0, 2536.0, "r3w_vlane", "r3w_wbr", 2588.0, [
 		_spec("b_r3_apt_w", "apartment_brick", "home", "西桥宿舍楼"),
-		_spec("b_r3_house_w", "courtyard_house", "home", "老井民居"),
-		_spec("b_r3_grocery_w", "grocery", "shop", "建国杂货铺", "grocery"),
 	])
-	list += _pack_organic_block_row(1865.0, 2155.0, 1766.0, "r3w_wbr", "r3w_midw", 1818.0, [
+	list += _pack_organic_block_row(2135.0, 2705.0, 2536.0, "r3w_wbr", "r3w_midw", 2588.0, [
 		_spec("b_r3_noodle_w", "noodle_shop", "shop", "砂锅米线店", "noodle_shop"),
 	])
-	list += _pack_organic_block_row(2355.0, 2755.0, 1766.0, "r3w_midw", "r3w_aw", 1818.0, [
-		_spec("b_r3_b1_house", "courtyard_house", "home", "老弄堂竹院"),
+	list += _pack_organic_block_row(2905.0, 3465.0, 2536.0, "r3w_midw", "r3w_aw", 2588.0, [
+		_spec("b_r3_grocery_w", "grocery", "shop", "建国杂货铺", "grocery"),
 	])
 
-	# === Row 3C: Central Back Lane (rd_mid_c top=1850 -> base_y=1746, sw=1798) ===
-	list += _pack_organic_block_row(2945.0, 3425.0, 1746.0, "r3c_aw", "r3c_ctr", 1798.0, [
+	# === Row 3C: Central Back Lane (rd_mid_c top=2620 -> base_y=2516, sw=2568) ===
+	list += _pack_organic_block_row(3655.0, 4665.0, 2516.0, "r3c_aw", "r3c_ctr", 2568.0, [
 		_spec("b_r3_b1_apt", "apartment_stucco", "home", "竹巷居民楼"),
-		_spec("b_r3_b2_house", "courtyard_house", "home", "中街大院"),
 	])
-	list += _pack_organic_block_row(3635.0, 4425.0, 1746.0, "r3c_ctr", "r3c_ae", 1798.0, [
-		_spec("b_r3_b2_barber", "barber_photo", "shop", "群英美发店", "barber_photo"),
+	list += _pack_organic_block_row(4875.0, 5785.0, 2516.0, "r3c_ctr", "r3c_ae", 2568.0, [
 		_spec("b_r3_c_dept", "dept_arcade", "shop", "光明录像厅", "grocery"),
 	])
 
-	# === Row 3E: East Mid Alley (rd_mid_e top=1885 -> base_y=1781, sw=1833) ===
-	list += _pack_organic_block_row(4615.0, 5275.0, 1781.0, "r3e_ae", "r3e_ebr", 1833.0, [
-		_spec("b_r3_c_apt1", "apartment_stucco", "home", "邮电家属楼"),
+	# === Row 3E: East Mid Alley (rd_mid_e top=2655 -> base_y=2551, sw=2603) ===
+	list += _pack_organic_block_row(5975.0, 7025.0, 2551.0, "r3e_ae", "r3e_ebr", 2603.0, [
 		_spec("b_r3_c_house", "courtyard_house", "home", "槐树老宅"),
+	])
+	list += _pack_organic_block_row(7235.0, 8295.0, 2551.0, "r3e_ebr", "r3e_est", 2603.0, [
 		_spec("b_r3_c_apt2", "apartment_brick", "home", "商业局宿舍"),
 	])
-	list += _pack_organic_block_row(5485.0, 6490.0, 1781.0, "r3e_ebr", "r3e_est", 1833.0, [
-		_spec("b_r3_e_house1", "courtyard_house", "home", "东巷院落"),
-		_spec("b_r3_e_clinic", "clinic", "clinic", "便民诊所", "clinic"),
-		_spec("b_r3_e_apt", "apartment_stucco", "home", "东街居民楼"),
-		_spec("b_r3_e_noodle", "noodle_shop", "shop", "汤包早茶", "noodle_shop"),
-	])
 
-	# === Row 4W: Old Market West Wing (rd_old_w top=2420 -> base_y=2316, sw=2368) ===
-	list += _pack_organic_block_row(505.0, 1655.0, 2316.0, "r4w_vlane", "r4w_wbr", 2368.0, [
-		_spec("b_r4_house_w", "courtyard_house", "home", "王大娘家"),
+	# === Row 4W: Old Market West Wing (rd_old_w top=3395 -> base_y=3291, sw=3343) ===
+	list += _pack_organic_block_row(505.0, 1925.0, 3291.0, "r4w_vlane", "r4w_wbr", 3343.0, [
 		_spec("b_r4_noodle_w", "noodle_shop", "shop", "西桥早点铺", "noodle_shop"),
 		_spec("b_r4_barber_w", "barber_photo", "shop", "红星理发店", "barber_photo"),
-		_spec("b_r4_grocery_w", "grocery", "shop", "西市杂货店", "grocery"),
 	])
 
-	# === Row 4C: Shuangqiao Old Commercial Hub (rd_old top=2475 -> base_y=2340, sw=2402) ===
-	list += _pack_organic_block_row(1865.0, 2755.0, 2340.0, "r4c_wbr", "r4c_aw", 2402.0, [
+	# === Row 4C: Shuangqiao Old Commercial Hub (rd_old top=3435 -> base_y=3300, sw=3362) ===
+	list += _pack_organic_block_row(2135.0, 3465.0, 3300.0, "r4c_wbr", "r4c_aw", 3362.0, [
 		_spec("b_r4_b1_house", "courtyard_house", "home", "桥西旧居"),
 		_spec("b_lottery", "lottery", "lottery", "中国体育彩票", "lottery"),
 	])
-	list += _pack_organic_block_row(2945.0, 3425.0, 2340.0, "r4c_aw", "r4c_ctr", 2402.0, [
+	list += _pack_organic_block_row(3655.0, 4665.0, 3300.0, "r4c_aw", "r4c_ctr", 3362.0, [
 		_spec("b_r4_b2_barber", "barber_photo", "shop", "红霞照相馆", "barber_photo"),
 		_spec("b_coop", "coop", "shop", "双桥镇供销社", "coop"),
 	])
-	list += _pack_organic_block_row(3635.0, 5275.0, 2340.0, "r4c_ctr", "r4c_ebr", 2402.0, [
+	list += _pack_organic_block_row(4875.0, 7025.0, 3300.0, "r4c_ctr", "r4c_ebr", 3362.0, [
 		_spec("b_grocery", "grocery", "shop", "便民副食店", "grocery"),
 		_spec("b_noodle", "noodle_shop", "shop", "老桥面馆", "noodle_shop"),
 		_spec("b_r4_c_barber", "barber_photo", "shop", "双桥美发照相", "barber_photo"),
 		_spec("b_r4_c_dept", "dept_arcade", "shop", "先锋百货录像厅", "grocery"),
-		_spec("b_r4_e_house1", "courtyard_house", "home", "东桥民居"),
-		_spec("b_r4_e_grocery", "grocery", "shop", "利民烟酒铺", "grocery"),
 	])
 
-	# === Row 4E: East Canal Market Wing (rd_old_e top=2415 -> base_y=2311, sw=2363) ===
-	list += _pack_organic_block_row(5485.0, 6490.0, 2311.0, "r4e_ebr", "r4e_est", 2363.0, [
-		_spec("b_r4_e_noodle", "noodle_shop", "shop", "夜宵汤面摊", "noodle_shop"),
+	# === Row 4E: East Canal Market Wing (rd_old_e top=3390 -> base_y=3286, sw=3338) ===
+	list += _pack_organic_block_row(7235.0, 8295.0, 3286.0, "r4e_ebr", "r4e_est", 3338.0, [
+		_spec("b_r4_e_grocery", "grocery", "shop", "利民烟酒铺", "grocery"),
 		_spec("b_r4_e_house2", "courtyard_house", "home", "东街大院"),
-		_spec("b_r4_flank_e", "apartment_brick", "home", "水运站宿舍"),
 	])
 
 	# === Row 5: South Bank Jiangnan Canal Neighborhoods (staggered W/E, roofs stay cleanly south of canal) ===
-	list += _pack_organic_block_row(680.0, 1655.0, 3381.0, "r5w_svw", "r5w_wbr", 3433.0, [
+	list += _pack_organic_block_row(680.0, 1925.0, 4766.0, "r5w_svw", "r5w_wbr", 4818.0, [
 		_spec("b_r1_flank_w", "courtyard_house", "home", "城西老宅"),
-		_spec("b_r5_w1", "courtyard_house", "home", "河畔白墙宅"),
 		_spec("b_r5_w_tea", "noodle_shop", "shop", "南桥茶馆", "noodle_shop"),
 	])
-	list += _pack_organic_block_row(1865.0, 3425.0, 3381.0, "r5w_wbr", "r5w_ctr", 3433.0, [
+	list += _pack_organic_block_row(2135.0, 4665.0, 4766.0, "r5w_wbr", "r5w_ctr", 4818.0, [
 		_spec("b_r5_w2", "courtyard_house", "home", "柳荫人家"),
 		_spec("b_r5_w_apt", "apartment_stucco", "home", "水乡新居楼"),
 		_spec("b_r5_e1", "courtyard_house", "home", "江南老屋"),
-		_spec("b_r3_flank_e", "apartment_stucco", "home", "站南公寓"),
 	])
-	list += _pack_organic_block_row(3635.0, 5275.0, 3401.0, "r5e_ctr", "r5e_ebr", 3453.0, [
+	list += _pack_organic_block_row(4875.0, 7025.0, 4786.0, "r5e_ctr", "r5e_ebr", 4838.0, [
 		_spec("b_r5_e_apt", "apartment_brick", "home", "南岸红砖楼"),
 		_spec("b_r5_e2", "courtyard_house", "home", "小陈租住屋"),
 		_spec("b_r5_e_groc", "grocery", "shop", "河南小卖部", "grocery"),
 	])
-	list += _pack_organic_block_row(5485.0, 6120.0, 3401.0, "r5e_ebr", "r5e_sve", 3453.0, [
+	list += _pack_organic_block_row(7235.0, 8020.0, 4786.0, "r5e_ebr", "r5e_sve", 4838.0, [
 		_spec("b_r5_e_tea", "noodle_shop", "shop", "东岸竹茶轩", "noodle_shop"),
-		_spec("b_r2_flank_e", "courtyard_house", "home", "东门平房"),
 	])
 
-	# === Row 6: Southern Rim Cozy Cottages (rd_south_rim top=3975 -> base_y=3871, sw=3923) ===
-	list += _pack_organic_block_row(820.0, 3260.0, 3871.0, "r6_svw", "r6_ctr", 3923.0, [
+	# === Row 6: Southern Rim Cozy Cottages (rd_south_rim top=5534 -> base_y=5430, sw=5482) ===
+	list += _pack_organic_block_row(680.0, 4665.0, 5430.0, "r6_svw", "r6_ctr", 5482.0, [
 		_spec("b_r4_flank_w", "courtyard_house", "home", "西门老宅"),
-		_spec("b_r6_w1", "courtyard_house", "home", "南巷竹篱宅"),
 		_spec("b_r6_w2", "grocery", "shop", "巷尾杂货铺", "grocery"),
-		_spec("b_r6_w3", "courtyard_house", "home", "青石南院"),
 	])
-	list += _pack_organic_block_row(3780.0, 5940.0, 3871.0, "r6_ctr", "r6_sve", 3923.0, [
+	list += _pack_organic_block_row(4875.0, 8020.0, 5430.0, "r6_ctr", "r6_sve", 5482.0, [
 		_spec("b_r6_e1", "courtyard_house", "home", "南园老屋"),
 		_spec("b_r6_e2", "barber_photo", "shop", "南巷裁缝理发", "barber_photo"),
-		_spec("b_r6_e3", "courtyard_house", "home", "荷塘农舍"),
 	])
 
 	_cached_buildings = list
@@ -911,35 +873,31 @@ static func _dist_point_to_segment(p: Vector2, a: Vector2, b: Vector2) -> float:
 static func _prop_spec(prop_type: String, pos: Vector2) -> Dictionary:
 	match prop_type:
 		"willow_tree":
-			return {"type": prop_type, "pos": pos, "target_w": 184.0, "solid": true, "col_type": "circle", "col_size": Vector2(14.0, 14.0), "shadow_scale": Vector2(2.1, 1.1), "is_lamp": false}
+			return {"type": prop_type, "pos": pos, "target_w": 220.0, "solid": true, "col_type": "circle", "col_size": Vector2(14.0, 14.0), "shadow_scale": Vector2(2.1, 1.1), "is_lamp": false}
 		"osmanthus_tree":
-			return {"type": prop_type, "pos": pos, "target_w": 150.0, "solid": true, "col_type": "circle", "col_size": Vector2(14.0, 14.0), "shadow_scale": Vector2(1.85, 1.0), "is_lamp": false}
+			return {"type": prop_type, "pos": pos, "target_w": 220.0, "solid": true, "col_type": "circle", "col_size": Vector2(14.0, 14.0), "shadow_scale": Vector2(1.85, 1.0), "is_lamp": false}
 		"flower_planter":
 			return {"type": prop_type, "pos": pos, "target_w": 78.0, "solid": true, "col_type": "rect", "col_size": Vector2(60.0, 20.0), "shadow_scale": Vector2(0.95, 0.55), "is_lamp": false}
 		"wooden_bench":
-			return {"type": prop_type, "pos": pos, "target_w": 92.0, "solid": true, "col_type": "rect", "col_size": Vector2(78.0, 18.0), "shadow_scale": Vector2(1.10, 0.55), "is_lamp": false}
+			return {"type": prop_type, "pos": pos, "target_w": 108.0, "solid": true, "col_type": "rect", "col_size": Vector2(88.0, 18.0), "shadow_scale": Vector2(1.22, 0.58), "is_lamp": false}
 		"cargo_crates":
-			return {"type": prop_type, "pos": pos, "target_w": 74.0, "solid": true, "col_type": "rect", "col_size": Vector2(58.0, 22.0), "shadow_scale": Vector2(0.95, 0.55), "is_lamp": false}
-		"vintage_bicycle":
-			return {"type": prop_type, "pos": pos, "target_w": 80.0, "solid": false, "col_type": "rect", "col_size": Vector2(48.0, 12.0), "shadow_scale": Vector2(0.90, 0.48), "is_lamp": false}
+			return {"type": prop_type, "pos": pos, "target_w": 112.0, "solid": true, "col_type": "rect", "col_size": Vector2(82.0, 24.0), "shadow_scale": Vector2(1.12, 0.58), "is_lamp": false}
 		"street_lamp":
-			return {"type": prop_type, "pos": pos, "target_w": 56.0, "solid": true, "col_type": "circle", "col_size": Vector2(9.0, 9.0), "shadow_scale": Vector2(0.65, 0.45), "is_lamp": true}
+			return {"type": prop_type, "pos": pos, "target_w": 56.0, "solid": true, "col_type": "circle", "col_size": Vector2(9.0, 9.0), "shadow_scale": Vector2(0.72, 0.48), "is_lamp": true}
 		"stone_bollard":
-			return {"type": prop_type, "pos": pos, "target_w": 34.0, "solid": true, "col_type": "circle", "col_size": Vector2(10.0, 10.0), "shadow_scale": Vector2(0.55, 0.38), "is_lamp": false}
+			return {"type": prop_type, "pos": pos, "target_w": 36.0, "solid": true, "col_type": "circle", "col_size": Vector2(10.0, 10.0), "shadow_scale": Vector2(0.55, 0.38), "is_lamp": false}
 		"mailbox":
 			return {"type": prop_type, "pos": pos, "target_w": 44.0, "solid": true, "col_type": "circle", "col_size": Vector2(12.0, 12.0), "shadow_scale": Vector2(0.70, 0.45), "is_lamp": false}
 		"trash_bin":
-			return {"type": prop_type, "pos": pos, "target_w": 44.0, "solid": true, "col_type": "circle", "col_size": Vector2(11.0, 11.0), "shadow_scale": Vector2(0.68, 0.44), "is_lamp": false}
+			return {"type": prop_type, "pos": pos, "target_w": 52.0, "solid": true, "col_type": "circle", "col_size": Vector2(11.0, 11.0), "shadow_scale": Vector2(0.72, 0.46), "is_lamp": false}
 		"utility_pole":
-			return {"type": prop_type, "pos": pos, "target_w": 60.0, "solid": true, "col_type": "circle", "col_size": Vector2(10.0, 10.0), "shadow_scale": Vector2(0.75, 0.48), "is_lamp": false}
-		"pedicab":
-			return {"type": prop_type, "pos": pos, "target_w": 104.0, "solid": true, "col_type": "rect", "col_size": Vector2(68.0, 20.0), "shadow_scale": Vector2(1.25, 0.62), "is_lamp": false}
+			return {"type": prop_type, "pos": pos, "target_w": 72.0, "solid": true, "col_type": "circle", "col_size": Vector2(10.0, 10.0), "shadow_scale": Vector2(0.80, 0.50), "is_lamp": false}
 		"notice_board":
-			return {"type": prop_type, "pos": pos, "target_w": 108.0, "solid": true, "col_type": "rect", "col_size": Vector2(88.0, 18.0), "shadow_scale": Vector2(1.25, 0.56), "is_lamp": false}
+			return {"type": prop_type, "pos": pos, "target_w": 124.0, "solid": true, "col_type": "rect", "col_size": Vector2(96.0, 18.0), "shadow_scale": Vector2(1.32, 0.58), "is_lamp": false}
 		"phone_booth":
-			return {"type": prop_type, "pos": pos, "target_w": 66.0, "solid": true, "col_type": "rect", "col_size": Vector2(46.0, 22.0), "shadow_scale": Vector2(0.88, 0.52), "is_lamp": false}
+			return {"type": prop_type, "pos": pos, "target_w": 80.0, "solid": true, "col_type": "rect", "col_size": Vector2(54.0, 22.0), "shadow_scale": Vector2(0.95, 0.54), "is_lamp": false}
 		"newsstand":
-			return {"type": prop_type, "pos": pos, "target_w": 116.0, "solid": true, "col_type": "rect", "col_size": Vector2(94.0, 28.0), "shadow_scale": Vector2(1.38, 0.68), "is_lamp": false}
+			return {"type": prop_type, "pos": pos, "target_w": 136.0, "solid": true, "col_type": "rect", "col_size": Vector2(106.0, 28.0), "shadow_scale": Vector2(1.46, 0.70), "is_lamp": false}
 		"fire_hydrant":
 			return {"type": prop_type, "pos": pos, "target_w": 38.0, "solid": true, "col_type": "circle", "col_size": Vector2(10.0, 10.0), "shadow_scale": Vector2(0.58, 0.40), "is_lamp": false}
 		"stone_lantern":
@@ -991,7 +949,7 @@ static func _is_prop_candidate_safe(cand: Dictionary, placed: Array[Dictionary],
 	for br in BRIDGES:
 		if (br["walk_rect"] as Rect2).grow(44.0).intersects(fp):
 			return false
-	if Rect2(3160.0, 2345.0, 240.0, 120.0).intersects(fp):
+	if Rect2(4220.0, 3305.0, 240.0, 120.0).intersects(fp):
 		return false
 
 	# Keep pedestrian routing corridors clear (>= 24px clearance from walking centerline)
@@ -1034,88 +992,88 @@ static func get_scattered_props() -> Array[Dictionary]:
 	var bldgs := get_buildings()
 	var candidates: Array[Dictionary] = []
 
-	# 1. North Canal Riverside Promenade (y=2676..2698)
-	for wx in [280.0, 880.0, 1460.0, 2240.0, 2940.0, 3260.0, 3920.0, 4640.0, 5680.0, 6280.0, 6780.0]:
-		candidates.append(_prop_spec("willow_tree", Vector2(wx, 2692.0)))
-	for bx in [660.0, 1240.0, 2500.0, 3120.0, 4180.0, 4920.0, 5940.0, 6500.0]:
-		candidates.append(_prop_spec("wooden_bench", Vector2(bx, 2684.0)))
-	for lx in [1060.0, 2680.0, 4420.0, 5140.0, 6120.0]:
-		candidates.append(_prop_spec("street_lamp", Vector2(lx, 2686.0)))
+	# 1. North Canal Riverside Promenade (y=3636..3656, above CANAL_WALL_Y=3680)
+	for wx in [320.0, 960.0, 1620.0, 2480.0, 3180.0, 3860.0, 4420.0, 5240.0, 6140.0, 6780.0, 7560.0, 8260.0]:
+		candidates.append(_prop_spec("willow_tree", Vector2(wx, 3650.0)))
+	for bx in [680.0, 1340.0, 2820.0, 3480.0, 4120.0, 5580.0, 6460.0, 7880.0]:
+		candidates.append(_prop_spec("wooden_bench", Vector2(bx, 3644.0)))
+	for lx in [1140.0, 3020.0, 4280.0, 5900.0, 6620.0, 7420.0]:
+		candidates.append(_prop_spec("street_lamp", Vector2(lx, 3646.0)))
 
 	# Asymmetric bridge-head stone bollards outside bridge walk_rects & balustrade rails
 	for br in BRIDGES:
 		var bx := float(br["x"])
-		candidates.append(_prop_spec("stone_bollard", Vector2(bx - 126.0, 2690.0)))
-		candidates.append(_prop_spec("stone_bollard", Vector2(bx + 126.0, 2690.0)))
-		candidates.append(_prop_spec("stone_bollard", Vector2(bx - 126.0, 3106.0)))
-		candidates.append(_prop_spec("stone_bollard", Vector2(bx + 126.0, 3106.0)))
+		candidates.append(_prop_spec("stone_bollard", Vector2(bx - 126.0, 3648.0)))
+		candidates.append(_prop_spec("stone_bollard", Vector2(bx + 126.0, 3648.0)))
+		candidates.append(_prop_spec("stone_bollard", Vector2(bx - 126.0, 4066.0)))
+		candidates.append(_prop_spec("stone_bollard", Vector2(bx + 126.0, 4066.0)))
 
-	# 2. South Canal Esplanade (y=3118..3136)
-	for wx in [320.0, 960.0, 1480.0, 2260.0, 2980.0, 3960.0, 4720.0, 5740.0, 6340.0, 6780.0]:
-		candidates.append(_prop_spec("willow_tree", Vector2(wx, 3126.0)))
-	for bx in [760.0, 1260.0, 2520.0, 3220.0, 4240.0, 5020.0, 6020.0]:
-		candidates.append(_prop_spec("wooden_bench", Vector2(bx, 3124.0)))
-	for lx in [1120.0, 2760.0, 4480.0, 5880.0]:
-		candidates.append(_prop_spec("street_lamp", Vector2(lx, 3118.0)))
+	# 2. South Canal Esplanade (y=4078..4098, below CANAL_GRASS_TOP=4024)
+	for wx in [340.0, 1020.0, 1640.0, 2480.0, 3260.0, 4120.0, 5260.0, 6180.0, 6780.0, 7560.0, 8260.0]:
+		candidates.append(_prop_spec("willow_tree", Vector2(wx, 4088.0)))
+	for bx in [780.0, 1360.0, 2860.0, 3680.0, 5620.0, 6480.0, 7880.0]:
+		candidates.append(_prop_spec("wooden_bench", Vector2(bx, 4084.0)))
+	for lx in [1180.0, 3040.0, 4420.0, 5900.0, 7420.0]:
+		candidates.append(_prop_spec("street_lamp", Vector2(lx, 4080.0)))
 
 	# South bank outer wings & Row 5/Row 6 garden pockets
 	for op in [
-		Vector2(340.0, 3560.0), Vector2(360.0, 3880.0),
-		Vector2(6560.0, 3440.0), Vector2(6580.0, 3820.0),
-		Vector2(2180.0, 3660.0), Vector2(4640.0, 3710.0),
+		Vector2(340.0, 4950.0), Vector2(360.0, 5360.0),
+		Vector2(8340.0, 4880.0), Vector2(8360.0, 5340.0),
+		Vector2(2980.0, 5140.0), Vector2(6140.0, 5160.0),
 	]:
 		candidates.append(_prop_spec("osmanthus_tree", op))
-	for bp_pos in [Vector2(1260.0, 3630.0), Vector2(4360.0, 3655.0), Vector2(5820.0, 3655.0)]:
+	for bp_pos in [Vector2(1260.0, 5020.0), Vector2(5460.0, 5040.0), Vector2(7460.0, 5040.0)]:
 		candidates.append(_prop_spec("wooden_bench", bp_pos))
-	for fp_pos in [Vector2(2620.0, 3630.0), Vector2(3960.0, 3655.0)]:
+	for fp_pos in [Vector2(3360.0, 5020.0), Vector2(5060.0, 5040.0)]:
 		candidates.append(_prop_spec("flower_planter", fp_pos))
 
 	# 3. Horizontal street-side cast-iron lamps along staggered road curb shoulders
 	for row_pair in [
-		[900.0, [920.0, 1740.0, 2680.0, 3380.0]],
-		[870.0, [4120.0, 4880.0, 5940.0]],
-		[1460.0, [860.0, 1820.0]],
-		[1500.0, [2520.0, 3320.0, 4040.0]],
-		[1440.0, [4860.0, 5860.0]],
-		[2016.0, [960.0, 2020.0, 2520.0]],
-		[1995.0, [3160.0, 3960.0]],
-		[2030.0, [4880.0, 5880.0]],
-		[2445.0, [860.0, 1340.0, 2120.0, 2560.0, 3040.0, 3980.0, 4680.0, 5120.0, 5880.0]],
+		[946.0, [920.0, 1780.0, 3180.0, 4480.0]],
+		[922.0, [5360.0, 6420.0, 7680.0]],
+		[1856.0, [920.0, 2120.0]],
+		[1886.0, [3160.0, 4180.0, 5360.0]],
+		[1836.0, [6380.0, 7740.0]],
+		[2786.0, [960.0, 2420.0, 3180.0]],
+		[2766.0, [4120.0, 5280.0]],
+		[2801.0, [6380.0, 7740.0]],
+		[3560.0, [860.0, 1480.0, 2420.0, 3180.0, 3980.0, 5180.0, 6380.0, 7580.0]],
 	]:
 		var sy := float(row_pair[0])
 		for lx in (row_pair[1] as Array):
 			candidates.append(_prop_spec("street_lamp", Vector2(float(lx), sy)))
 
-	# 3b. Cozy benches, planters & trees along open courtyard strips between Rows 1-4 (y < 2600)
+	# 3b. Cozy benches, planters & trees along open courtyard strips between Rows 1-4 (y < 3500)
 	for ob_pos in [
-		Vector2(860.0, 900.0), Vector2(1820.0, 900.0), Vector2(2880.0, 900.0),
-		Vector2(4760.0, 868.0), Vector2(5980.0, 868.0),
-		Vector2(1680.0, 1460.0), Vector2(3160.0, 1500.0), Vector2(5120.0, 1440.0),
-		Vector2(1380.0, 2016.0), Vector2(4080.0, 1995.0), Vector2(5920.0, 2030.0),
+		Vector2(860.0, 946.0), Vector2(2180.0, 946.0), Vector2(3680.0, 946.0),
+		Vector2(6160.0, 922.0), Vector2(7420.0, 922.0),
+		Vector2(1820.0, 1856.0), Vector2(3960.0, 1886.0), Vector2(6780.0, 1836.0),
+		Vector2(1480.0, 2786.0), Vector2(5480.0, 2766.0), Vector2(7420.0, 2801.0),
 	]:
 		candidates.append(_prop_spec("wooden_bench", ob_pos))
 	for op_mid in [
-		Vector2(660.0, 922.0), Vector2(1600.0, 922.0), Vector2(2520.0, 922.0),
-		Vector2(4620.0, 890.0), Vector2(6160.0, 890.0),
-		Vector2(960.0, 1482.0), Vector2(3420.0, 1522.0), Vector2(5620.0, 1462.0),
+		Vector2(660.0, 968.0), Vector2(1980.0, 968.0), Vector2(3380.0, 968.0),
+		Vector2(5680.0, 944.0), Vector2(7920.0, 944.0),
+		Vector2(1160.0, 1878.0), Vector2(4420.0, 1908.0), Vector2(7180.0, 1858.0),
 	]:
 		candidates.append(_prop_spec("flower_planter", op_mid))
 
 	# 4. Alley mouth bollards along narrow T-junctions
 	for bp in [
-		Vector2(2762.0, 1842.0), Vector2(2938.0, 1842.0),
-		Vector2(2762.0, 2445.0), Vector2(2938.0, 2445.0),
-		Vector2(4432.0, 865.0), Vector2(4608.0, 865.0),
-		Vector2(4432.0, 1270.0), Vector2(4608.0, 1270.0),
+		Vector2(3472.0, 2610.0), Vector2(3648.0, 2610.0),
+		Vector2(3472.0, 3405.0), Vector2(3648.0, 3405.0),
+		Vector2(5792.0, 916.0), Vector2(5968.0, 916.0),
+		Vector2(5792.0, 1656.0), Vector2(5968.0, 1656.0),
 	]:
 		candidates.append(_prop_spec("stone_bollard", bp))
 
-	# 5. Institutional planters, store crates, bicycles & courtyard trees
+	# 5. Institutional planters, store crates & courtyard trees
 	var by_id := {}
 	for b in bldgs:
 		by_id[str(b["id"])] = b
 
-	for bid in ["b_town_gov", "b_school", "b_clinic", "b_r2_clinic_c", "b_r3_c_house", "b_r4_house_w", "b_r4_b1_house", "b_r5_w2", "b_r5_e1"]:
+	for bid in ["b_town_gov", "b_school", "b_clinic", "b_r2_clinic_c", "b_r3_c_house", "b_r4_b1_house", "b_r5_w2", "b_r5_e1"]:
 		if by_id.has(bid):
 			var b: Dictionary = by_id[bid]
 			var bp: Vector2 = b["pos"]
@@ -1125,7 +1083,6 @@ static func get_scattered_props() -> Array[Dictionary]:
 
 	for crate_spec in [
 		["b_grocery", -1.0],
-		["b_r4_grocery_w", 1.0],
 		["b_r4_e_grocery", -1.0],
 		["b_r3_grocery_w", -1.0],
 		["b_bus_station", 1.0],
@@ -1140,26 +1097,13 @@ static func get_scattered_props() -> Array[Dictionary]:
 			candidates.append(_prop_spec("cargo_crates", Vector2(bp.x + side * (hw - 26.0), bp.y + 14.0)))
 	# Warehouse, wharf & alley side supply crates clear of InteractArea radii
 	for wc in [
-		Vector2(2040.0, 2684.0), Vector2(4920.0, 2684.0),
-		Vector2(6360.0, 2320.0), Vector2(1020.0, 1080.0),
-		Vector2(5780.0, 444.0), Vector2(5600.0, 3415.0),
+		Vector2(2360.0, 3646.0), Vector2(6480.0, 3646.0),
+		Vector2(7860.0, 3294.0), Vector2(1020.0, 1180.0),
+		Vector2(7680.0, 480.0), Vector2(6920.0, 4800.0),
 	]:
 		candidates.append(_prop_spec("cargo_crates", wc))
 
-	for bid in ["b_factory_gate", "b_post", "b_r2_post_e", "b_r3_c_apt1", "b_r4_e_house2", "b_r5_w_apt"]:
-		if by_id.has(bid):
-			var b: Dictionary = by_id[bid]
-			var bp: Vector2 = b["pos"]
-			var hw := float(b["target_w"]) * 0.5
-			candidates.append(_prop_spec("vintage_bicycle", Vector2(bp.x - hw + 30.0, bp.y + 14.0)))
-	# Curbside bicycle parking bays along broad courtyards and riverside walks
-	for vb in [
-		Vector2(1180.0, 1080.0), Vector2(3180.0, 1135.0), Vector2(4060.0, 444.0),
-		Vector2(3040.0, 2356.0), Vector2(4760.0, 2684.0), Vector2(2140.0, 3395.0),
-	]:
-		candidates.append(_prop_spec("vintage_bicycle", vb))
-
-	# Osmanthus trees in wider X courtyard pockets between adjacent buildings
+	# Curbside courtyard pockets (osmanthus trees in wider X courtyard pockets between adjacent buildings)
 	var blocks := {}
 	for b in bldgs:
 		var bs: Vector2 = b["block_span"]
@@ -1181,83 +1125,80 @@ static func get_scattered_props() -> Array[Dictionary]:
 				var gy := float(ba["base_y"]) - 6.0
 				candidates.append(_prop_spec("osmanthus_tree", Vector2(gx, gy)))
 
-	# 6. Extended 1990s Jiangnan civic, market & residential courtyard props (appended after idx 112 to keep override indices stable)
+	# 6. Extended 1990s Jiangnan civic, market & residential courtyard props
 	for mp in [
-		Vector2(1155.0, 1500.0), Vector2(2590.0, 922.0), Vector2(6360.0, 1480.0),
-		Vector2(2420.0, 2684.0), Vector2(1920.0, 3650.0), Vector2(4960.0, 3670.0),
+		Vector2(1155.0, 1896.0), Vector2(2980.0, 968.0), Vector2(8120.0, 1864.0),
+		Vector2(2680.0, 3646.0), Vector2(2180.0, 5040.0), Vector2(6480.0, 5060.0),
 	]:
 		candidates.append(_prop_spec("mailbox", mp))
 
 	for tp in [
-		Vector2(1060.0, 922.0), Vector2(2980.0, 922.0), Vector2(4980.0, 892.0),
-		Vector2(1560.0, 1492.0), Vector2(3180.0, 1528.0), Vector2(1580.0, 2042.0),
-		Vector2(3820.0, 2022.0), Vector2(2800.0, 2686.0), Vector2(2020.0, 3124.0),
-		Vector2(2960.0, 3650.0),
+		Vector2(1060.0, 968.0), Vector2(3980.0, 968.0), Vector2(6680.0, 944.0),
+		Vector2(1560.0, 1878.0), Vector2(3680.0, 1908.0), Vector2(1680.0, 2816.0),
+		Vector2(4520.0, 2796.0), Vector2(3320.0, 3648.0), Vector2(2260.0, 4084.0),
+		Vector2(3680.0, 5040.0),
 	]:
 		candidates.append(_prop_spec("trash_bin", tp))
 
 	for up in [
-		Vector2(720.0, 922.0), Vector2(1980.0, 922.0), Vector2(4360.0, 892.0),
-		Vector2(6240.0, 892.0), Vector2(2720.0, 1528.0), Vector2(5180.0, 1480.0),
-		Vector2(1160.0, 2042.0), Vector2(3360.0, 2022.0), Vector2(5640.0, 2056.0),
-		Vector2(1520.0, 3650.0), Vector2(5180.0, 3670.0),
+		Vector2(720.0, 968.0), Vector2(2380.0, 968.0), Vector2(5480.0, 944.0),
+		Vector2(7680.0, 944.0), Vector2(3160.0, 1908.0), Vector2(6680.0, 1864.0),
+		Vector2(1160.0, 2816.0), Vector2(4360.0, 2796.0), Vector2(6680.0, 2830.0),
+		Vector2(1520.0, 5040.0), Vector2(6680.0, 5060.0),
 	]:
 		candidates.append(_prop_spec("utility_pole", up))
 
-	for pp in [Vector2(5580.0, 896.0), Vector2(3820.0, 2686.0), Vector2(2860.0, 3650.0)]:
-		candidates.append(_prop_spec("pedicab", pp))
-
 	for np in [
-		Vector2(4040.0, 892.0), Vector2(880.0, 922.0), Vector2(3620.0, 1528.0),
-		Vector2(4920.0, 1480.0), Vector2(3780.0, 3670.0),
+		Vector2(5260.0, 944.0), Vector2(880.0, 968.0), Vector2(4120.0, 1908.0),
+		Vector2(6240.0, 1864.0), Vector2(5280.0, 5060.0),
 	]:
 		candidates.append(_prop_spec("notice_board", np))
 
 	for pbp in [
-		Vector2(1860.0, 1492.0), Vector2(3040.0, 1528.0), Vector2(2420.0, 2042.0),
-		Vector2(4300.0, 2686.0), Vector2(1660.0, 3650.0),
+		Vector2(2160.0, 1878.0), Vector2(3420.0, 1908.0), Vector2(2920.0, 2816.0),
+		Vector2(5780.0, 3648.0), Vector2(1860.0, 5040.0),
 	]:
 		candidates.append(_prop_spec("phone_booth", pbp))
 
 	for nsp in [
-		Vector2(5760.0, 898.0), Vector2(3160.0, 926.0), Vector2(4080.0, 2686.0),
-		Vector2(4820.0, 2058.0), Vector2(2360.0, 3654.0),
+		Vector2(7260.0, 948.0), Vector2(4220.0, 972.0), Vector2(5460.0, 3648.0),
+		Vector2(6220.0, 2832.0), Vector2(2680.0, 5044.0),
 	]:
 		candidates.append(_prop_spec("newsstand", nsp))
 
 	for fhp in [
-		Vector2(580.0, 920.0), Vector2(3520.0, 920.0), Vector2(4680.0, 890.0),
-		Vector2(660.0, 1490.0), Vector2(3920.0, 1526.0), Vector2(1940.0, 2040.0),
-		Vector2(2340.0, 2686.0), Vector2(3280.0, 3648.0),
+		Vector2(580.0, 966.0), Vector2(4620.0, 966.0), Vector2(6060.0, 942.0),
+		Vector2(660.0, 1876.0), Vector2(5220.0, 1906.0), Vector2(2140.0, 2814.0),
+		Vector2(2560.0, 3648.0), Vector2(4180.0, 5038.0),
 	]:
 		candidates.append(_prop_spec("fire_hydrant", fhp))
 
 	for slp in [
-		Vector2(1560.0, 2688.0), Vector2(1960.0, 2688.0), Vector2(3350.0, 2688.0),
-		Vector2(3710.0, 2688.0), Vector2(5200.0, 2688.0), Vector2(5560.0, 2688.0),
-		Vector2(1580.0, 3122.0), Vector2(1960.0, 3122.0), Vector2(3340.0, 3122.0),
-		Vector2(3720.0, 3122.0), Vector2(5180.0, 3122.0), Vector2(5560.0, 3122.0),
+		Vector2(1830.0, 3648.0), Vector2(2230.0, 3648.0), Vector2(4570.0, 3648.0),
+		Vector2(4970.0, 3648.0), Vector2(6930.0, 3648.0), Vector2(7330.0, 3648.0),
+		Vector2(1830.0, 4082.0), Vector2(2230.0, 4082.0), Vector2(4570.0, 4082.0),
+		Vector2(4970.0, 4082.0), Vector2(6930.0, 4082.0), Vector2(7330.0, 4082.0),
 	]:
 		candidates.append(_prop_spec("stone_lantern", slp))
 
 	for wpp in [
-		Vector2(1540.0, 1080.0), Vector2(3040.0, 1135.0), Vector2(5820.0, 1060.0),
-		Vector2(1020.0, 1650.0), Vector2(860.0, 3260.0), Vector2(2460.0, 3260.0),
-		Vector2(4760.0, 3280.0),
+		Vector2(1540.0, 1220.0), Vector2(3180.0, 1260.0), Vector2(7460.0, 1180.0),
+		Vector2(1020.0, 2120.0), Vector2(860.0, 4340.0), Vector2(2760.0, 4340.0),
+		Vector2(6160.0, 4360.0),
 	]:
 		candidates.append(_prop_spec("water_pump", wpp))
 
 	for cjp in [
-		Vector2(2880.0, 1135.0), Vector2(1960.0, 1620.0), Vector2(4780.0, 1640.0),
-		Vector2(960.0, 2180.0), Vector2(5720.0, 2180.0), Vector2(1420.0, 3260.0),
-		Vector2(4160.0, 3280.0), Vector2(2040.0, 3760.0),
+		Vector2(2460.0, 1260.0), Vector2(2260.0, 2120.0), Vector2(6280.0, 2120.0),
+		Vector2(960.0, 2940.0), Vector2(7680.0, 2940.0), Vector2(1420.0, 4340.0),
+		Vector2(5460.0, 4360.0), Vector2(2360.0, 5140.0),
 	]:
 		candidates.append(_prop_spec("ceramic_jar", cjp))
 
 	for bdr in [
-		Vector2(1740.0, 1080.0), Vector2(3280.0, 1135.0), Vector2(6040.0, 1060.0),
-		Vector2(2540.0, 1650.0), Vector2(1180.0, 3260.0), Vector2(2780.0, 3260.0),
-		Vector2(5060.0, 3280.0), Vector2(1420.0, 3750.0), Vector2(4420.0, 3750.0),
+		Vector2(1740.0, 1220.0), Vector2(3320.0, 1260.0), Vector2(7740.0, 1180.0),
+		Vector2(2540.0, 2120.0), Vector2(1180.0, 4340.0), Vector2(3080.0, 4340.0),
+		Vector2(6460.0, 4360.0), Vector2(1620.0, 5140.0), Vector2(5820.0, 5140.0),
 	]:
 		candidates.append(_prop_spec("bamboo_drying_rack", bdr))
 
@@ -1597,13 +1538,13 @@ static func get_business_zone_at(pos: Vector2) -> Dictionary:
 	var school := get_building("b_school")
 	if not school.is_empty():
 		var sp: Vector2 = school["pos"]
-		if pos.distance_to(sp + Vector2(0.0, 52.0)) <= 460.0 or (pos.x >= 3750.0 and pos.x <= 4650.0 and pos.y <= 920.0):
+		if pos.distance_to(sp + Vector2(0.0, 52.0)) <= 460.0 or (pos.x >= 4980.0 and pos.x <= 5880.0 and pos.y <= 980.0):
 			return {"id": "school", "name": "小学门口商圈", "traffic_mult": 1.30, "bonus_hint": "学生偏爱苹果/香蕉/葡萄/板栗"}
 	var factory := get_building("b_factory_gate")
 	if not factory.is_empty():
 		var fp: Vector2 = factory["pos"]
-		if pos.distance_to(fp + Vector2(0.0, 52.0)) <= 480.0 or (pos.x <= 1520.0 and pos.y <= 920.0):
+		if pos.distance_to(fp + Vector2(0.0, 52.0)) <= 480.0 or (pos.x <= 1520.0 and pos.y <= 980.0):
 			return {"id": "factory", "name": "织布厂门前", "traffic_mult": 1.22, "bonus_hint": "下班工人偏爱白菜/土豆/黄瓜"}
-	if absf(pos.y - 2460.0) <= 280.0 and pos.x >= 1600.0 and pos.x <= 5500.0:
+	if absf(pos.y - 3420.0) <= 280.0 and pos.x >= 1900.0 and pos.x <= 7200.0:
 		return {"id": "bridge", "name": "双桥头集市", "traffic_mult": 1.25, "bonus_hint": "老街桥头往来客流稳定"}
 	return {"id": "street", "name": "街巷散摊", "traffic_mult": 1.0, "bonus_hint": "清静小巷少城管，客流略缓"}

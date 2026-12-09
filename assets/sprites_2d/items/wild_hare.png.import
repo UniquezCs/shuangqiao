@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d0lpud3svbtbt"
-path="res://.godot/imported/prop_vintage_bicycle.png-2724f405694dea3b25eda8724cf2d112.ctex"
+uid="uid://djn1jlxmeu07p"
+path="res://.godot/imported/wild_hare.png-e842993683a1f70ac9bc9ac41560cab6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites_2d/town/prop_vintage_bicycle.png"
-dest_files=["res://.godot/imported/prop_vintage_bicycle.png-2724f405694dea3b25eda8724cf2d112.ctex"]
+source_file="res://assets/sprites_2d/items/wild_hare.png"
+dest_files=["res://.godot/imported/wild_hare.png-e842993683a1f70ac9bc9ac41560cab6.ctex"]
 
 [params]
 

@@ -88,7 +88,7 @@ func _run_all() -> void:
 	var h_cam := house_ctrl.get_node_or_null("YSortWorld/Player/Camera2D") as Camera2D if house_ctrl else null
 	expect_true(house_ctrl.get_node_or_null("BackdropSprite") == null, "House removes legacy blurry BackdropSprite")
 	expect_true(house_ctrl.get_node_or_null("HouseGroundLayer") != null and house_ctrl.get_node_or_null("YSortWorld/Props") != null, "House uses modular ground + Y-sorted furniture props")
-	expect_true(h_cam != null and absf(h_cam.zoom.x - 1.50) < 0.02, "House camera zoom tuned to 1.50x")
+	expect_true(h_cam != null and absf(h_cam.zoom.x - 1.0) < 0.02, "House camera zoom unified to 1.0x")
 	var father := house_ctrl.get_node_or_null("YSortWorld/FatherNPC") as CharacterBody2D if house_ctrl else null
 	var daughter := house_ctrl.get_node_or_null("YSortWorld/DaughterNPC") as CharacterBody2D if house_ctrl else null
 	expect_true(father != null and daughter != null, "Father & Daughter FamilyNpc2D sprites present")
@@ -147,7 +147,7 @@ func _run_all() -> void:
 	var y_cam := yard_ctrl.get_node_or_null("YSortWorld/Player/Camera2D") as Camera2D if yard_ctrl else null
 	expect_true(yard_ctrl.get_node_or_null("BackdropSprite") == null, "HomeYard removes legacy blurry BackdropSprite")
 	expect_true(yard_ctrl.get_node_or_null("HomeYardGroundLayer") != null and yard_ctrl.get_node_or_null("FarmVfxLayer") != null, "HomeYard uses modular ground + FarmVfxLayer")
-	expect_true(y_cam != null and absf(y_cam.zoom.x - 1.44) < 0.02, "HomeYard camera zoom matches Town at 1.44x")
+	expect_true(y_cam != null and absf(y_cam.zoom.x - 1.0) < 0.02, "HomeYard camera zoom unified at 1.0x")
 	expect_true(yard_ctrl.get_node_or_null("FarmPlots") != null, "HomeYard has FarmPlots")
 	var cell0 := yard_ctrl.get_node_or_null("Area_0_0") as Area2D
 	var cell23 := yard_ctrl.get_node_or_null("Area_7_2") as Area2D
@@ -160,7 +160,7 @@ func _run_all() -> void:
 	var m_cam := mtn_ctrl.get_node_or_null("YSortWorld/Player/Camera2D") as Camera2D if mtn_ctrl else null
 	expect_true(mtn_ctrl.get_node_or_null("BackdropSprite") == null, "Mountain removes legacy blurry BackdropSprite")
 	expect_true(mtn_ctrl.get_node_or_null("MountainGroundLayer") != null and mtn_ctrl.get_node_or_null("AutumnLeavesLayer") != null, "Mountain uses modular ground + drifting leaves")
-	expect_true(m_cam != null and absf(m_cam.zoom.x - 1.44) < 0.02, "Mountain camera zoom matches Town at 1.44x")
+	expect_true(m_cam != null and absf(m_cam.zoom.x - 1.0) < 0.02, "Mountain camera zoom unified at 1.0x")
 	var bush1 := mtn_ctrl.get_node_or_null("Area_spot_1") as Area2D
 	expect_true(mtn_ctrl.get_node_or_null("YSortWorld/Bush_spot_1") != null and bush1 != null and bush1.collision_layer == 1, "Mountain chestnut Area_spot_1 uses collision_layer=1")
 

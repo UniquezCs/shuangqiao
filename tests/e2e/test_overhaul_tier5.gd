@@ -242,10 +242,11 @@ func _run_ot5_03() -> void:
 		GameSession.stamina.current = 50.0
 		await snap_player_to(player, Vector2(1200.0, 575.0))
 		await send_key(KEY_5, 1)
-		expect_true(held.visible and held.texture != null, "Slot 4 apple visible in HeldItemSprite")
+		expect_eq(GameSession.inventory.get_active_item_id(), "apple", "Slot 4 apple active in hotbar")
+		expect_true(not held.visible and held.texture == null, "HeldItemSprite stays hidden with apple selected")
 		await send_mouse_click(MOUSE_BUTTON_RIGHT, Vector2(640.0, 360.0), 1)
 		expect_eq(int(GameSession.inventory.get_slot(4).get("qty", 0)), 0, "Apple slot 4 depleted to 0")
-		expect_true(not held.visible and held.texture == null, "HeldItemSprite hides immediately after eating last item")
+		expect_true(not held.visible and held.texture == null, "HeldItemSprite stays hidden after eating last item")
 
 		# A2 & A3: Stack-to-0 via planting last seed & applying last fertilizer
 		var cell := Vector2i(0, 0)
@@ -258,44 +259,44 @@ func _run_ot5_03() -> void:
 		expect_eq(str(GameSession.farm.get_plot(cell).get("state", "")), "tilled", "Plot tilled for depletion test")
 
 		await send_key(KEY_6, 1)
-		expect_true(held.visible, "Slot 5 cabbage_seed visible before planting")
+		expect_eq(GameSession.inventory.get_active_item_id(), "cabbage_seed", "Slot 5 cabbage_seed active before planting")
+		expect_true(not held.visible, "HeldItemSprite stays hidden before planting")
 		await send_mouse_click(MOUSE_BUTTON_RIGHT, spos, 1)
 		expect_eq(int(GameSession.inventory.get_slot(5).get("qty", 0)), 0, "Seed slot 5 depleted to 0")
-		expect_true(not held.visible and held.texture == null, "HeldItemSprite hides immediately after planting last seed")
+		expect_true(not held.visible and held.texture == null, "HeldItemSprite stays hidden after planting last seed")
 
 		await send_key(KEY_7, 1)
-		expect_true(held.visible, "Slot 6 fertilizer visible before fertilizing")
+		expect_eq(GameSession.inventory.get_active_item_id(), "fertilizer", "Slot 6 fertilizer active before fertilizing")
+		expect_true(not held.visible, "HeldItemSprite stays hidden before fertilizing")
 		await send_mouse_click(MOUSE_BUTTON_RIGHT, spos, 1)
 		expect_eq(int(GameSession.inventory.get_slot(6).get("qty", 0)), 0, "Fertilizer slot 6 depleted to 0")
-		expect_true(not held.visible and held.texture == null, "HeldItemSprite hides immediately after applying last fertilizer")
+		expect_true(not held.visible and held.texture == null, "HeldItemSprite stays hidden after applying last fertilizer")
 
-		# B: Facing transforms (up z_index == -1, left flip_h reset, sitting +4.0, sprint bob)
+		# B: Facing transforms, sitting & sprint checks with HeldItemSprite remaining hidden
 		await send_key(KEY_1 + hoe_s, 1)
-		expect_true(held.visible, "Hoe held sprite visible")
+		expect_eq(GameSession.inventory.get_active_item_id(), "hoe", "Hoe hotbar slot active")
+		expect_true(not held.visible, "HeldItemSprite stays hidden for hoe")
 
 		await drive_player_movement(player, "move_up", 3)
 		expect_eq(str(player.get("facing_dir")), "up", "Player facing up")
-		expect_eq(held.z_index, -1, "HeldItemSprite z_index == -1 when facing up")
-		expect_false(held.flip_h, "HeldItemSprite flip_h == false when facing up")
+		expect_false(held.visible, "HeldItemSprite hidden when facing up")
 
 		await drive_player_movement(player, "move_left", 3)
 		expect_eq(str(player.get("facing_dir")), "left", "Player facing left")
-		expect_true(held.flip_h, "HeldItemSprite flip_h == true when facing left")
-		expect_eq(held.z_index, 1, "HeldItemSprite z_index == 1 when facing left")
+		expect_false(held.visible, "HeldItemSprite hidden when facing left")
 
 		await drive_player_movement(player, "move_right", 3)
 		expect_eq(str(player.get("facing_dir")), "right", "Player facing right")
-		expect_false(held.flip_h, "HeldItemSprite flip_h resets to false on right")
-		expect_eq(held.z_index, 1, "HeldItemSprite z_index == 1 when facing right")
+		expect_false(held.visible, "HeldItemSprite hidden when facing right")
 
 		await drive_player_movement(player, "move_down", 3)
 		expect_eq(str(player.get("facing_dir")), "down", "Player facing down")
-		expect_false(held.flip_h, "HeldItemSprite flip_h == false on down")
-		var idle_y := held.position.y
+		expect_false(held.visible, "HeldItemSprite hidden when facing down")
 
 		player.call("set_sitting", true, "down")
 		await get_tree().process_frame
-		expect_true(absf(held.position.y - (idle_y + 4.0)) < 0.05, "Sitting offsets HeldItemSprite y by +4.0 (idle=%.2f, sit=%.2f)" % [idle_y, held.position.y])
+		expect_true(bool(player.get("is_sitting")), "Player entered sitting state")
+		expect_false(held.visible, "HeldItemSprite hidden while sitting")
 
 		player.call("set_sitting", false, "down")
 		await get_tree().process_frame
@@ -304,25 +305,15 @@ func _run_ot5_03() -> void:
 		Input.action_press("sprint")
 		Input.action_press("move_right")
 		var saw_sprint := false
-		var min_y := 9999.0
-		var max_y := -9999.0
-		var max_rot := 0.0
-		var max_bob_t := 0.0
 		for _i in range(18):
 			await get_tree().physics_frame
 			if bool(player.get("is_sprinting")):
 				saw_sprint = true
-			min_y = minf(min_y, held.position.y)
-			max_y = maxf(max_y, held.position.y)
-			max_rot = maxf(max_rot, absf(held.rotation))
-			max_bob_t = maxf(max_bob_t, float(player.get("_held_bob_time")))
 		Input.action_release("move_right")
 		Input.action_release("sprint")
 		await get_tree().physics_frame
 		expect_true(saw_sprint, "Player entered sprint state")
-		expect_true((max_y - min_y) > 2.5, "Sprint bob oscillates HeldItemSprite y (range=%.2f)" % (max_y - min_y))
-		expect_true(max_rot > 0.02, "Sprint bob rotates HeldItemSprite (max_rot=%.3f)" % max_rot)
-		expect_true(max_bob_t > 2.0, "Sprint bob advances _held_bob_time at sprint rate (got %.2f)" % max_bob_t)
+		expect_true(not held.visible and held.texture == null, "HeldItemSprite stays hidden while sprinting")
 
 		# C: Leak-free EventBus disconnection across map transitions
 		var hb_conns_before := EventBus.hotbar_changed.get_connections().size()

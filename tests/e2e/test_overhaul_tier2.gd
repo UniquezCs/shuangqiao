@@ -178,11 +178,11 @@ func _run_f2() -> void:
 # F3 Boundaries
 # ==============================================================================
 func _run_f3() -> void:
-	begin_case("OT2-F3-01", "prop_stall_blanket.png exact 336x160 & frayed non-solid edge corners")
+	begin_case("OT2-F3-01", "prop_stall_blanket.png exact 168x80 & frayed non-solid edge corners")
 	var st := analyze_cloth_image(load_disk_image("res://assets/sprites_2d/town/prop_stall_blanket.png"))
 	expect_true(bool(st.get("ok", false)), "blanket readable")
-	expect_eq(int(st.get("width", 0)), 336, "blanket width")
-	expect_eq(int(st.get("height", 0)), 160, "blanket height")
+	expect_eq(int(st.get("width", 0)), 168, "blanket width")
+	expect_eq(int(st.get("height", 0)), 80, "blanket height")
 	expect_eq(int(st.get("semi_transparent_px", -1)), 0, "blanket semi_transparent_px == 0")
 	expect_true(int(st.get("transparent_px", 0)) > 0, "blanket transparent_px > 0")
 	expect_true(int(st.get("edge_non_opaque_px", 0)) > 20, "blanket edge_non_opaque_px > 20")
@@ -265,8 +265,8 @@ func _run_f3() -> void:
 # F4 Boundaries
 # ==============================================================================
 func _run_f4() -> void:
-	begin_case("OT2-F4-01", "Exact prop key count boundary (PROP_TEX_PATHS.size() == 20)")
-	expect_eq(TownLayoutData.PROP_TEX_PATHS.size(), 20, "PROP_TEX_PATHS.size() == 20")
+	begin_case("OT2-F4-01", "Exact prop key count boundary (PROP_TEX_PATHS.size() == 18)")
+	expect_eq(TownLayoutData.PROP_TEX_PATHS.size(), 18, "PROP_TEX_PATHS.size() == 18")
 	end_case()
 
 	begin_case("OT2-F4-02", "Zero prop collision boxes overlap ASPHALT_ROADS or BRIDGES.walk_rect")
@@ -312,7 +312,7 @@ func _run_f4() -> void:
 
 	begin_case("OT2-F4-05", "TownLayoutStore.spawn_prop_node handles all 20 prop types including non-solid vs solid")
 	for pk in EXPECTED_20_PROP_KEYS:
-		var pspec: Dictionary = TownLayoutData._prop_spec(pk, Vector2(3280.0, 2402.0))
+		var pspec: Dictionary = TownLayoutData._prop_spec(pk, TownLayoutData.PLAYER_START_POS)
 		var tpath := str(TownLayoutData.PROP_TEX_PATHS.get(pk, "res://assets/sprites_2d/town/prop_%s.png" % pk))
 		var tex := safe_load_texture(tpath)
 		if tex == null:

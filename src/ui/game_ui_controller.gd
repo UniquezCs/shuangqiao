@@ -7,6 +7,8 @@ const BackpackModal := preload("res://src/ui/backpack_modal.gd")
 const StallModal := preload("res://src/ui/stall_modal.gd")
 const ShopModal := preload("res://src/ui/shop_modal.gd")
 const WorldMapModal := preload("res://src/ui/world_map_modal.gd")
+const BrickQteModal := preload("res://src/ui/brick_qte_modal.gd")
+const FishingMinigameModal := preload("res://src/ui/fishing_minigame_modal.gd")
 
 @onready var ledger_hud: PanelContainer = $LedgerHUD
 @onready var hud_vbox: VBoxContainer = $LedgerHUD/VBox
@@ -35,6 +37,8 @@ var _backpack_modal: BackpackModal = null
 var _stall_modal: StallModal = null
 var _shop_modal: ShopModal = null
 var _world_map_modal: WorldMapModal = null
+var _brick_qte_modal: BrickQteModal = null
+var _fishing_modal: FishingMinigameModal = null
 
 var _intro_overlay: ColorRect = null
 var _intro_title: Label = null
@@ -117,6 +121,14 @@ func get_world_map_modal() -> WorldMapModal:
 	return _world_map_modal
 
 
+func get_brick_qte_modal() -> BrickQteModal:
+	return _brick_qte_modal
+
+
+func get_fishing_modal() -> FishingMinigameModal:
+	return _fishing_modal
+
+
 func _process(delta: float) -> void:
 	if _toast_timer > 0.0:
 		_toast_timer -= delta
@@ -193,6 +205,28 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			_open_modal_panel("world_map")
 		get_viewport().set_input_as_handled()
+		return
+
+	if _active_panel == "brick_qte" or _active_panel == "fishing":
+		if event.is_action_pressed("cancel"):
+			_close_modal_panel()
+			get_viewport().set_input_as_handled()
+			return
+		var press_space_or_e := event.is_action_pressed("interact") or (
+			event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_SPACE
+		)
+		if press_space_or_e:
+			if _active_panel == "brick_qte" and _brick_qte_modal:
+				var qstate := _brick_qte_modal.get_qte_state()
+				if bool(qstate.get("active", false)):
+					_brick_qte_modal.press_beat()
+				else:
+					_close_modal_panel()
+			elif _active_panel == "fishing" and _fishing_modal:
+				var fstate := _fishing_modal.get_fish_state()
+				if not bool(fstate.get("active", false)):
+					_close_modal_panel()
+			get_viewport().set_input_as_handled()
 		return
 
 	if _dialogue_open or not _active_panel.is_empty():
@@ -524,6 +558,14 @@ func _build_modals() -> void:
 	_world_map_modal.close_requested.connect(_close_modal_panel)
 	add_child(_world_map_modal)
 
+	_brick_qte_modal = BrickQteModal.new()
+	_brick_qte_modal.close_requested.connect(_close_modal_panel)
+	add_child(_brick_qte_modal)
+
+	_fishing_modal = FishingMinigameModal.new()
+	_fishing_modal.close_requested.connect(_close_modal_panel)
+	add_child(_fishing_modal)
+
 
 func _build_phase1_overlays() -> void:
 	# 1. Day 1 Intro Slides Overlay
@@ -750,6 +792,8 @@ func _connect_signals() -> void:
 	EventBus.intro_requested.connect(_on_intro_requested)
 	EventBus.daily_summary_requested.connect(_on_daily_summary_requested)
 	EventBus.haggle_requested.connect(_on_haggle_requested)
+	EventBus.brick_qte_requested.connect(_on_brick_qte_requested)
+	EventBus.fishing_minigame_requested.connect(_on_fishing_minigame_requested)
 
 
 func _on_economy_updated() -> void:
@@ -888,6 +932,13 @@ func _on_daily_summary_requested(summary: Dictionary) -> void:
 		"今日摆摊营业额：¥%d   |   进货与开销：¥%d" % [rev, exp_total],
 		"今日净收支：%s¥%d   |   手头现钱：¥%d" % ["+" if profit >= 0 else "", profit, end_cash],
 	])
+	var brick_inc := int(summary.get("brick_income", 0))
+	var brick_sh := int(summary.get("brick_shifts", 0))
+	var buy_inc := int(summary.get("buyback_income", 0))
+	var h_cnt := int(summary.get("hunt_count", 0))
+	var f_cnt := int(summary.get("fish_count", 0))
+	if brick_inc > 0 or brick_sh > 0 or buy_inc > 0 or h_cnt > 0 or f_cnt > 0:
+		lines.append("副业创收：工地搬砖 %d 班 ¥%d   |   面馆/供销直售 ¥%d（猎 %d · 渔 %d）" % [brick_sh, brick_inc, buy_inc, h_cnt, f_cnt])
 
 	if bool(summary.get("forced_late", false)):
 		lines.append("【晚间十点强制回家歇息 · 略有疲惫，次日清晨体力 80/100】")
@@ -934,6 +985,18 @@ func _on_daily_summary_requested(summary: Dictionary) -> void:
 	_summary_body.text = "\n".join(lines)
 	_open_modal_panel("summary")
 	_center_panel(_summary_modal)
+
+
+func _on_brick_qte_requested(shift_idx: int, max_shifts: int) -> void:
+	_open_modal_panel("brick_qte")
+	if _brick_qte_modal:
+		_brick_qte_modal.start_shift(shift_idx, max_shifts)
+
+
+func _on_fishing_minigame_requested(payload: Dictionary) -> void:
+	_open_modal_panel("fishing")
+	if _fishing_modal:
+		_fishing_modal.start_fishing(payload)
 
 
 func _on_haggle_requested(offer: Dictionary) -> void:
@@ -1087,7 +1150,8 @@ func _refresh_hud() -> void:
 	if hud_cash_label:
 		hud_cash_label.text = "金钱 ¥%d" % GameSession.cash
 	if hud_revenue_label:
-		hud_revenue_label.text = "今日收入 ¥%d" % GameSession.economy.daily_sales_revenue
+		var day_rev := GameSession.economy.daily_sales_revenue + GameSession.economy.daily_brick_income + GameSession.economy.daily_buyback_income
+		hud_revenue_label.text = "今日收入 ¥%d" % day_rev
 	if hud_stall_label:
 		hud_stall_label.visible = false
 	if ledger_hud:
@@ -1116,6 +1180,10 @@ func _open_modal_panel(panel_name: String) -> void:
 		_ledger_modal.visible = (panel_name == "ledger")
 	if _world_map_modal:
 		_world_map_modal.visible = (panel_name == "world_map")
+	if _brick_qte_modal:
+		_brick_qte_modal.visible = (panel_name == "brick_qte")
+	if _fishing_modal:
+		_fishing_modal.visible = (panel_name == "fishing")
 	if prompt_pill and not _active_panel.is_empty():
 		prompt_pill.visible = false
 	_sync_hotbar_visibility()
@@ -1141,6 +1209,10 @@ func _close_modal_panel() -> void:
 		_ledger_modal.visible = false
 	if _world_map_modal:
 		_world_map_modal.visible = false
+	if _brick_qte_modal:
+		_brick_qte_modal.visible = false
+	if _fishing_modal:
+		_fishing_modal.visible = false
 	_sync_hotbar_visibility()
 	_emit_ui_state()
 
@@ -1200,5 +1272,5 @@ func _center_panel(panel: Control) -> void:
 
 
 func _emit_ui_state() -> void:
-	var blocks_movement := _dialogue_open or _intro_open or _active_panel in ["stall", "shop", "summary", "haggle", "seed_picker", "ledger", "world_map"]
+	var blocks_movement := _dialogue_open or _intro_open or _active_panel in ["stall", "shop", "summary", "haggle", "seed_picker", "ledger", "world_map", "brick_qte", "fishing"]
 	EventBus.ui_state_changed.emit(_active_panel, _dialogue_open, blocks_movement)

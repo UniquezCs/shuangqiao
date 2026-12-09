@@ -59,7 +59,7 @@ class BlanketPlacementPreview:
 	func _ready() -> void:
 		_spr = Sprite2D.new()
 		_spr.texture = BLANKET_TEX
-		_spr.scale = Vector2(0.5, 0.5)
+		_spr.scale = Vector2(1.0, 1.0)
 		add_child(_spr)
 
 		_pill = PanelContainer.new()

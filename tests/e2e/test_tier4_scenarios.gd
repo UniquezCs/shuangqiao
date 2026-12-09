@@ -160,10 +160,10 @@ func _run_t4_03() -> void:
 	var gov_st: Vector2 = gov["street_pos"] if not gov.is_empty() else Vector2(2600.0, 523.0)
 	var checkpoints := [
 		{"pos": gov_st, "district": "北大街", "action": "move_right"},
-		{"pos": Vector2(4520.0, 1080.0), "district": "新村北街", "action": "move_down"},
-		{"pos": Vector2(2850.0, 1660.0), "district": "中心中街", "action": "move_down"},
-		{"pos": Vector2(3530.0, 2880.0), "district": "双桥头", "action": "move_down"},
-		{"pos": Vector2(3530.0, 3453.0), "district": "河南", "action": "move_right"},
+		{"pos": Vector2(5880.0, 1280.0), "district": "新村北街", "action": "move_down"},
+		{"pos": Vector2(3560.0, 2240.0), "district": "中心中街", "action": "move_down"},
+		{"pos": Vector2(4770.0, 3848.0), "district": "双桥头", "action": "move_down"},
+		{"pos": Vector2(4770.0, 4838.0), "district": "河南", "action": "move_right"},
 	]
 	for cp in checkpoints:
 		player.global_position = cp["pos"]
@@ -201,7 +201,7 @@ func _run_t4_04() -> void:
 	expect_true(not outer_r.is_empty(), "Missing outer paving rects")
 
 	var bldgs := TownLayoutData.get_buildings()
-	expect_eq(bldgs.size(), 86, "86 buildings preserved")
+	expect_eq(bldgs.size(), 52, "52 buildings preserved")
 	var distinct_ys := {}
 	var shop_cnt := 0
 	var inter_cnt := 0
@@ -212,8 +212,8 @@ func _run_t4_04() -> void:
 			expect_true(TownLayoutData.is_point_on_grey_paver(b["street_pos"] as Vector2), "Shop %s missing grey paver" % str(b["id"]))
 		if not str(b.get("interact_id", "")).is_empty():
 			inter_cnt += 1
-	expect_eq(shop_cnt, 29, "29 shops")
-	expect_eq(inter_cnt, 40, "40 interactables")
+	expect_eq(shop_cnt, 22, "22 shops")
+	expect_eq(inter_cnt, 30, "30 interactables")
 	expect_true(distinct_ys.size() > 5, "Buildings must stagger off 5 horizontal lines (got %d Ys)" % distinct_ys.size())
 
 	# Road clearance for paving & curbs
@@ -232,7 +232,7 @@ func _run_t4_04() -> void:
 	# Scattered props & non-overlapping building colliders
 	var props := find_scattered_prop_nodes(ysort)
 	expect_true(props.size() >= 10, "Need >= 10 scattered environmental props, got %d" % props.size())
-	expect_true(bldgs_node != null and bldgs_node.get_child_count() == 86, "86 building nodes in scene")
+	expect_true(bldgs_node != null and bldgs_node.get_child_count() == 52, "52 building nodes in scene")
 
 	await teardown_main(ctx)
 	end_case()
@@ -258,9 +258,9 @@ func _run_t4_05() -> void:
 	shot_cam.make_current()
 
 	# 1. In-world blanket with goods
-	player.global_position = Vector2(3170.0, 2402.0)
+	player.global_position = TownLayoutData.PLAYER_START_POS - Vector2(110.0, 0.0)
 	player.call("set_sitting", false, "right")
-	expect_true(bool(market.call("confirm_blanket_placement_at", Vector2(3280.0, 2402.0))), "Shot 01 blanket place")
+	expect_true(bool(market.call("confirm_blanket_placement_at", TownLayoutData.PLAYER_START_POS)), "Shot 01 blanket place")
 	var cab_s := find_inventory_slot("cabbage")
 	var app_s := find_inventory_slot("apple")
 	GameSession.place_inventory_item_on_stall_grid(cab_s, 0, 0, 2, 2, 10)
@@ -278,7 +278,7 @@ func _run_t4_05() -> void:
 	EventBus.modal_requested.emit("")
 	market.call("pack_up_and_clear_blanket")
 	GameSession.new_game(false)
-	player.global_position = Vector2(3280.0, 2402.0)
+	player.global_position = TownLayoutData.PLAYER_START_POS
 	player.call("set_sitting", false, "down")
 	await get_tree().physics_frame
 	expect_true(await open_empty_stall_via_r(ctx), "Shot 03 open empty stall via R")
@@ -292,12 +292,12 @@ func _run_t4_05() -> void:
 
 	# 5-7. World shots (prompt suppressed / moved off interact zone)
 	await send_key(KEY_ESCAPE, 1)
-	player.global_position = Vector2(3530.0, 2555.0)
+	player.global_position = Vector2(4770.0, 3510.0)
 	prompt_pill.visible = false
 	for cam_cfg in [
-		{"pos": Vector2(3450.0, 2380.0), "zoom": Vector2(0.85, 0.85)},
-		{"pos": Vector2(3520.0, 3036.0), "zoom": Vector2(0.34, 0.34)},
-		{"pos": Vector2(3520.0, 2048.0), "zoom": Vector2(0.175, 0.175)},
+		{"pos": Vector2(4680.0, 3340.0), "zoom": Vector2(0.85, 0.85)},
+		{"pos": Vector2(4770.0, 3980.0), "zoom": Vector2(0.34, 0.34)},
+		{"pos": Vector2(4770.0, 2880.0), "zoom": Vector2(0.175, 0.175)},
 	]:
 		shot_cam.global_position = cam_cfg["pos"]
 		shot_cam.zoom = cam_cfg["zoom"]

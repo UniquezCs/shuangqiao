@@ -495,8 +495,9 @@ func _run_ot4_07() -> void:
 	expect_eq(str(AudioManager.get("current_bgm")), "house", "House BGM synced")
 	var h_player := house_ctrl.get_node_or_null("YSortWorld/Player") as CharacterBody2D if house_ctrl else null
 	var held := find_held_item_sprite(h_player)
-	expect_true(held != null and held.visible and held.texture != null and held.texture.resource_path.ends_with("peach.png"),
-		"HeldItemSprite synced to peach after load")
+	expect_eq(GameSession.inventory.get_active_item_id(), "peach", "Hotbar synced to peach after load")
+	expect_true(held != null and not held.visible and held.texture == null,
+		"HeldItemSprite stays hidden after load")
 	var gs: Variant = house_ctrl.get("_gift_sprites") if house_ctrl else null
 	expect_true(gs is Dictionary, "_gift_sprites exists")
 	if gs is Dictionary:

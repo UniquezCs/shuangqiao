@@ -14,6 +14,14 @@ const SFX_PATHS := {
 	"harvest": "res://assets/audio/sfx/sfx_harvest.wav",
 	"ui_click": "res://assets/audio/sfx/sfx_ui_click.wav",
 	"footstep": "res://assets/audio/sfx/sfx_footstep.wav",
+	"slingshot": "res://assets/audio/sfx/sfx_slingshot.wav",
+	"hunt_hit": "res://assets/audio/sfx/sfx_hunt_hit.wav",
+	"trap_snap": "res://assets/audio/sfx/sfx_trap_snap.wav",
+	"cast_line": "res://assets/audio/sfx/sfx_cast_line.wav",
+	"splash": "res://assets/audio/sfx/sfx_splash.wav",
+	"fish_catch": "res://assets/audio/sfx/sfx_fish_catch.wav",
+	"brick_hit": "res://assets/audio/sfx/sfx_brick_hit.wav",
+	"brick_pay": "res://assets/audio/sfx/sfx_brick_pay.wav",
 }
 
 const BGM_PATHS := {
@@ -22,6 +30,7 @@ const BGM_PATHS := {
 	"home_yard": "res://assets/audio/bgm/bgm_home_yard.wav",
 	"town_market": "res://assets/audio/bgm/bgm_town_market.wav",
 	"mountain": "res://assets/audio/bgm/bgm_mountain.wav",
+	"brick_yard": "res://assets/audio/bgm/bgm_brick_yard.wav",
 }
 
 const AMB_PATHS := {

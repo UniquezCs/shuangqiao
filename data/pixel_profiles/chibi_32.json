@@ -1,0 +1,145 @@
+{
+  "id": "chibi_32",
+  "name": "Chibi 32 (32x32 / 16px=1m / 1x Native PNG)",
+  "viewport": {
+    "width": 1280,
+    "height": 720,
+    "stretch_mode": "canvas_items"
+  },
+  "camera": {
+    "zoom": [4.0, 4.0],
+    "visible_art_size": [320, 180],
+    "world_px_per_art_px": 1,
+    "screen_px_per_art_px": 4
+  },
+  "scale_ruler": {
+    "art_px_per_meter": 16
+  },
+  "palette": {
+    "file": "data/palettes/jiangnan_chibi_48.json",
+    "mode": "strict_master",
+    "expected_color_count": 48,
+    "expected_channel_count": 8,
+    "max_exceptions_per_asset": 3,
+    "subset_limits": {
+      "small_item_crop": 8,
+      "character_base": 16,
+      "character_tool": 24,
+      "structure_tile_ui": 24
+    }
+  },
+  "export_blocks": {
+    "player": 1,
+    "npcs": 1,
+    "portraits": 1,
+    "items": 1,
+    "maps/tiles": 1,
+    "town/tiles": 1,
+    "farm": 1,
+    "yard": 1,
+    "house": 1,
+    "mountain": 1,
+    "brick_yard": 1,
+    "town": 1
+  },
+  "node_scales": {
+    "player": [1.0, 1.0],
+    "npcs": [1.0, 1.0],
+    "world_objects": [1.0, 1.0]
+  },
+  "canvas_sizes": {
+    "actor_cell_art": [32, 32],
+    "portrait_art": [48, 48],
+    "item_art": [16, 16],
+    "logic_tile_art": [16, 16],
+    "seamless_tile_art": [32, 32]
+  },
+  "character": {
+    "cell_art": 32,
+    "export_scale": 1,
+    "target_art_h": 29.0,
+    "height_audit_range": [28, 31],
+    "foot_y": 30,
+    "guide_cell_px": 256,
+    "head_lock_y_max": 14,
+    "bob_dy_seq": [1, 0, 0, 1, 0, 0],
+    "crown_sway_dx_seq": [0, 0, 0, 0, 0, 0],
+    "crown_cut_offset": 0,
+    "walk_frames": 6,
+    "walk_fps": 8,
+    "run_frames": 6,
+    "run_fps": 9,
+    "eye_style": "1x2_dot",
+    "landmarks": {
+      "head_top_y": 2.0,
+      "chin_y": 14.5,
+      "waist_y": 23.5,
+      "head_w": 16.0,
+      "torso_fb_w": 11.5,
+      "torso_side_w": 8.5
+    },
+    "default_actor_palette_hex": [
+      "#141010", "#252222", "#3E3D42", "#521D12",
+      "#7B3420", "#CE6446", "#ED7D58", "#FCAE85",
+      "#FFFFFF", "#CDCDD2", "#633519", "#84552B",
+      "#B0894F", "#292A34", "#404450", "#6B6D7A"
+    ]
+  },
+  "buildings": {
+    "door_h_range": [32, 38],
+    "floor_h_range": [45, 52],
+    "h_1f": [85, 105],
+    "h_2f": [115, 135],
+    "h_3f": [150, 175]
+  },
+  "outline": {
+    "mode": "layered",
+    "default_seal_hex": "#141010",
+    "skip_hexes": ["#6BE0FF", "#2CA6DC", "#B4F0FF"],
+    "rules_by_category": {
+      "actors": {
+        "enabled": true,
+        "luma_max": 45.0,
+        "seal_hex": "#141010"
+      },
+      "items_crops": {
+        "enabled": true,
+        "luma_max": 75.0,
+        "seal_hex": "auto"
+      },
+      "world_objects": {
+        "enabled": true,
+        "luma_max": 75.0,
+        "seal_hex": "auto"
+      },
+      "portraits": {
+        "enabled": true,
+        "luma_max": 45.0,
+        "seal_hex": "#141010"
+      }
+    }
+  },
+  "walkable_tiles": {
+    "max_colors": 4,
+    "luma_std_min": 2.5,
+    "luma_std_max": 10.0,
+    "target_luma_std_range": [3.0, 9.5],
+    "dark_luma_floor": 45.0,
+    "max_dark_pixels": 0
+  },
+  "audit_overrides": {
+    "variance_check_files": {},
+    "canonical_sizes": {},
+    "expected_town_buildings": 52,
+    "expected_char_sheets": 0,
+    "expected_outlined_objects": 0,
+    "expected_walkable_tiles": 0,
+    "min_total_pngs": 0,
+    "sit_col0_min_span_art": 24
+  },
+  "qa_look": {
+    "isolated_max_pct": 2.5,
+    "max_reopt_rounds": 3,
+    "ref_screenshot": null
+  }
+}

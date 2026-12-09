@@ -1,0 +1,399 @@
+{
+  "version": 1,
+  "name": "Shuangqiao 1998 Jiangnan Warm Autumn 64",
+  "groups": [
+    {
+      "id": "outlines_neutrals",
+      "label": "描边与中性暗灰/高光白",
+      "count": 6,
+      "colors": [
+        { "hex": "#040406", "name": "核心墨线黑" },
+        { "hex": "#14151B", "name": "外轮廓墨灰" },
+        { "hex": "#202328", "name": "深石板影" },
+        { "hex": "#32353C", "name": "木炭灰" },
+        { "hex": "#444B56", "name": "冷石阶灰" },
+        { "hex": "#F2ECE4", "name": "暖高光白" }
+      ]
+    },
+    {
+      "id": "skin_warm_brown",
+      "label": "人物肤色与暖棕阴影",
+      "count": 6,
+      "colors": [
+        { "hex": "#5C382C", "name": "深红棕影" },
+        { "hex": "#88513D", "name": "暖褐暗肤" },
+        { "hex": "#B07C63", "name": "沉稳中肤" },
+        { "hex": "#C68964", "name": "自然麦肤" },
+        { "hex": "#DA9F6C", "name": "明肤过渡" },
+        { "hex": "#E9AD76", "name": "亮面暖肤" }
+      ]
+    },
+    {
+      "id": "plaster_stone_roof",
+      "label": "江南粉墙黛瓦与石板",
+      "count": 14,
+      "colors": [
+        { "hex": "#5E5B56", "name": "老墙根褐灰" },
+        { "hex": "#7A746B", "name": "石灰暗灰" },
+        { "hex": "#877F6D", "name": "旧泥灰" },
+        { "hex": "#A29E90", "name": "青石中灰" },
+        { "hex": "#BDB7A5", "name": "青石暖白" },
+        { "hex": "#D2CBB6", "name": "粉墙暗白" },
+        { "hex": "#E7DCBE", "name": "江南石灰墙" },
+        { "hex": "#C4A886", "name": "暖灰泥墙" },
+        { "hex": "#3B424E", "name": "黛瓦深灰" },
+        { "hex": "#4B4B4D", "name": "柏油暗灰" },
+        { "hex": "#62656A", "name": "柏油石面" },
+        { "hex": "#7E8C99", "name": "马口铁中灰" },
+        { "hex": "#949EA8", "name": "瓦檐浅青灰" },
+        { "hex": "#B4C0CC", "name": "白铁反光" }
+      ]
+    },
+    {
+      "id": "brick_wood_earth_bamboo",
+      "label": "红砖、老木头、黄土与竹篱",
+      "count": 12,
+      "colors": [
+        { "hex": "#2C1610", "name": "深焦木" },
+        { "hex": "#462A16", "name": "老门板深棕" },
+        { "hex": "#664024", "name": "老木头中调" },
+        { "hex": "#946036", "name": "老木受光" },
+        { "hex": "#5E2822", "name": "老砖缝暗红" },
+        { "hex": "#8B3A2C", "name": "青红砖暗部" },
+        { "hex": "#B8543E", "name": "红砖主色" },
+        { "hex": "#D47B58", "name": "红砖暖高光" },
+        { "hex": "#A66828", "name": "黄土菜地深" },
+        { "hex": "#C98C46", "name": "黄土小径" },
+        { "hex": "#E0B262", "name": "晒谷黄沙" },
+        { "hex": "#EED49B", "name": "竹编亮草" }
+      ]
+    },
+    {
+      "id": "workwear_retro_blue",
+      "label": "工装藏青与复古蓝",
+      "count": 6,
+      "colors": [
+        { "hex": "#222A3E", "name": "藏青深褶" },
+        { "hex": "#2D3B55", "name": "工装蓝影" },
+        { "hex": "#3F5064", "name": "工装靛蓝" },
+        { "hex": "#586675", "name": "旧蓝灰袖" },
+        { "hex": "#385698", "name": "供销社复古蓝" },
+        { "hex": "#7098CE", "name": "复古蓝亮部" }
+      ]
+    },
+    {
+      "id": "canal_water_glass",
+      "label": "运河水与窗玻璃青",
+      "count": 6,
+      "colors": [
+        { "hex": "#1C3A44", "name": "深河底墨青" },
+        { "hex": "#2B5B5E", "name": "老邮筒深绿青" },
+        { "hex": "#46867E", "name": "河水阴影青" },
+        { "hex": "#689E96", "name": "双桥运河绿水" },
+        { "hex": "#727F8B", "name": "冷窗玻璃灰" },
+        { "hex": "#A2D8C8", "name": "水波窗光青" }
+      ]
+    },
+    {
+      "id": "foliage_crops_autumn",
+      "label": "蔬菜嫩绿、桂树秋叶、枫红与稻麦金",
+      "count": 10,
+      "colors": [
+        { "hex": "#1C3C22", "name": "深竹叶阴" },
+        { "hex": "#306834", "name": "桂树深绿" },
+        { "hex": "#56A648", "name": "鲜菜嫩绿" },
+        { "hex": "#6F9250", "name": "荒草柳青绿" },
+        { "hex": "#86761E", "name": "秋草橄榄黄" },
+        { "hex": "#C4CC5C", "name": "垂柳秋嫩黄" },
+        { "hex": "#D0921C", "name": "晚稻沉金" },
+        { "hex": "#F4CC3A", "name": "银杏秋叶黄" },
+        { "hex": "#D24E1E", "name": "枫叶深橘红" },
+        { "hex": "#F68424", "name": "桂花秋柿橙" }
+      ]
+    },
+    {
+      "id": "signboard_accents",
+      "label": "复古招牌红/春联与点缀色",
+      "count": 4,
+      "colors": [
+        { "hex": "#6E161C", "name": "枣红底影" },
+        { "hex": "#AA2226", "name": "春联砖红" },
+        { "hex": "#DC382E", "name": "供销社红" },
+        { "hex": "#F48A78", "name": "暖红高光" }
+      ]
+    }
+  ],
+  "colors": [
+    "#040406", "#14151B", "#202328", "#32353C", "#444B56", "#F2ECE4",
+    "#5C382C", "#88513D", "#B07C63", "#C68964", "#DA9F6C", "#E9AD76",
+    "#5E5B56", "#7A746B", "#877F6D", "#A29E90", "#BDB7A5", "#D2CBB6", "#E7DCBE", "#C4A886",
+    "#3B424E", "#4B4B4D", "#62656A", "#7E8C99", "#949EA8", "#B4C0CC",
+    "#2C1610", "#462A16", "#664024", "#946036", "#5E2822", "#8B3A2C", "#B8543E", "#D47B58", "#A66828", "#C98C46", "#E0B262", "#EED49B",
+    "#222A3E", "#2D3B55", "#3F5064", "#586675", "#385698", "#7098CE",
+    "#1C3A44", "#2B5B5E", "#46867E", "#689E96", "#727F8B", "#A2D8C8",
+    "#1C3C22", "#306834", "#56A648", "#6F9250", "#86761E", "#C4CC5C", "#D0921C", "#F4CC3A", "#D24E1E", "#F68424",
+    "#6E161C", "#AA2226", "#DC382E", "#F48A78"
+  ],
+  "subset_limits": {
+    "small_item_crop": 12,
+    "character_base": 24,
+    "character_tool": 32,
+    "structure_tile_ui": 32
+  },
+  "small_prop_paths": [
+    "town/prop_ceramic_jar.png",
+    "town/prop_fire_hydrant.png",
+    "town/prop_mailbox.png",
+    "town/prop_stone_bollard.png",
+    "town/prop_stone_lantern.png",
+    "town/prop_trash_bin.png",
+    "town/prop_water_pump.png",
+    "town/prop_flower_planter.png",
+    "town/prop_wooden_bench.png",
+    "town/prop_cargo_crates.png",
+    "mountain/hunt_hare.png",
+    "mountain/hunt_pheasant.png",
+    "mountain/hunt_turtledove.png",
+    "mountain/mtn_trail_sign.png",
+    "mountain/mtn_trap_armed.png",
+    "mountain/mtn_trap_caught.png",
+    "ui/seal_badge.png",
+    "ui/world_map_hotspot_ring.png",
+    "ui/world_map_icon_civic.png",
+    "ui/world_map_icon_home.png",
+    "ui/world_map_icon_shop.png",
+    "ui/world_map_pin_player.png"
+  ],
+  "character_tool_paths": [
+    "player/player_till_sheet.png",
+    "player/player_water_sheet.png",
+    "player/player_harvest_sheet.png"
+  ],
+  "outline_exempt_paths": [
+    "house/furn_woven_rug.png",
+    "town/prop_stall_blanket.png"
+  ],
+  "walkable_ground_tiles": [
+    "maps/tiles/tile_autumn_grass.png",
+    "maps/tiles/tile_hearth_brick.png",
+    "maps/tiles/tile_mountain_trail.png",
+    "maps/tiles/tile_wood_floor.png",
+    "maps/tiles/tile_yard_earth.png",
+    "town/tiles/tile_organic_meadow.png",
+    "town/tiles/tile_outer_paver.png",
+    "town/tiles/tile_redbrick_paver.png",
+    "town/tiles/tile_worn_asphalt.png"
+  ],
+  "max_exceptions_per_asset": 6,
+  "exception_themes": {
+    "protagonist_legacy": {
+      "label": "主角既定动作表保护色与浇水高光",
+      "colors": ["#333338", "#54667B", "#626C78", "#6BE0FF"]
+    },
+    "fruit_grape_purple": {
+      "label": "高饱和紫色葡萄专色阶",
+      "colors": ["#2B1442", "#4D2676", "#7844A2", "#A874CE"]
+    },
+    "fruit_plum_magenta": {
+      "label": "紫红李子/梅子专色阶",
+      "colors": ["#4A0A26", "#7A163C", "#AC2E52", "#D6607C"]
+    },
+    "fruit_peach_blush": {
+      "label": "粉红蜜桃果腮专色阶",
+      "colors": ["#C84A58", "#EE8282", "#FAB0A2", "#FCD6C2"]
+    },
+    "fruit_citrus_vivid": {
+      "label": "高饱和柑橘与柿子澄橙色阶",
+      "colors": ["#E03608", "#FC6008", "#FE9414", "#FFC444"]
+    },
+    "water_splash_cyan": {
+      "label": "铁壶/水花亮青高光",
+      "colors": ["#2CA6DC", "#6BE0FF", "#B4F0FF"]
+    },
+    "festival_lantern_glow": {
+      "label": "节日灯笼暖光晕",
+      "colors": ["#FFE27A", "#FFF6B8", "#FF5A36"]
+    },
+    "veg_fresh_green": {
+      "label": "生鲜嫩绿蔬菜（卷心菜/青菜高光阶）",
+      "colors": ["#3A7F46", "#6EC169", "#9EE286"]
+    },
+    "wood_floor_warm": {
+      "label": "老屋木地板暖橡木过渡色",
+      "colors": ["#A85923", "#C57535", "#D48B3E"]
+    },
+    "hearth_brick_terracotta": {
+      "label": "土灶深赭红砖色阶",
+      "colors": ["#7A3528", "#9E4836"]
+    },
+    "river_carp_olive": {
+      "label": "青鱼/草鱼橄榄灰银鳞色阶",
+      "colors": ["#504F2A", "#787644", "#B5B172"]
+    },
+    "grass_autumn_calm": {
+      "label": "秋草地低对比暖橄榄过渡色",
+      "colors": ["#776920", "#99882C"]
+    },
+    "meadow_sage_calm": {
+      "label": "草甸低对比鼠尾草绿过渡色",
+      "colors": ["#5C7C42", "#84A45E"]
+    }
+  },
+  "asset_exceptions": {
+    "player/player_walk_sheet.png": {
+      "theme": "protagonist_legacy",
+      "colors": ["#333338", "#54667B"],
+      "reason": "Protected Scheme A protagonist neutral slate/coat transition shades"
+    },
+    "player/player_run_sheet.png": {
+      "theme": "protagonist_legacy",
+      "colors": ["#333338"],
+      "reason": "Protected Scheme A protagonist trouser shadow tone"
+    },
+    "player/player_run_6f_sheet.png": {
+      "theme": "protagonist_legacy",
+      "colors": ["#333338"],
+      "reason": "Protected Scheme A protagonist trouser shadow tone"
+    },
+    "player/player_sit_sheet.png": {
+      "theme": "protagonist_legacy",
+      "colors": ["#333338"],
+      "reason": "Protected Scheme A protagonist trouser shadow tone"
+    },
+    "player/player_till_sheet.png": {
+      "theme": "protagonist_legacy",
+      "colors": ["#333338", "#626C78"],
+      "reason": "Protected Scheme A protagonist + hoe iron blade shade"
+    },
+    "player/player_harvest_sheet.png": {
+      "theme": "protagonist_legacy",
+      "colors": ["#333338", "#626C78"],
+      "reason": "Protected Scheme A protagonist + sickle blade shade"
+    },
+    "player/player_water_sheet.png": {
+      "theme": "protagonist_legacy",
+      "colors": ["#333338", "#626C78", "#6BE0FF"],
+      "reason": "Protected Scheme A protagonist + watering can splash cyan"
+    },
+    "items/grape.png": {
+      "theme": "fruit_grape_purple",
+      "colors": ["#2B1442", "#4D2676", "#7844A2", "#A874CE"],
+      "reason": "Purple fruit hue outside warm-autumn neutral 64 palette"
+    },
+    "items/grape_seed.png": {
+      "theme": "fruit_grape_purple",
+      "colors": ["#2B1442", "#4D2676", "#7844A2", "#A874CE"],
+      "reason": "Grape seed packet illustration matches purple grape"
+    },
+    "farm/crop_mature_grape.png": {
+      "theme": "fruit_grape_purple",
+      "colors": ["#2B1442", "#4D2676", "#7844A2", "#A874CE"],
+      "reason": "Grape crop vine clusters match purple grape"
+    },
+    "items/plum.png": {
+      "theme": "fruit_plum_magenta",
+      "colors": ["#4A0A26", "#7A163C", "#AC2E52", "#D6607C"],
+      "reason": "Deep plum crimson-magenta outside neutral 64 palette"
+    },
+    "items/plum_seed.png": {
+      "theme": "fruit_plum_magenta",
+      "colors": ["#4A0A26", "#7A163C", "#AC2E52", "#D6607C"],
+      "reason": "Plum seed packet illustration matches deep plum tone"
+    },
+    "farm/crop_mature_plum.png": {
+      "theme": "fruit_plum_magenta",
+      "colors": ["#4A0A26", "#7A163C", "#AC2E52", "#D6607C"],
+      "reason": "Plum bush fruits match plum magenta ramp"
+    },
+    "items/peach.png": {
+      "theme": "fruit_peach_blush",
+      "colors": ["#C84A58", "#EE8282", "#FAB0A2", "#FCD6C2"],
+      "reason": "Soft blush pink gradient for ripe peaches"
+    },
+    "items/peach_seed.png": {
+      "theme": "fruit_peach_blush",
+      "colors": ["#C84A58", "#EE8282", "#FAB0A2", "#FCD6C2"],
+      "reason": "Peach seed packet illustration matches pink peach"
+    },
+    "farm/crop_mature_peach.png": {
+      "theme": "fruit_peach_blush",
+      "colors": ["#C84A58", "#EE8282", "#FAB0A2", "#FCD6C2"],
+      "reason": "Ripe peach bush clusters match peach blush ramp"
+    },
+    "items/orange.png": {
+      "theme": "fruit_citrus_vivid",
+      "colors": ["#E03608", "#FC6008", "#FE9414", "#FFC444"],
+      "reason": "Vivid citrus orange-gold highlights for 32x32 icon readability"
+    },
+    "items/orange_seed.png": {
+      "theme": "fruit_citrus_vivid",
+      "colors": ["#E03608", "#FC6008", "#FE9414", "#FFC444"],
+      "reason": "Orange seed packet citrus icon accents"
+    },
+    "items/persimmon.png": {
+      "theme": "fruit_citrus_vivid",
+      "colors": ["#E03608", "#FC6008", "#FE9414", "#FFC444"],
+      "reason": "Vivid persimmon tangerine saturation"
+    },
+    "items/persimmon_seed.png": {
+      "theme": "fruit_citrus_vivid",
+      "colors": ["#E03608", "#FC6008", "#FE9414", "#FFC444"],
+      "reason": "Persimmon seed packet citrus icon accents"
+    },
+    "farm/crop_mature_orange.png": {
+      "theme": "fruit_citrus_vivid",
+      "colors": ["#E03608", "#FC6008", "#FE9414", "#FFC444"],
+      "reason": "Ripe orange foliage bush accents"
+    },
+    "farm/crop_mature_persimmon.png": {
+      "theme": "fruit_citrus_vivid",
+      "colors": ["#E03608", "#FC6008", "#FE9414", "#FFC444"],
+      "reason": "Ripe persimmon bush accents"
+    },
+    "items/cabbage.png": {
+      "theme": "veg_fresh_green",
+      "colors": ["#3A7F46", "#6EC169", "#9EE286"],
+      "reason": "Crisp pale leaf veins on 32x32 cabbage head"
+    },
+    "items/cabbage_seed.png": {
+      "theme": "veg_fresh_green",
+      "colors": ["#3A7F46", "#6EC169", "#9EE286"],
+      "reason": "Seed packet matches crisp cabbage illustration"
+    },
+    "farm/crop_mature_cabbage.png": {
+      "theme": "veg_fresh_green",
+      "colors": ["#3A7F46", "#6EC169", "#9EE286"],
+      "reason": "Cabbage leaf layer highlights in HomeYard farm"
+    },
+    "farm/crop_mature_veg.png": {
+      "theme": "veg_fresh_green",
+      "colors": ["#3A7F46", "#6EC169", "#9EE286"],
+      "reason": "Leafy vegetable crown crisp highlights"
+    },
+    "maps/tiles/tile_wood_floor.png": {
+      "theme": "wood_floor_warm",
+      "colors": ["#A85923", "#C57535", "#D48B3E"],
+      "reason": "Seamless plank wood-grain continuity in Chen House interior"
+    },
+    "maps/tiles/tile_hearth_brick.png": {
+      "theme": "hearth_brick_terracotta",
+      "colors": ["#7A3528", "#9E4836"],
+      "reason": "Warm aged hearth terracotta tones"
+    },
+    "items/grass_carp.png": {
+      "theme": "river_carp_olive",
+      "colors": ["#504F2A", "#787644", "#B5B172"],
+      "reason": "Olive-silver river carp scales"
+    },
+    "maps/tiles/tile_autumn_grass.png": {
+      "theme": "grass_autumn_calm",
+      "colors": ["#776920", "#99882C"],
+      "reason": "Low-contrast calm autumn grass tones (luma std <= 15)"
+    },
+    "town/tiles/tile_organic_meadow.png": {
+      "theme": "meadow_sage_calm",
+      "colors": ["#5C7C42", "#84A45E"],
+      "reason": "Low-contrast calm sage meadow tones (luma std <= 15)"
+    }
+  }
+}

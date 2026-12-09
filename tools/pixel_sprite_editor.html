@@ -65,10 +65,29 @@
   .palette { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
   .swatch {
     width: 100%; aspect-ratio: 1; border-radius: 4px; border: 1px solid rgba(255,255,255,0.16);
-    cursor: pointer; transition: transform 0.08s;
+    cursor: pointer; transition: transform 0.08s; position: relative;
   }
   .swatch:hover { transform: scale(1.12); border-color: #fff; }
   .swatch.sel { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .swatch.off-master::after {
+    content: ""; position: absolute; right: 1px; top: 1px; width: 5px; height: 5px;
+    border-radius: 50%; background: #ffb84d; border: 1px solid #111;
+  }
+  .palette-badge {
+    display: inline-block; font-size: 10px; font-weight: 600; padding: 2px 6px;
+    border-radius: 4px; margin-bottom: 6px; background: #1e2923; color: #7ee29a; border: 1px solid #2e4a38;
+  }
+  .palette-badge.warn { background: #332418; color: #ffc168; border-color: #6b4822; }
+  .master-pal-head {
+    display: flex; align-items: center; justify-content: space-between; margin-top: 10px; margin-bottom: 5px;
+  }
+  .master-pal-wrap {
+    max-height: 210px; overflow-y: auto; padding: 6px; background: var(--panel2);
+    border: 1px solid var(--border); border-radius: 6px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .master-pal-wrap.collapsed { display: none; }
+  .master-group-title { font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+  .master-palette-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 3px; }
   .box-card {
     background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 9px;
     display: flex; flex-direction: column; gap: 7px;
@@ -162,25 +181,183 @@
     transition: opacity 0.18s;
   }
   #toast.show { opacity: 1; }
+
+  /* Mode Switcher & Review Workspace */
+  .mode-tabs { display: inline-flex; background: #13161d; border: 1px solid var(--border); border-radius: 7px; padding: 2px; gap: 2px; }
+  .mode-tab {
+    background: transparent; border: none; border-radius: 5px; padding: 4px 12px;
+    color: var(--muted); font-weight: 600; font-size: 12px; cursor: pointer;
+  }
+  .mode-tab.active { background: #2c3546; color: var(--accent); }
+  .editor-top-controls { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
+  .hidden { display: none !important; }
+
+  .review-workspace { flex: 1; display: flex; min-height: 0; }
+  .rev-left {
+    width: 300px; background: var(--panel); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; min-height: 0; flex-shrink: 0;
+  }
+  .rev-left-head { padding: 10px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+  .rev-progress { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .rev-progress-bar { height: 6px; background: #13161c; border-radius: 3px; overflow: hidden; display: flex; }
+  .rev-bar-pass { background: var(--ok); height: 100%; }
+  .rev-bar-fail { background: var(--danger); height: 100%; }
+  .rev-filter-pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .rev-filter-pills button { padding: 4px 4px; font-size: 11px; }
+  .rev-filter-pills button.active { background: #29465c; border-color: var(--accent2); color: #fff; }
+  .rev-search {
+    width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 9px; font-size: 12px; user-select: text;
+  }
+  .rev-list { flex: 1; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 4px; }
+  .rev-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 6px;
+    border: 1px solid transparent; background: #191d26; cursor: pointer;
+  }
+  .rev-item:hover { background: #222834; border-color: #3d485c; }
+  .rev-item.active { background: #283244; border-color: var(--accent); }
+  .rev-thumb {
+    width: 38px; height: 38px; flex-shrink: 0; border-radius: 4px; border: 1px solid var(--border);
+    background: repeating-conic-gradient(#262b36 0% 25%, #1d212b 0% 50%) 50% / 12px 12px;
+    object-fit: contain; image-rendering: pixelated;
+  }
+  .rev-item-info { flex: 1; min-width: 0; }
+  .rev-item-name { font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rev-item-meta { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rev-badge {
+    width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; flex-shrink: 0;
+  }
+  .rev-badge.pass { background: rgba(91,196,123,0.18); color: var(--ok); border: 1px solid rgba(91,196,123,0.5); }
+  .rev-badge.fail { background: rgba(228,92,107,0.2); color: #ff8f9b; border: 1px solid rgba(228,92,107,0.55); }
+  .rev-badge.pending { background: rgba(147,160,180,0.12); color: var(--muted); border: 1px solid rgba(147,160,180,0.25); }
+  .rev-left-foot { padding: 8px 10px; border-top: 1px solid var(--border); display: flex; gap: 6px; }
+
+  .rev-center {
+    flex: 1; min-width: 0; padding: 12px; overflow-y: auto;
+    background: radial-gradient(circle at center, #1b202b 0%, #12151c 100%);
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(290px, 1fr) minmax(270px, 1fr); gap: 12px;
+  }
+  .rev-card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .rev-card-head {
+    min-height: 36px; padding: 5px 10px; background: #191d25; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .rev-card-title { font-size: 12px; font-weight: 700; color: var(--accent); margin-right: auto; }
+  .rev-card-head button, .rev-card-head select { padding: 2px 7px; font-size: 11px; }
+  .rev-card-body {
+    flex: 1; min-height: 0; position: relative; overflow: auto;
+    display: flex; align-items: center; justify-content: center; padding: 10px;
+  }
+  .bg-checker { background: repeating-conic-gradient(#2c313d 0% 25%, #1f242e 0% 50%) 50% / 16px 16px; }
+  .bg-dark { background: #101217; }
+  .bg-light { background: #dcd7cc; }
+  .bg-yard { background: #6b533b; }
+  .rev-card-foot {
+    padding: 4px 10px; background: #171b22; border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px;
+  }
+  .rev-pixel-img { image-rendering: pixelated; max-width: 100%; max-height: 100%; object-fit: contain; }
+  .rev-smooth-img { max-width: 100%; max-height: 100%; object-fit: contain; image-rendering: auto; }
+  .rev-canvas { image-rendering: pixelated; display: block; }
+  .rev-missing { color: var(--muted); font-size: 12px; text-align: center; padding: 16px; }
+
+  .rev-right {
+    width: 310px; background: var(--panel); border-left: 1px solid var(--border);
+    padding: 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0;
+  }
+  .rev-verdict-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rev-btn-pass {
+    background: #234d34; border-color: #469164; color: #eafff2; font-weight: 700; padding: 9px 10px; font-size: 13px;
+  }
+  .rev-btn-pass.active { background: #2f7a4d; box-shadow: 0 0 0 2px #7ef0a8 inset; }
+  .rev-btn-fail {
+    background: #5a222b; border-color: #b34859; color: #ffebee; font-weight: 700; padding: 9px 10px; font-size: 13px;
+  }
+  .rev-btn-fail.active { background: #8f2d3d; box-shadow: 0 0 0 2px #ff9aa9 inset; }
+  .rev-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .rev-tag {
+    padding: 4px 8px; font-size: 11px; border-radius: 12px;
+    background: #1a1f29; border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  }
+  .rev-tag.active { background: #632732; border-color: #df697c; color: #fff; }
+  .rev-textarea {
+    width: 100%; min-height: 110px; resize: vertical; background: #141820; color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px; padding: 8px; font-size: 12px; line-height: 1.5;
+    font-family: inherit; user-select: text;
+  }
+  .rev-specs { font-size: 11px; color: var(--muted); line-height: 1.65; word-break: break-all; }
+  .rev-specs b { color: var(--text); }
+
+  /* A/B Algorithm Comparison Workspace */
+  .ab-workspace { flex: 1; display: flex; flex-direction: column; min-height: 0; background: #12151c; }
+  .ab-toolbar {
+    min-height: 40px; padding: 5px 12px; background: #191d25; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap; flex-shrink: 0;
+  }
+  .ab-toolbar .check-lbl, .ab-toolbar select, .ab-toolbar button { white-space: nowrap; }
+  .ab-grid {
+    flex: 1; min-height: 0; padding: 10px;
+    display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px;
+  }
+  .ab-pane {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+    display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+  }
+  .ab-pane-head {
+    height: 36px; padding: 0 12px; background: #191d25; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-shrink: 0;
+  }
+  .ab-pane-title { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .ab-pane-meta { font-size: 11px; color: var(--muted); font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ab-canvas-wrap { position: relative; flex: 1; min-height: 0; overflow: hidden; cursor: grab; background: #161920; }
+  .ab-canvas-wrap.dragging { cursor: grabbing; }
+  .ab-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ab-quick-btns { display: inline-flex; gap: 4px; }
+  .ab-quick-btns button { padding: 3px 8px; font-size: 11px; }
+  .ab-quick-btns button.active { background: #29465c; border-color: var(--accent2); color: #fff; }
 </style>
 </head>
 <body>
 <div class="app">
   <div class="topbar">
-    <span class="brand">双桥1998 · 像素精灵修复台</span>
-    <select id="sheetSelect"></select>
-    <span id="dirtyDot" class="dirty-dot" title="有未保存改动"></span>
-    <button id="btnUndo" title="撤销 (Cmd/Ctrl+Z)">撤销</button>
-    <button id="btnRedo" title="重做 (Cmd/Ctrl+Shift+Z)">重做</button>
-    <div class="sep"></div>
-    <button id="btnMirrorRL" title="将当前向右方向（行2或Sit右）完整水平镜像到左向">镜像 右→左</button>
-    <label class="check-lbl"><input type="checkbox" id="chkAutoMirror" checked /> 编辑右向时自动镜像左向</label>
-    <div class="spacer"></div>
-    <span id="statusText" class="status-pill">就绪</span>
-    <button id="btnSave" class="primary">保存回项目 (Cmd+S)</button>
+    <span class="brand">双桥1998 · 像素精灵工作台</span>
+    <div class="mode-tabs">
+      <button id="tabReview" class="mode-tab">素材审阅</button>
+      <button id="tabAb" class="mode-tab">A/B 算法对比</button>
+      <button id="tabEditor" class="mode-tab active">精灵像素修复</button>
+    </div>
+    <div id="editorTopControls" class="editor-top-controls">
+      <select id="sheetSelect"></select>
+      <span id="dirtyDot" class="dirty-dot" title="有未保存改动"></span>
+      <button id="btnUndo" title="撤销 (Cmd/Ctrl+Z)">撤销</button>
+      <button id="btnRedo" title="重做 (Cmd/Ctrl+Shift+Z)">重做</button>
+      <div class="sep"></div>
+      <button id="btnMirrorRL" title="将当前向右方向（行2或Sit右）完整水平镜像到左向">镜像 右→左</button>
+      <label class="check-lbl"><input type="checkbox" id="chkAutoMirror" checked /> 编辑右向时自动镜像左向</label>
+      <div class="spacer"></div>
+      <span id="statusText" class="status-pill">就绪</span>
+      <button id="btnSave" class="primary">保存回项目 (Cmd+S)</button>
+    </div>
+    <div id="reviewTopControls" class="editor-top-controls hidden">
+      <span id="revTopSummary" class="status-pill" style="max-width:none; color:var(--text);">正在加载全量素材列表...</span>
+      <div class="spacer"></div>
+      <button id="btnRevPrev" title="上一张 (A)">← 上一项 <kbd>A</kbd></button>
+      <button id="btnRevNext" title="下一张 (D)">下一项 → <kbd>D</kbd></button>
+      <button id="btnRevNextPending" class="primary" title="跳到下一个待审素材 (N)">下一待审 <kbd>N</kbd></button>
+      <button id="btnRevCopyReport">复制不合格清单</button>
+    </div>
+    <div id="abTopControls" class="editor-top-controls hidden">
+      <select id="abAssetSelect" style="min-width:260px;"></select>
+      <div class="spacer"></div>
+      <span id="abCoordHint" class="status-pill" style="font-family:monospace; max-width:none;">滚轮缩放 · 左键拖拽同步平移 · 双击归中</span>
+    </div>
   </div>
 
-  <div class="workspace">
+  <div id="editorWorkspace" class="workspace">
     <div class="left-rail">
       <div>
         <div class="sec-title">绘图工具</div>
@@ -198,12 +375,21 @@
       </div>
 
       <div>
-        <div class="sec-title">颜色与高频调色板</div>
-        <div class="color-row" style="margin-bottom:8px;">
+        <div class="sec-title">颜色与 64 色总色板</div>
+        <div class="color-row" style="margin-bottom:6px;">
           <input type="color" id="colorInput" value="#1c1a1e" />
           <span id="colorHex" style="font-family:monospace; color:var(--text);">#1C1A1E</span>
         </div>
+        <div id="paletteStatusBadge" class="palette-badge">64色总表校验中…</div>
+        <div class="sec-title" style="font-size:10px; margin-top:4px;">本资产已用子集</div>
         <div id="paletteGrid" class="palette"></div>
+        <div class="master-pal-head">
+          <span class="sec-title" style="font-size:10px; margin:0;">64 色总库（江南暖秋）</span>
+          <button id="btnToggleMasterPal" style="padding:2px 6px; font-size:10px;">展开/收起</button>
+        </div>
+        <div id="masterPaletteWrap" class="master-pal-wrap">
+          <div id="masterPaletteGroups"></div>
+        </div>
       </div>
 
       <div class="box-card">
@@ -297,6 +483,210 @@
       </div>
     </div>
   </div>
+
+  <div id="reviewWorkspace" class="review-workspace hidden">
+    <div class="rev-left">
+      <div class="rev-left-head">
+        <div class="rev-progress">
+          <span id="revCountsText">0 / 0</span>
+          <span id="revReportHint" style="font-size:11px; color:var(--accent2);">自动保存至报告</span>
+        </div>
+        <div class="rev-progress-bar">
+          <div id="revBarPass" class="rev-bar-pass" style="width:0%"></div>
+          <div id="revBarFail" class="rev-bar-fail" style="width:0%"></div>
+        </div>
+        <select id="revCatSelect"></select>
+        <div class="rev-filter-pills">
+          <button data-st="all" class="active">全部</button>
+          <button data-st="pending">待审</button>
+          <button data-st="fail">不合格</button>
+          <button data-st="pass">合格</button>
+        </div>
+        <input id="revSearchInput" class="rev-search" type="text" placeholder="搜索文件名 / 中文 / 类别..." />
+      </div>
+      <div id="revAssetList" class="rev-list"></div>
+      <div class="rev-left-foot">
+        <button id="btnRevExportMd" style="flex:1;">查看/导出不合格报告</button>
+      </div>
+    </div>
+
+    <div class="rev-center">
+      <!-- 1. Current Asset -->
+      <div class="rev-card">
+        <div class="rev-card-head">
+          <span class="rev-card-title">① 当前入库成品</span>
+          <select id="revCurBg">
+            <option value="bg-checker" selected>棋盘格</option>
+            <option value="bg-yard">实机土色</option>
+            <option value="bg-dark">纯黑底</option>
+            <option value="bg-light">浅灰底</option>
+          </select>
+          <button id="btnRevCurTile2x" class="hidden">2×2 无缝平铺</button>
+          <button id="btnRevCurAnim" class="hidden">4向动画 / 全表</button>
+          <button id="btnRevOpenInEditor" class="hidden">在修复台精修</button>
+          <select id="revCurZoom">
+            <option value="fit" selected>适应</option>
+            <option value="1">1×</option>
+            <option value="2">2×</option>
+            <option value="3">3×</option>
+            <option value="4">4×</option>
+          </select>
+        </div>
+        <div id="revCurBody" class="rev-card-body bg-checker">
+          <canvas id="revCurCanvas" class="rev-canvas hidden"></canvas>
+          <img id="revCurImg" class="rev-pixel-img" alt="current asset" />
+        </div>
+        <div class="rev-card-foot">
+          <span id="revCurDim">—</span>
+          <span id="revCurColor">—</span>
+        </div>
+      </div>
+
+      <!-- 2. Scale vs Protagonist Hua -->
+      <div class="rev-card">
+        <div class="rev-card-head">
+          <span class="rev-card-title">② 与主角“华”大小对比</span>
+          <button id="btnRevScaleWorld" class="active">实机游戏比例</button>
+          <button id="btnRevScaleRaw">原像素 1:1</button>
+          <input id="revScaleZoom" type="range" min="40" max="200" value="100" style="width:76px;" title="缩放视野" />
+        </div>
+        <div id="revScaleBody" class="rev-card-body bg-dark" style="padding:4px;">
+          <canvas id="revScaleCanvas" class="rev-canvas"></canvas>
+        </div>
+        <div class="rev-card-foot">
+          <span id="revScaleInfo">主角华 = 97×97 @0.38x (人物身高约 74px)</span>
+          <span id="revScaleRatio">—</span>
+        </div>
+      </div>
+
+      <!-- 3. Original Pre-Overhaul / Model Reference Input -->
+      <div class="rev-card">
+        <div class="rev-card-head">
+          <span class="rev-card-title">③ 原始参考素材</span>
+          <button id="btnRevOrigGit" class="active">origin/main 旧原图</button>
+          <button id="btnRevOrigStyle">主角华风格锚点</button>
+          <button id="btnRevOrigFull" class="hidden">全表 / 单帧</button>
+        </div>
+        <div id="revOrigBody" class="rev-card-body bg-checker">
+          <img id="revOrigImg" class="rev-pixel-img" alt="original input asset" />
+          <div id="revOrigMissing" class="rev-missing hidden">无对应原始图</div>
+        </div>
+        <div class="rev-card-foot">
+          <span id="revOrigDesc">改造前仓库原始资产 / 风格输入参照</span>
+        </div>
+      </div>
+
+      <!-- 4. AI Raw Model Generation -->
+      <div class="rev-card">
+        <div class="rev-card-head">
+          <span class="rev-card-title">④ AI 生图原始底稿（模型输出）</span>
+          <button id="btnRevRawCrop" class="active">单图裁切</button>
+          <button id="btnRevRawFull">查看整张原图</button>
+        </div>
+        <div id="revRawBody" class="rev-card-body bg-dark">
+          <img id="revRawImg" class="rev-smooth-img" alt="ai raw image" />
+          <div id="revRawMissing" class="rev-missing hidden">该素材暂无关联 AI 生图底稿</div>
+        </div>
+        <div class="rev-card-foot">
+          <span id="revRawFile">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="rev-right">
+      <div class="box-card">
+        <div class="sec-title" style="margin-bottom:2px;">素材信息</div>
+        <div id="revSpecs" class="rev-specs">加载中...</div>
+      </div>
+
+      <div class="box-card">
+        <div class="sec-title" style="margin-bottom:4px;">审阅结论</div>
+        <div class="rev-verdict-row">
+          <button id="btnRevPass" class="rev-btn-pass">✓ 合格 <kbd>1</kbd></button>
+          <button id="btnRevFail" class="rev-btn-fail">✗ 不合格 <kbd>2</kbd></button>
+        </div>
+        <button id="btnRevReset" style="font-size:11px; padding:4px;">↺ 重置为待审 <kbd>0</kbd></button>
+      </div>
+
+      <div class="box-card">
+        <div class="sec-title" style="margin-bottom:4px; color:#f39ca6;">不合格原因标签（可多选）</div>
+        <div id="revTags" class="rev-tags"></div>
+        <div class="sec-title" style="margin-top:6px; margin-bottom:2px;">详细修改说明</div>
+        <textarea id="revReason" class="rev-textarea" placeholder="填写具体哪里不合格，例如：屋顶透视不对、比主角偏大、颜色与主角不统一、边缘有杂点..."></textarea>
+        <button id="btnRevSaveNote" class="primary">保存评价与原因 (Enter / 自动保存)</button>
+      </div>
+
+      <div class="box-card">
+        <div class="sec-title" style="margin-bottom:2px;">当前不合格摘要</div>
+        <div id="revFailPreview" style="font-size:11px; color:var(--muted); max-height:130px; overflow-y:auto; line-height:1.55;">暂无不合格项</div>
+      </div>
+
+      <div class="shortcut-hint">
+        <div><kbd>1</kbd> 合格 &nbsp; <kbd>2</kbd> 不合格 &nbsp; <kbd>0</kbd> 待审</div>
+        <div><kbd>A</kbd> / <kbd>←</kbd> 上一项 &nbsp; <kbd>D</kbd> / <kbd>→</kbd> 下一项</div>
+        <div><kbd>N</kbd> 跳到下一个待审项</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="abWorkspace" class="ab-workspace hidden">
+    <div class="ab-toolbar">
+      <label class="slider-row" style="width:auto; white-space:nowrap;">
+        <span>同步缩放</span>
+        <input type="range" id="abZoomSlider" min="1" max="12" step="0.5" value="2" style="width:120px; flex:none;" />
+        <span id="abZoomVal" style="min-width:40px;text-align:right;font-family:monospace;color:var(--text);">2.0×</span>
+      </label>
+      <div class="ab-quick-btns">
+        <button data-ab-zoom="1">适应</button>
+        <button data-ab-zoom="2" class="active">2×</button>
+        <button data-ab-zoom="4">4×</button>
+        <button data-ab-zoom="8">8×</button>
+      </div>
+      <button id="btnAbReset" title="居中并重置为 2×">归中</button>
+      <div class="sep"></div>
+      <label class="check-lbl"><input type="checkbox" id="chkAbB1Native" /> B1 显示原生恢复网格</label>
+      <label class="check-lbl"><input type="checkbox" id="chkAbShowC" checked /> 第4格显示融合版 C</label>
+      <select id="abBgMode">
+        <option value="checker" selected>背景：棋盘格</option>
+        <option value="dark">背景：深灰底</option>
+        <option value="black">背景：纯黑底</option>
+        <option value="light">背景：浅灰底</option>
+        <option value="grass">背景：草地绿</option>
+      </select>
+      <label class="check-lbl"><input type="checkbox" id="chkAbCrosshair" checked /> 同步十字准星</label>
+      <label class="check-lbl"><input type="checkbox" id="chkAbGrid" /> 像素网格(≥4×)</label>
+    </div>
+    <div class="ab-grid">
+      <div class="ab-pane" data-ab-key="raw">
+        <div class="ab-pane-head">
+          <span class="ab-pane-title" style="color:#b8c4d8;">AI 原始抠图 (参考基准)</span>
+          <span id="abMetaRaw" class="ab-pane-meta">—</span>
+        </div>
+        <div class="ab-canvas-wrap"><canvas id="abCanvasRaw" class="ab-canvas"></canvas></div>
+      </div>
+      <div class="ab-pane" data-ab-key="a">
+        <div class="ab-pane-head">
+          <span class="ab-pane-title" style="color:#7dd3fc;">A 组：true-pixel (当前主力)</span>
+          <span id="abMetaA" class="ab-pane-meta">—</span>
+        </div>
+        <div class="ab-canvas-wrap"><canvas id="abCanvasA" class="ab-canvas"></canvas></div>
+      </div>
+      <div class="ab-pane" data-ab-key="b1">
+        <div class="ab-pane-head">
+          <span class="ab-pane-title" style="color:#a7f3d0;">B1 组：@xprite RecoverGrid</span>
+          <span id="abMetaB1" class="ab-pane-meta">—</span>
+        </div>
+        <div class="ab-canvas-wrap"><canvas id="abCanvasB1" class="ab-canvas"></canvas></div>
+      </div>
+      <div class="ab-pane" data-ab-key="b2">
+        <div class="ab-pane-head">
+          <span class="ab-pane-title" style="color:#fde08c;">B2 组：@xprite Convert + PixelOE</span>
+          <span id="abMetaB2" class="ab-pane-meta">—</span>
+        </div>
+        <div class="ab-canvas-wrap"><canvas id="abCanvasB2" class="ab-canvas"></canvas></div>
+      </div>
+    </div>
+  </div>
 </div>
 <div id="toast"></div>
 
@@ -339,6 +729,13 @@
   const dirtyDot = document.getElementById('dirtyDot');
   const statusText = document.getElementById('statusText');
   const paletteGrid = document.getElementById('paletteGrid');
+  const paletteStatusBadge = document.getElementById('paletteStatusBadge');
+  const masterPaletteWrap = document.getElementById('masterPaletteWrap');
+  const masterPaletteGroups = document.getElementById('masterPaletteGroups');
+  const btnToggleMasterPal = document.getElementById('btnToggleMasterPal');
+  if (btnToggleMasterPal) {
+    btnToggleMasterPal.onclick = () => masterPaletteWrap.classList.toggle('collapsed');
+  }
   const colorInput = document.getElementById('colorInput');
   const colorHex = document.getElementById('colorHex');
   const cursorReadout = document.getElementById('cursorReadout');
@@ -861,14 +1258,58 @@
     sheetCtx.drawImage(sImg, 0, 0);
     sheetImgData = sheetCtx.getImageData(0, 0, sImg.width, sImg.height);
 
-    // Populate palette
+    // Render 64-color master palette groups & build master lookup set
+    const masterCfg = data.master_palette || null;
+    const masterSet = new Set(((masterCfg && masterCfg.colors) || []).map(c => c.toUpperCase()));
+    const audit = data.palette_audit || null;
+    const regExSet = new Set(((audit && audit.registered_exception_colors) || []).map(c => c.toUpperCase()));
+    if (masterCfg && Array.isArray(masterCfg.groups)) {
+      masterPaletteGroups.innerHTML = '';
+      masterCfg.groups.forEach(grp => {
+        const gTitle = document.createElement('div');
+        gTitle.className = 'master-group-title';
+        gTitle.textContent = `${grp.label} (${grp.count})`;
+        masterPaletteGroups.appendChild(gTitle);
+        const grid = document.createElement('div');
+        grid.className = 'master-palette-grid';
+        (grp.colors || []).forEach(cObj => {
+          const hex = String(cObj.hex || cObj).toUpperCase();
+          const cname = cObj.name ? `${hex} ${cObj.name}` : hex;
+          const sw = document.createElement('div');
+          sw.className = 'swatch';
+          sw.style.background = hex;
+          sw.dataset.hex = hex.toLowerCase();
+          sw.title = cname;
+          sw.onclick = () => { setBrushColor(hexToRgb(hex)); setTool('brush'); };
+          grid.appendChild(sw);
+        });
+        masterPaletteGroups.appendChild(grid);
+      });
+    }
+    if (audit && paletteStatusBadge) {
+      const ok = !!audit.compliant;
+      paletteStatusBadge.className = 'palette-badge' + (ok ? ' ok' : ' warn');
+      const unregN = (audit.unregistered_colors || []).length;
+      const exN = (audit.registered_exception_colors || []).length;
+      paletteStatusBadge.textContent = `${audit.unique_colors}/${audit.subset_limit} 色 · ${ok ? '64色合规' : `表外 ${audit.out_of_master_count} 色`}${exN ? ` (特例${exN})` : ''}${unregN ? ` [未登记${unregN}]` : ''}`;
+    }
+
+    // Populate asset used subset palette
     paletteGrid.innerHTML = '';
     data.palette.forEach(hex => {
+      const upperHex = hex.toUpperCase();
       const sw = document.createElement('div');
-      sw.className = 'swatch';
+      const inMaster = masterSet.size === 0 || masterSet.has(upperHex);
+      sw.className = 'swatch' + (inMaster ? '' : ' off-master');
       sw.style.background = hex;
       sw.dataset.hex = hex.toLowerCase();
-      sw.title = hex.toUpperCase();
+      if (inMaster) {
+        sw.title = `${upperHex}（64色总表）`;
+      } else if (regExSet.has(upperHex)) {
+        sw.title = `${upperHex}（已登记特例色）`;
+      } else {
+        sw.title = `${upperHex}（未登记表外色）`;
+      }
       sw.onclick = () => { setBrushColor(hexToRgb(hex)); setTool('brush'); };
       paletteGrid.appendChild(sw);
     });
@@ -1181,6 +1622,7 @@
 
   // Keyboard shortcuts
   window.addEventListener('keydown', ev => {
+    if (document.body.dataset.mode === 'review') return;
     if (ev.target.tagName === 'INPUT' && ev.target.type !== 'checkbox' && ev.target.type !== 'range') return;
     const mod = ev.metaKey || ev.ctrlKey;
     if (mod && ev.key.toLowerCase() === 's') { ev.preventDefault(); saveCurrentSheet(); return; }
@@ -1218,6 +1660,1099 @@
     }
     requestAnimationFrame(renderPreview);
   })();
+})();
+
+// ============================================================================
+// Asset Review Workbench ("素材审阅")
+// ============================================================================
+(() => {
+  const REASON_TAGS = [
+    '画风与主角不统一',
+    '大小/比例不对',
+    '边缘杂点/糊边',
+    '透视/构图不对',
+    '色彩偏暗/偏脏',
+    '细节变形/错乱',
+    '与原图语义不符',
+    '平铺有接缝',
+    'UI边框/文字遮挡',
+  ];
+
+  const tabReview = document.getElementById('tabReview');
+  const tabAb = document.getElementById('tabAb');
+  const tabEditor = document.getElementById('tabEditor');
+  const editorTopControls = document.getElementById('editorTopControls');
+  const reviewTopControls = document.getElementById('reviewTopControls');
+  const abTopControls = document.getElementById('abTopControls');
+  const editorWorkspace = document.getElementById('editorWorkspace');
+  const reviewWorkspace = document.getElementById('reviewWorkspace');
+  const abWorkspace = document.getElementById('abWorkspace');
+  const toastEl = document.getElementById('toast');
+  let toastTimer = null;
+
+  function revToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  let catalog = [];
+  let categories = [];
+  let reviews = {};
+  let reportPath = '';
+  let filtered = [];
+  let selectedId = null;
+  let filterStatus = 'all';
+  let filterCat = 'all';
+  let searchQ = '';
+  let loadedOnce = false;
+
+  // Card controls state
+  let curTile2x = false;
+  let curAnimSheet = false;
+  let curAnimFrame = 0;
+  let curFullImgObj = null;
+  let scaleWorldMode = true; // true: real in-game scale, false: raw pixels 1:1
+  let scaleCurImgObj = null;
+  let playerRefImgObj = new Image();
+  let origMode = 'git'; // 'git' | 'style'
+  let origFullSheet = false;
+  let rawMode = 'crop'; // 'crop' | 'full'
+
+  const playerRefReady = new Promise(res => {
+    playerRefImgObj.onload = () => res(true);
+    playerRefImgObj.onerror = () => res(false);
+    playerRefImgObj.src = '/api/review/img/player_ref';
+  });
+
+  let abControllerReady = null;
+
+  function switchMode(mode) {
+    document.body.dataset.mode = mode;
+    const isRev = mode === 'review';
+    const isAb = mode === 'ab';
+    const isEd = mode === 'editor';
+    tabReview.classList.toggle('active', isRev);
+    tabAb.classList.toggle('active', isAb);
+    tabEditor.classList.toggle('active', isEd);
+    editorTopControls.classList.toggle('hidden', !isEd);
+    editorWorkspace.classList.toggle('hidden', !isEd);
+    reviewTopControls.classList.toggle('hidden', !isRev);
+    reviewWorkspace.classList.toggle('hidden', !isRev);
+    abTopControls.classList.toggle('hidden', !isAb);
+    abWorkspace.classList.toggle('hidden', !isAb);
+    if (isRev) {
+      if (location.hash !== '#review') history.replaceState(null, '', '#review');
+      if (!loadedOnce) loadCatalog();
+    } else if (isAb) {
+      if (location.hash !== '#ab') history.replaceState(null, '', '#ab');
+      if (abControllerReady) abControllerReady.activate();
+    } else {
+      if (location.hash !== '#editor') history.replaceState(null, '', '#editor');
+    }
+  }
+
+  tabReview.onclick = () => switchMode('review');
+  tabAb.onclick = () => switchMode('ab');
+  tabEditor.onclick = () => switchMode('editor');
+
+  function getReview(id) {
+    return reviews[id] || { status: 'pending', tags: [], reason: '' };
+  }
+
+  async function loadCatalog() {
+    const res = await fetch('/api/review/catalog');
+    const data = await res.json();
+    catalog = data.assets || [];
+    categories = data.categories || [];
+    reviews = data.reviews || {};
+    reportPath = data.report_path || '';
+    tabReview.textContent = `素材审阅 (${catalog.length})`;
+
+    const catSel = document.getElementById('revCatSelect');
+    catSel.innerHTML = `<option value="all">全部类别 (${catalog.length})</option>`;
+    categories.forEach(c => {
+      const cnt = catalog.filter(a => a.category === c.id).length;
+      const opt = document.createElement('option');
+      opt.value = c.id;
+      opt.textContent = `${c.label} (${cnt})`;
+      catSel.appendChild(opt);
+    });
+    loadedOnce = true;
+    applyFilterAndSelect(selectedId || (catalog[0] && catalog[0].id));
+  }
+
+  function applyFilterAndSelect(preferId) {
+    const q = searchQ.trim().toLowerCase();
+    filtered = catalog.filter(a => {
+      if (filterCat !== 'all' && a.category !== filterCat) return false;
+      const st = getReview(a.id).status || 'pending';
+      if (filterStatus !== 'all' && st !== filterStatus) return false;
+      if (q) {
+        const hay = `${a.id} ${a.display_label} ${a.category_label} ${a.scale_info.note}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    updateSummaryUI();
+    renderList();
+    if (filtered.length === 0) {
+      selectedId = null;
+      return;
+    }
+    const target = filtered.find(a => a.id === preferId) || filtered[0];
+    selectAsset(target.id);
+  }
+
+  function updateSummaryUI() {
+    let p = 0, f = 0, pend = 0;
+    const fails = [];
+    catalog.forEach(a => {
+      const rv = getReview(a.id);
+      if (rv.status === 'pass') p++;
+      else if (rv.status === 'fail') { f++; fails.push({ a, rv }); }
+      else pend++;
+    });
+    const tot = Math.max(1, catalog.length);
+    document.getElementById('revCountsText').textContent = `合格 ${p} · 不合格 ${f} · 待审 ${pend} / ${catalog.length}`;
+    document.getElementById('revTopSummary').textContent = `全库 ${catalog.length} 项 | 合格 ${p} | 不合格 ${f} | 待审 ${pend} | 当前筛选 ${filtered.length} 项`;
+    document.getElementById('revBarPass').style.width = `${(p / tot) * 100}%`;
+    document.getElementById('revBarFail').style.width = `${(f / tot) * 100}%`;
+
+    const fpEl = document.getElementById('revFailPreview');
+    if (fails.length === 0) {
+      fpEl.textContent = '暂无标记为不合格的素材。';
+    } else {
+      fpEl.innerHTML = fails.map(({ a, rv }) => {
+        const tg = (rv.tags || []).join(' / ');
+        const rs = (rv.reason || '').trim();
+        return `<div style="margin-bottom:4px; cursor:pointer;" data-jump="${a.id}"><b style="color:#ff9aa9;">${a.name}</b>：${tg}${tg && rs ? ' — ' : ''}${rs || '无文字说明'}</div>`;
+      }).join('');
+      fpEl.querySelectorAll('[data-jump]').forEach(el => {
+        el.onclick = () => selectAsset(el.dataset.jump);
+      });
+    }
+  }
+
+  function renderList() {
+    const listEl = document.getElementById('revAssetList');
+    listEl.innerHTML = '';
+    const frag = document.createDocumentFragment();
+    filtered.forEach(a => {
+      const rv = getReview(a.id);
+      const st = rv.status || 'pending';
+      const row = document.createElement('div');
+      row.className = 'rev-item' + (a.id === selectedId ? ' active' : '');
+      row.dataset.id = a.id;
+
+      const img = document.createElement('img');
+      img.className = 'rev-thumb';
+      img.loading = 'lazy';
+      img.src = `/api/review/img/current?id=${encodeURIComponent(a.id)}${a.is_sheet ? '&frame0=1' : ''}`;
+      row.appendChild(img);
+
+      const info = document.createElement('div');
+      info.className = 'rev-item-info';
+      const nm = document.createElement('div');
+      nm.className = 'rev-item-name';
+      nm.textContent = a.name;
+      const mt = document.createElement('div');
+      mt.className = 'rev-item-meta';
+      mt.textContent = `${a.category_label} · ${a.width}×${a.height} · ${a.colors}色`;
+      info.appendChild(nm);
+      info.appendChild(mt);
+      row.appendChild(info);
+
+      const bd = document.createElement('div');
+      bd.className = `rev-badge ${st}`;
+      bd.textContent = st === 'pass' ? '✓' : (st === 'fail' ? '✗' : '·');
+      row.appendChild(bd);
+
+      row.onclick = () => selectAsset(a.id);
+      frag.appendChild(row);
+    });
+    listEl.appendChild(frag);
+  }
+
+  function getSelectedAsset() {
+    return catalog.find(a => a.id === selectedId) || null;
+  }
+
+  function selectAsset(id) {
+    selectedId = id;
+    document.querySelectorAll('.rev-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.id === id);
+      if (el.dataset.id === id) el.scrollIntoView({ block: 'nearest' });
+    });
+    const a = getSelectedAsset();
+    if (!a) return;
+
+    // Reset per-asset defaults cleanly
+    curTile2x = (a.category === 'tiles');
+    curAnimSheet = a.is_sheet;
+    curAnimFrame = 0;
+    origFullSheet = false;
+    rawMode = 'crop';
+
+    renderRightPanel(a);
+    renderCurrentCard(a);
+    renderScaleCard(a);
+    renderOrigCard(a);
+    renderRawCard(a);
+  }
+
+  function renderRightPanel(a) {
+    const rv = getReview(a.id);
+    const st = rv.status || 'pending';
+    document.getElementById('revSpecs').innerHTML = `
+      <div><b>路径：</b>assets/sprites_2d/${a.id}</div>
+      <div><b>类别：</b>${a.category_label}（${a.display_label}）</div>
+      <div><b>图片尺寸：</b>${a.width} × ${a.height} px ${a.is_sheet ? `(${a.cols}×${a.rows} 帧表)` : ''}</div>
+      <div><b>实机大小：</b>${a.scale_info.note}</div>
+      <div><b>色数 / 半透明：</b>${a.colors} 色 / semi_alpha=${a.semi_alpha}</div>
+      <div><b>AI 底稿：</b>${a.ai_raw_info.available ? a.ai_raw_info.label : '未关联'}</div>
+    `;
+    document.getElementById('btnRevPass').classList.toggle('active', st === 'pass');
+    document.getElementById('btnRevFail').classList.toggle('active', st === 'fail');
+
+    const tagsEl = document.getElementById('revTags');
+    const activeTags = new Set(rv.tags || []);
+    tagsEl.innerHTML = '';
+    REASON_TAGS.forEach(tag => {
+      const btn = document.createElement('button');
+      btn.className = 'rev-tag' + (activeTags.has(tag) ? ' active' : '');
+      btn.textContent = tag;
+      btn.onclick = () => {
+        if (activeTags.has(tag)) activeTags.delete(tag);
+        else activeTags.add(tag);
+        const curSt = getReview(a.id).status;
+        saveVerdict(curSt === 'pass' ? 'fail' : (curSt === 'pending' ? 'fail' : curSt), Array.from(activeTags), document.getElementById('revReason').value);
+      };
+      tagsEl.appendChild(btn);
+    });
+    document.getElementById('revReason').value = rv.reason || '';
+  }
+
+  function renderCurrentCard(a) {
+    const imgEl = document.getElementById('revCurImg');
+    const cvEl = document.getElementById('revCurCanvas');
+    const btnTile = document.getElementById('btnRevCurTile2x');
+    const btnAnim = document.getElementById('btnRevCurAnim');
+    const btnEdit = document.getElementById('btnRevOpenInEditor');
+
+    btnTile.classList.toggle('hidden', a.category !== 'tiles');
+    btnTile.classList.toggle('active', curTile2x);
+    btnAnim.classList.toggle('hidden', !a.is_sheet);
+    btnAnim.classList.toggle('active', curAnimSheet);
+    btnEdit.classList.toggle('hidden', !((a.category === 'npcs' || a.category === 'player') && a.is_sheet));
+
+    document.getElementById('revCurDim').textContent = `尺寸：${a.width}×${a.height}`;
+    document.getElementById('revCurColor').textContent = `${a.colors} 色 · ${a.has_alpha ? '透明抠底' : '全不透明'}`;
+
+    const fullUrl = `/api/review/img/current?id=${encodeURIComponent(a.id)}`;
+    const zoomSel = document.getElementById('revCurZoom').value;
+
+    const img = new Image();
+    img.onload = () => {
+      curFullImgObj = img;
+      if (a.category === 'tiles' && curTile2x) {
+        imgEl.classList.add('hidden');
+        cvEl.classList.remove('hidden');
+        const tw = img.width >= 512 ? 256 : img.width;
+        const th = img.height >= 512 ? 256 : img.height;
+        const sc = zoomSel === 'fit' ? Math.min(260 / (tw * 2), 200 / (th * 2), 1.5) : Number(zoomSel);
+        cvEl.width = tw * 2;
+        cvEl.height = th * 2;
+        cvEl.style.width = `${Math.round(tw * 2 * sc)}px`;
+        cvEl.style.height = `${Math.round(th * 2 * sc)}px`;
+        const ctx = cvEl.getContext('2d');
+        ctx.imageSmoothingEnabled = false;
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 2; c++) {
+            ctx.drawImage(img, 0, 0, img.width, img.height, c * tw, r * th, tw, th);
+          }
+        }
+      } else if (a.is_sheet && curAnimSheet) {
+        imgEl.classList.add('hidden');
+        cvEl.classList.remove('hidden');
+        cvEl.width = 256;
+        cvEl.height = 256;
+        const sc = zoomSel === 'fit' ? 0.85 : Number(zoomSel) * 0.5;
+        cvEl.style.width = `${Math.round(256 * sc)}px`;
+        cvEl.style.height = `${Math.round(256 * sc)}px`;
+        drawCurAnimFrame(a);
+      } else {
+        cvEl.classList.add('hidden');
+        imgEl.classList.remove('hidden');
+        imgEl.src = fullUrl;
+        if (zoomSel === 'fit') {
+          imgEl.style.width = '';
+          imgEl.style.height = '';
+        } else {
+          const z = Number(zoomSel);
+          imgEl.style.width = `${Math.round(a.width * z)}px`;
+          imgEl.style.height = `${Math.round(a.height * z)}px`;
+        }
+      }
+    };
+    img.src = fullUrl;
+  }
+
+  function drawCurAnimFrame(a) {
+    if (!curFullImgObj || !a || !a.is_sheet || !curAnimSheet) return;
+    const cvEl = document.getElementById('revCurCanvas');
+    const ctx = cvEl.getContext('2d');
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.imageSmoothingEnabled = false;
+    const total = Math.max(1, a.cols * a.rows);
+    const idx = curAnimFrame % total;
+    const r = Math.floor(idx / a.cols);
+    const c = idx % a.cols;
+    ctx.drawImage(curFullImgObj, c * 256, r * 256, 256, 256, 0, 0, 256, 256);
+    document.getElementById('revCurDim').textContent = `动画帧 r${r}c${c} (单格 256×256)`;
+  }
+
+  setInterval(() => {
+    const a = getSelectedAsset();
+    if (document.body.dataset.mode === 'review' && a && a.is_sheet && curAnimSheet) {
+      curAnimFrame++;
+      drawCurAnimFrame(a);
+    }
+  }, 180);
+
+  async function renderScaleCard(a) {
+    await playerRefReady;
+    const body = document.getElementById('revScaleBody');
+    const cv = document.getElementById('revScaleCanvas');
+    const srcUrl = `/api/review/img/current?id=${encodeURIComponent(a.id)}${a.is_sheet ? '&frame0=1' : ''}`;
+    const img = new Image();
+    img.onload = () => {
+      scaleCurImgObj = img;
+      const bw = Math.max(220, body.clientWidth - 12);
+      const bh = Math.max(190, body.clientHeight - 12);
+      cv.width = bw;
+      cv.height = bh;
+      const ctx = cv.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.clearRect(0, 0, bw, bh);
+
+      const pW = 97.3, pH = 97.3; // Player2D in-game render box (256 * 0.38)
+      let aW = scaleWorldMode ? a.scale_info.world_w : img.width;
+      let aH = scaleWorldMode ? a.scale_info.world_h : img.height;
+
+      const userMul = Number(document.getElementById('revScaleZoom').value) / 100;
+      const mode = a.scale_info.mode;
+
+      if (mode === 'tile') {
+        const tileW = Math.max(64, aW), tileH = Math.max(64, aH);
+        const autoFit = Math.min((bw - 40) / Math.max(tileW * 2, 220), (bh - 36) / Math.max(tileH * 2, 170), 1.4);
+        const s = autoFit * userMul;
+        const tw = tileW * s, th = tileH * s;
+        const fx = (bw - tw * 2) * 0.5, fy = (bh - th * 2) * 0.5;
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 2; c++) {
+            ctx.drawImage(img, 0, 0, img.width, img.height, Math.round(fx + c * tw), Math.round(fy + r * th), Math.round(tw), Math.round(th));
+          }
+        }
+        const pw = pW * s, ph = pH * s;
+        ctx.drawImage(playerRefImgObj, Math.round((bw - pw) * 0.5), Math.round(bh * 0.54 - ph * 0.85), Math.round(pw), Math.round(ph));
+        document.getElementById('revScaleRatio').textContent = `地砖 2×2 平铺 vs 主角华实机比例`;
+      } else {
+        const gap = 28;
+        const needW = pW + gap + aW + 40;
+        const needH = Math.max(pH, aH) + 38;
+        const autoFit = Math.min(bw / needW, bh / needH, 2.0);
+        const s = autoFit * userMul;
+
+        const baseY = bh - 22;
+        const dpW = pW * s, dpH = pH * s;
+        const daW = aW * s, daH = aH * s;
+        const totalDrawW = dpW + gap * s + daW;
+        const startX = (bw - totalDrawW) * 0.5;
+
+        // Baseline & subtle ground tint
+        ctx.fillStyle = '#1d222c';
+        ctx.fillRect(0, Math.round(baseY), bw, bh - Math.round(baseY));
+        ctx.strokeStyle = 'rgba(229, 184, 92, 0.55)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(16, Math.round(baseY) + 0.5);
+        ctx.lineTo(bw - 16, Math.round(baseY) + 0.5);
+        ctx.stroke();
+
+        // Draw Protagonist Hua on left
+        ctx.drawImage(playerRefImgObj, Math.round(startX), Math.round(baseY - dpH), Math.round(dpW), Math.round(dpH));
+        // Height bracket for Hua
+        ctx.fillStyle = 'rgba(229,184,92,0.85)';
+        ctx.font = '11px monospace';
+        ctx.fillText('主角华 (97px·0.38x)', Math.max(6, Math.round(startX)), Math.round(baseY + 14));
+
+        // Draw Asset on right aligned to same baseline
+        const ax = Math.round(startX + dpW + gap * s);
+        const ay = Math.round(baseY - daH);
+        ctx.drawImage(img, ax, ay, Math.round(daW), Math.round(daH));
+        ctx.fillStyle = 'rgba(88,184,217,0.9)';
+        ctx.fillText(`${Math.round(aW)}×${Math.round(aH)}px`, ax, Math.round(baseY + 14));
+
+        document.getElementById('revScaleRatio').textContent = scaleWorldMode
+          ? `宽比 ${(aW / pW).toFixed(2)}× · 高比 ${(aH / pH).toFixed(2)}× 主角`
+          : `原始像素 1:1 对比`;
+      }
+    };
+    img.src = srcUrl;
+  }
+
+  function renderOrigCard(a) {
+    const imgEl = document.getElementById('revOrigImg');
+    const missEl = document.getElementById('revOrigMissing');
+    const btnGit = document.getElementById('btnRevOrigGit');
+    const btnStyle = document.getElementById('btnRevOrigStyle');
+    const btnFull = document.getElementById('btnRevOrigFull');
+    btnGit.classList.toggle('active', origMode === 'git');
+    btnStyle.classList.toggle('active', origMode === 'style');
+    btnFull.classList.toggle('hidden', !(origMode === 'git' && a.is_sheet));
+    btnFull.classList.toggle('active', origFullSheet);
+
+    if (origMode === 'style') {
+      imgEl.classList.remove('hidden');
+      missEl.classList.add('hidden');
+      imgEl.src = '/api/review/img/style_ref';
+      document.getElementById('revOrigDesc').textContent = '主角华 3 视图风格锚点 (ref_v3_master_3view.png)';
+      return;
+    }
+    if (!a.orig_git_available) {
+      imgEl.classList.add('hidden');
+      missEl.classList.remove('hidden');
+      missEl.textContent = 'origin/main 中无此文件的旧版本（新增素材）';
+      document.getElementById('revOrigDesc').textContent = '可点击上方“主角华风格锚点”查看输入给生图模型的画风参考';
+      return;
+    }
+    imgEl.classList.remove('hidden');
+    missEl.classList.add('hidden');
+    imgEl.src = `/api/review/img/orig_git?id=${encodeURIComponent(a.id)}${a.is_sheet && !origFullSheet ? '&frame0=1' : ''}`;
+    document.getElementById('revOrigDesc').textContent = `改造前原图 (git origin/main:assets/sprites_2d/${a.id})`;
+  }
+
+  function renderRawCard(a) {
+    const imgEl = document.getElementById('revRawImg');
+    const missEl = document.getElementById('revRawMissing');
+    const btnCrop = document.getElementById('btnRevRawCrop');
+    const btnFull = document.getElementById('btnRevRawFull');
+    btnCrop.classList.toggle('active', rawMode === 'crop');
+    btnFull.classList.toggle('active', rawMode === 'full');
+    btnFull.classList.toggle('hidden', !(a.ai_raw_info && a.ai_raw_info.has_full));
+
+    if (!a.ai_raw_info || !a.ai_raw_info.available) {
+      imgEl.classList.add('hidden');
+      missEl.classList.remove('hidden');
+      document.getElementById('revRawFile').textContent = '无 AI 生图底稿';
+      return;
+    }
+    imgEl.classList.remove('hidden');
+    missEl.classList.add('hidden');
+    imgEl.src = `/api/review/img/ai_raw?id=${encodeURIComponent(a.id)}&mode=${rawMode}`;
+    document.getElementById('revRawFile').textContent = `底稿：${a.ai_raw_info.label} (${rawMode === 'crop' ? '对应单格/直出' : '整张图集'})`;
+  }
+
+  async function saveVerdict(status, tags, reason) {
+    const a = getSelectedAsset();
+    if (!a) return;
+    const res = await fetch('/api/review/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: a.id, status, tags, reason }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      revToast(`保存失败：${data.error || res.statusText}`);
+      return;
+    }
+    if (status === 'pending' && (!tags || !tags.length) && !(reason || '').trim()) {
+      delete reviews[a.id];
+    } else {
+      reviews[a.id] = data.entry;
+    }
+    updateSummaryUI();
+    renderList();
+    renderRightPanel(a);
+    revToast(status === 'pass' ? `已标为合格：${a.name}` : (status === 'fail' ? `已记录不合格：${a.name}` : `已重置待审：${a.name}`));
+  }
+
+  function stepSelection(delta, pendingOnly = false) {
+    if (!filtered.length) return;
+    let idx = filtered.findIndex(a => a.id === selectedId);
+    if (idx < 0) idx = 0;
+    if (!pendingOnly) {
+      const next = (idx + delta + filtered.length) % filtered.length;
+      selectAsset(filtered[next].id);
+      return;
+    }
+    for (let off = 1; off <= catalog.length; off++) {
+      const cand = catalog[(catalog.findIndex(a => a.id === selectedId) + off) % catalog.length];
+      if (getReview(cand.id).status === 'pending') {
+        if (!filtered.some(x => x.id === cand.id)) {
+          filterStatus = 'all';
+          filterCat = 'all';
+          document.getElementById('revCatSelect').value = 'all';
+          document.querySelectorAll('.rev-filter-pills button').forEach(b => b.classList.toggle('active', b.dataset.st === 'all'));
+          applyFilterAndSelect(cand.id);
+        } else {
+          selectAsset(cand.id);
+        }
+        return;
+      }
+    }
+    revToast('所有素材均已审阅完毕！');
+  }
+
+  // Event bindings
+  document.getElementById('revCatSelect').onchange = e => { filterCat = e.target.value; applyFilterAndSelect(selectedId); };
+  document.querySelectorAll('.rev-filter-pills button').forEach(btn => {
+    btn.onclick = () => {
+      filterStatus = btn.dataset.st;
+      document.querySelectorAll('.rev-filter-pills button').forEach(b => b.classList.toggle('active', b === btn));
+      applyFilterAndSelect(selectedId);
+    };
+  });
+  document.getElementById('revSearchInput').oninput = e => { searchQ = e.target.value; applyFilterAndSelect(selectedId); };
+
+  document.getElementById('revCurBg').onchange = e => {
+    const body = document.getElementById('revCurBody');
+    body.className = `rev-card-body ${e.target.value}`;
+  };
+  document.getElementById('revCurZoom').onchange = () => { const a = getSelectedAsset(); if (a) renderCurrentCard(a); };
+  document.getElementById('btnRevCurTile2x').onclick = () => { curTile2x = !curTile2x; const a = getSelectedAsset(); if (a) renderCurrentCard(a); };
+  document.getElementById('btnRevCurAnim').onclick = () => { curAnimSheet = !curAnimSheet; const a = getSelectedAsset(); if (a) renderCurrentCard(a); };
+  document.getElementById('btnRevOpenInEditor').onclick = () => {
+    const a = getSelectedAsset();
+    if (!a) return;
+    switchMode('editor');
+    const sel = document.getElementById('sheetSelect');
+    const optVal = Array.from(sel.options).map(o => o.value).find(v => v === a.id || v === a.name);
+    if (optVal) {
+      sel.value = optVal;
+      sel.dispatchEvent(new Event('change'));
+    }
+  };
+
+  document.getElementById('btnRevScaleWorld').onclick = () => {
+    scaleWorldMode = true;
+    document.getElementById('btnRevScaleWorld').classList.add('active');
+    document.getElementById('btnRevScaleRaw').classList.remove('active');
+    const a = getSelectedAsset(); if (a) renderScaleCard(a);
+  };
+  document.getElementById('btnRevScaleRaw').onclick = () => {
+    scaleWorldMode = false;
+    document.getElementById('btnRevScaleRaw').classList.add('active');
+    document.getElementById('btnRevScaleWorld').classList.remove('active');
+    const a = getSelectedAsset(); if (a) renderScaleCard(a);
+  };
+  document.getElementById('revScaleZoom').oninput = () => { const a = getSelectedAsset(); if (a) renderScaleCard(a); };
+
+  document.getElementById('btnRevOrigGit').onclick = () => { origMode = 'git'; const a = getSelectedAsset(); if (a) renderOrigCard(a); };
+  document.getElementById('btnRevOrigStyle').onclick = () => { origMode = 'style'; const a = getSelectedAsset(); if (a) renderOrigCard(a); };
+  document.getElementById('btnRevOrigFull').onclick = () => { origFullSheet = !origFullSheet; const a = getSelectedAsset(); if (a) renderOrigCard(a); };
+
+  document.getElementById('btnRevRawCrop').onclick = () => { rawMode = 'crop'; const a = getSelectedAsset(); if (a) renderRawCard(a); };
+  document.getElementById('btnRevRawFull').onclick = () => { rawMode = 'full'; const a = getSelectedAsset(); if (a) renderRawCard(a); };
+
+  document.getElementById('btnRevPass').onclick = () => saveVerdict('pass', [], document.getElementById('revReason').value);
+  document.getElementById('btnRevFail').onclick = () => {
+    const a = getSelectedAsset();
+    const curTags = a ? (getReview(a.id).tags || []) : [];
+    saveVerdict('fail', curTags, document.getElementById('revReason').value);
+  };
+  document.getElementById('btnRevReset').onclick = () => saveVerdict('pending', [], '');
+  document.getElementById('btnRevSaveNote').onclick = () => {
+    const a = getSelectedAsset(); if (!a) return;
+    const rv = getReview(a.id);
+    const rtxt = document.getElementById('revReason').value;
+    const nextSt = (rv.status === 'pending' && (rtxt.trim() || (rv.tags || []).length)) ? 'fail' : rv.status;
+    saveVerdict(nextSt, rv.tags || [], rtxt);
+  };
+  document.getElementById('revReason').addEventListener('blur', () => {
+    const a = getSelectedAsset(); if (!a) return;
+    const rv = getReview(a.id);
+    const rtxt = document.getElementById('revReason').value;
+    if (rtxt !== (rv.reason || '')) {
+      const nextSt = (rv.status === 'pending' && rtxt.trim()) ? 'fail' : rv.status;
+      saveVerdict(nextSt, rv.tags || [], rtxt);
+    }
+  });
+
+  document.getElementById('btnRevPrev').onclick = () => stepSelection(-1);
+  document.getElementById('btnRevNext').onclick = () => stepSelection(1);
+  document.getElementById('btnRevNextPending').onclick = () => stepSelection(1, true);
+
+  async function copyOrShowExport() {
+    const res = await fetch('/api/review/export');
+    const data = await res.json();
+    try {
+      await navigator.clipboard.writeText(data.markdown || '');
+      revToast(`已复制 ${data.counts.fail} 项不合格清单到剪贴板！`);
+    } catch {
+      alert(data.markdown || '暂无清单');
+    }
+  }
+  document.getElementById('btnRevCopyReport').onclick = copyOrShowExport;
+  document.getElementById('btnRevExportMd').onclick = copyOrShowExport;
+
+  window.addEventListener('keydown', ev => {
+    if (document.body.dataset.mode !== 'review') return;
+    const tag = ev.target && ev.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    const k = ev.key.toLowerCase();
+    if (k === '1') { ev.preventDefault(); document.getElementById('btnRevPass').click(); }
+    else if (k === '2') { ev.preventDefault(); document.getElementById('btnRevFail').click(); }
+    else if (k === '0') { ev.preventDefault(); document.getElementById('btnRevReset').click(); }
+    else if (k === 'a' || ev.key === 'ArrowLeft') { ev.preventDefault(); stepSelection(-1); }
+    else if (k === 'd' || ev.key === 'ArrowRight') { ev.preventDefault(); stepSelection(1); }
+    else if (k === 'n') { ev.preventDefault(); stepSelection(1, true); }
+  });
+
+  // ========================= A/B Synchronized Comparison Controller =========================
+  abControllerReady = (() => {
+    const assetSelect = document.getElementById('abAssetSelect');
+    const zoomSlider = document.getElementById('abZoomSlider');
+    const zoomVal = document.getElementById('abZoomVal');
+    const quickBtns = Array.from(document.querySelectorAll('[data-ab-zoom]'));
+    const btnReset = document.getElementById('btnAbReset');
+    const chkB1Native = document.getElementById('chkAbB1Native');
+    const chkShowC = document.getElementById('chkAbShowC');
+    const bgModeSel = document.getElementById('abBgMode');
+    const chkCrosshair = document.getElementById('chkAbCrosshair');
+    const chkGrid = document.getElementById('chkAbGrid');
+
+    const panes = [
+      { key: 'raw', canvas: document.getElementById('abCanvasRaw'), meta: document.getElementById('abMetaRaw'), isRaw: true },
+      { key: 'a', canvas: document.getElementById('abCanvasA'), meta: document.getElementById('abMetaA'), isRaw: false },
+      { key: 'b1', canvas: document.getElementById('abCanvasB1'), meta: document.getElementById('abMetaB1'), isRaw: false },
+      { key: 'b2', canvas: document.getElementById('abCanvasB2'), meta: document.getElementById('abMetaB2'), isRaw: false },
+    ];
+
+    let abItems = [];
+    let abLoadedOnce = false;
+    let curId = '';
+    let zoom = 2.0;
+    let normX = 0.5;
+    let normY = 0.5;
+    let hoverNorm = null; // { x, y } inside shared bbox
+    let dragging = false;
+    let dragStartClientX = 0;
+    let dragStartClientY = 0;
+    let dragStartNormX = 0.5;
+    let dragStartNormY = 0.5;
+    let dragPaneScale = 1;
+
+    const imgStates = { raw: null, a: null, b1: null, b2: null }; // { img, bbox: {x, y, w, h}, artW, artH }
+
+    function computeOpaqueBbox(img) {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth || img.width;
+      c.height = img.naturalHeight || img.height;
+      const cx = c.getContext('2d');
+      cx.drawImage(img, 0, 0);
+      const data = cx.getImageData(0, 0, c.width, c.height).data;
+      let minX = c.width, minY = c.height, maxX = -1, maxY = -1;
+      for (let y = 0; y < c.height; y++) {
+        for (let x = 0; x < c.width; x++) {
+          if (data[(y * c.width + x) * 4 + 3] > 10) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxX < minX || maxY < minY) {
+        return { x: 0, y: 0, w: c.width, h: c.height };
+      }
+      return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
+    }
+
+    function loadVariant(key, url, artDims) {
+      return new Promise(resolve => {
+        const im = new Image();
+        im.onload = () => {
+          imgStates[key] = {
+            img: im,
+            bbox: computeOpaqueBbox(im),
+            artW: artDims ? artDims[0] : im.naturalWidth,
+            artH: artDims ? artDims[1] : im.naturalHeight,
+          };
+          resolve(true);
+        };
+        im.onerror = () => {
+          imgStates[key] = null;
+          resolve(false);
+        };
+        im.src = url;
+      });
+    }
+
+    function updateZoomUI() {
+      zoomSlider.value = String(zoom);
+      zoomVal.textContent = `${zoom.toFixed(1)}×`;
+      quickBtns.forEach(b => b.classList.toggle('active', Math.abs(Number(b.dataset.abZoom) - zoom) < 0.05));
+    }
+
+    function setZoom(nextZoom, clampToRange = true) {
+      zoom = clampToRange ? Math.max(1, Math.min(12, Math.round(nextZoom * 2) / 2)) : nextZoom;
+      updateZoomUI();
+      drawAll();
+    }
+
+    function resetView() {
+      normX = 0.5;
+      normY = 0.5;
+      setZoom(2.0);
+    }
+
+    function fillPaneBg(ctx, w, h) {
+      const mode = bgModeSel.value;
+      if (mode === 'checker') {
+        const sq = 12;
+        ctx.fillStyle = '#1e232c';
+        ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = '#282e3a';
+        for (let y = 0; y < h; y += sq) {
+          const offset = ((y / sq) | 0) % 2 === 0 ? 0 : sq;
+          for (let x = offset; x < w; x += sq * 2) {
+            ctx.fillRect(x, y, sq, sq);
+          }
+        }
+      } else if (mode === 'black') {
+        ctx.fillStyle = '#090a0d';
+        ctx.fillRect(0, 0, w, h);
+      } else if (mode === 'light') {
+        ctx.fillStyle = '#dcd7cc';
+        ctx.fillRect(0, 0, w, h);
+      } else if (mode === 'grass') {
+        ctx.fillStyle = '#4c6d45';
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        ctx.fillStyle = '#161920';
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+
+    function getPaneGeometry(pane, state) {
+      const wrap = pane.canvas.parentElement;
+      const cssW = Math.max(120, wrap.clientWidth);
+      const cssH = Math.max(120, wrap.clientHeight);
+      const bw = state.bbox.w;
+      const bh = state.bbox.h;
+      const fitScale = Math.min((cssW * 0.84) / bw, (cssH * 0.84) / bh);
+      const scale = fitScale * zoom;
+      const anchorX = state.bbox.x + normX * bw;
+      const anchorY = state.bbox.y + normY * bh;
+      const drawX = cssW / 2 - anchorX * scale;
+      const drawY = cssH / 2 - anchorY * scale;
+      return { cssW, cssH, bw, bh, scale, drawX, drawY };
+    }
+
+    function drawPane(pane) {
+      const canvas = pane.canvas;
+      const wrap = canvas.parentElement;
+      const cssW = Math.max(120, wrap.clientWidth);
+      const cssH = Math.max(120, wrap.clientHeight);
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const targetW = Math.round(cssW * dpr);
+      const targetH = Math.round(cssH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      fillPaneBg(ctx, cssW, cssH);
+
+      const st = imgStates[pane.key];
+      if (!st) {
+        ctx.fillStyle = '#8b96aa';
+        ctx.font = '13px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('加载中...', cssW / 2, cssH / 2);
+        ctx.restore();
+        return;
+      }
+
+      const geom = getPaneGeometry(pane, st);
+      const iw = st.img.naturalWidth || st.img.width;
+      const ih = st.img.naturalHeight || st.img.height;
+      const drawW = iw * geom.scale;
+      const drawH = ih * geom.scale;
+
+      ctx.imageSmoothingEnabled = pane.isRaw && geom.scale < 1.0;
+      if (!pane.isRaw) ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(st.img, geom.drawX, geom.drawY, drawW, drawH);
+
+      // Optional art-pixel grid overlay when zoomed >= 4x on quantized panes
+      if (chkGrid.checked && zoom >= 4 && !pane.isRaw && st.artW > 0 && st.artH > 0) {
+        const pxPerArtX = (iw / st.artW) * geom.scale;
+        const pxPerArtY = (ih / st.artH) * geom.scale;
+        if (pxPerArtX >= 5 && pxPerArtY >= 5) {
+          ctx.strokeStyle = bgModeSel.value === 'light' ? 'rgba(0,0,0,0.16)' : 'rgba(255,255,255,0.12)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          const xStart = Math.max(0, Math.floor(-geom.drawX / pxPerArtX));
+          const xEnd = Math.min(st.artW, Math.ceil((cssW - geom.drawX) / pxPerArtX));
+          for (let gx = xStart; gx <= xEnd; gx++) {
+            const sx = Math.round(geom.drawX + gx * pxPerArtX) + 0.5;
+            ctx.moveTo(sx, Math.max(0, geom.drawY));
+            ctx.lineTo(sx, Math.min(cssH, geom.drawY + drawH));
+          }
+          const yStart = Math.max(0, Math.floor(-geom.drawY / pxPerArtY));
+          const yEnd = Math.min(st.artH, Math.ceil((cssH - geom.drawY) / pxPerArtY));
+          for (let gy = yStart; gy <= yEnd; gy++) {
+            const sy = Math.round(geom.drawY + gy * pxPerArtY) + 0.5;
+            ctx.moveTo(Math.max(0, geom.drawX), sy);
+            ctx.lineTo(Math.min(cssW, geom.drawX + drawW), sy);
+          }
+          ctx.stroke();
+        }
+      }
+
+      // Synchronized crosshair
+      if (chkCrosshair.checked && hoverNorm) {
+        const hx = geom.drawX + (st.bbox.x + hoverNorm.x * geom.bw) * geom.scale;
+        const hy = geom.drawY + (st.bbox.y + hoverNorm.y * geom.bh) * geom.scale;
+        ctx.strokeStyle = 'rgba(229, 184, 92, 0.72)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(hx, 0); ctx.lineTo(hx, cssH);
+        ctx.moveTo(0, hy); ctx.lineTo(cssW, hy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(hx, hy, 5, 0, Math.PI * 2);
+        ctx.strokeStyle = '#e5b85c';
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    function drawAll() {
+      if (document.body.dataset.mode !== 'ab') return;
+      panes.forEach(drawPane);
+    }
+
+    function updateMetaLabels(item) {
+      const m = item.metrics || {};
+      const a = m.A_true_pixel || {};
+      const b1 = m.B1_recover_grid || {};
+      const b2 = m.B2_convert_pixeloe || {};
+      const ch = m.C_hybrid || null;
+      const showC = Boolean(chkShowC.checked && ch);
+      const rc = m.raw_crop || [0, 0];
+      const isB1Native = chkB1Native.checked;
+      const defaultTitles = {
+        raw: 'AI 原始抠图 (参考基准)',
+        a: 'A 组：true-pixel (当前主力)',
+        b1: 'B1 组：@xprite RecoverGrid',
+        b2: 'B2 组：@xprite Convert + PixelOE',
+      };
+      const titles = { ...defaultTitles, ...(m.pane_titles || {}) };
+      if (showC) {
+        titles.b2 = 'C 组：融合版 (RecoverGrid → True-Pixel)';
+      }
+      panes.forEach(p => {
+        const tEl = p.canvas.closest('.ab-pane')?.querySelector('.ab-pane-title');
+        if (tEl) tEl.textContent = titles[p.key] || defaultTitles[p.key];
+      });
+
+      document.getElementById('abMetaRaw').textContent = `裁切原图 ${rc[0]}×${rc[1]}px`;
+      document.getElementById('abMetaA').textContent = a.art_grid
+        ? `网格 ${a.art_grid[0]}×${a.art_grid[1]} → ${a.out_size[0]}×${a.out_size[1]} | ${a.colors}色 | semi=${a.semi_alpha} pale=${a.outer_pale}`
+        : '—';
+      document.getElementById('abMetaB1').textContent = b1.native_grid
+        ? (isB1Native
+            ? `原生恢复网格 ${b1.native_grid[0]}×${b1.native_grid[1]} (未缩放, conf=${b1.grid?.confidence ?? '-'}, ${b1.elapsed_ms}ms)`
+            : `恢复 ${b1.native_grid[0]}×${b1.native_grid[1]} → 适配 ${b1.fitted_art_grid[0]}×${b1.fitted_art_grid[1]} → ${b1.out_size[0]}×${b1.out_size[1]} | ${b1.colors}色 | ${b1.elapsed_ms}ms`)
+        : '—';
+      if (showC) {
+        const modeTxt = ch.pass_through_1to1 ? '1:1直出' : '保轮廓降采样';
+        document.getElementById('abMetaB2').textContent =
+          `网格 ${ch.art_grid[0]}×${ch.art_grid[1]} → ${ch.out_size[0]}×${ch.out_size[1]} | ${ch.colors}色 | ${modeTxt} (+${ch.elapsed_ms}ms)`;
+      } else {
+        document.getElementById('abMetaB2').textContent = b2.art_grid
+          ? `网格 ${b2.art_grid[0]}×${b2.art_grid[1]} → ${b2.out_size[0]}×${b2.out_size[1]} | ${b2.colors}色 | ${b2.elapsed_ms}ms`
+          : '—';
+      }
+    }
+
+    async function loadSelectedItem() {
+      const item = abItems.find(x => x.id === curId);
+      if (!item) return;
+      const m = item.metrics || {};
+      const b1Variant = chkB1Native.checked ? 'b1_native' : 'b1_fit';
+      const showC = Boolean(chkShowC.checked && m.C_hybrid);
+      const p4Variant = showC ? 'c' : 'b2';
+      updateMetaLabels(item);
+      drawAll();
+
+      const aArt = m.A_true_pixel?.art_grid;
+      const b1Art = chkB1Native.checked ? m.B1_recover_grid?.native_grid : m.B1_recover_grid?.fitted_art_grid;
+      const p4Art = showC ? m.C_hybrid?.art_grid : m.B2_convert_pixeloe?.art_grid;
+      const cacheBust = Date.now();
+
+      await Promise.all([
+        loadVariant('raw', `/api/ab/img?id=${encodeURIComponent(curId)}&variant=raw&t=${cacheBust}`, null),
+        loadVariant('a', `/api/ab/img?id=${encodeURIComponent(curId)}&variant=a&t=${cacheBust}`, aArt),
+        loadVariant('b1', `/api/ab/img?id=${encodeURIComponent(curId)}&variant=${b1Variant}&t=${cacheBust}`, b1Art),
+        loadVariant('b2', `/api/ab/img?id=${encodeURIComponent(curId)}&variant=${p4Variant}&t=${cacheBust}`, p4Art),
+      ]);
+      drawAll();
+    }
+
+    async function loadAbCatalog() {
+      const res = await fetch('/api/ab/catalog');
+      const data = await res.json();
+      abItems = data.items || [];
+      assetSelect.innerHTML = '';
+      abItems.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.id;
+        opt.textContent = item.label || item.id;
+        assetSelect.appendChild(opt);
+      });
+      if (!curId && abItems.length) curId = abItems[0].id;
+      assetSelect.value = curId;
+      abLoadedOnce = true;
+      await loadSelectedItem();
+    }
+
+    // Bind synchronized interactions on each of the 4 canvases
+    panes.forEach(pane => {
+      const wrap = pane.canvas.parentElement;
+
+      wrap.addEventListener('mousedown', ev => {
+        if (ev.button !== 0) return;
+        const st = imgStates[pane.key];
+        if (!st) return;
+        const geom = getPaneGeometry(pane, st);
+        dragging = true;
+        dragStartClientX = ev.clientX;
+        dragStartClientY = ev.clientY;
+        dragStartNormX = normX;
+        dragStartNormY = normY;
+        dragPaneScale = geom;
+        wrap.classList.add('dragging');
+      });
+
+      wrap.addEventListener('mousemove', ev => {
+        const st = imgStates[pane.key];
+        if (!st) return;
+        const rect = pane.canvas.getBoundingClientRect();
+        const lx = ev.clientX - rect.left;
+        const ly = ev.clientY - rect.top;
+        const geom = getPaneGeometry(pane, st);
+        if (dragging && dragPaneScale) {
+          const dx = ev.clientX - dragStartClientX;
+          const dy = ev.clientY - dragStartClientY;
+          normX = Math.max(-0.2, Math.min(1.2, dragStartNormX - dx / (dragPaneScale.bw * dragPaneScale.scale)));
+          normY = Math.max(-0.2, Math.min(1.2, dragStartNormY - dy / (dragPaneScale.bh * dragPaneScale.scale)));
+        }
+        const imgPxX = (lx - geom.drawX) / geom.scale;
+        const imgPxY = (ly - geom.drawY) / geom.scale;
+        hoverNorm = {
+          x: (imgPxX - st.bbox.x) / geom.bw,
+          y: (imgPxY - st.bbox.y) / geom.bh,
+        };
+        drawAll();
+      });
+
+      wrap.addEventListener('mouseleave', () => {
+        if (!dragging) {
+          hoverNorm = null;
+          drawAll();
+        }
+      });
+
+      wrap.addEventListener('dblclick', () => resetView());
+
+      wrap.addEventListener('wheel', ev => {
+        ev.preventDefault();
+        const st = imgStates[pane.key];
+        if (!st) return;
+        const rect = pane.canvas.getBoundingClientRect();
+        const lx = ev.clientX - rect.left;
+        const ly = ev.clientY - rect.top;
+        const oldGeom = getPaneGeometry(pane, st);
+        const cursorNormX = ((lx - oldGeom.drawX) / oldGeom.scale - st.bbox.x) / oldGeom.bw;
+        const cursorNormY = ((ly - oldGeom.drawY) / oldGeom.scale - st.bbox.y) / oldGeom.bh;
+
+        const step = ev.deltaY < 0 ? 0.5 : -0.5;
+        const nextZoom = Math.max(1, Math.min(12, Math.round((zoom + step) * 2) / 2));
+        if (nextZoom === zoom) return;
+
+        // Keep cursor position stationary during synchronized zoom
+        const ratio = zoom / nextZoom;
+        normX = cursorNormX - (cursorNormX - normX) * ratio;
+        normY = cursorNormY - (cursorNormY - normY) * ratio;
+        setZoom(nextZoom, false);
+      }, { passive: false });
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (dragging) {
+        dragging = false;
+        panes.forEach(p => p.canvas.parentElement.classList.remove('dragging'));
+      }
+    });
+
+    assetSelect.onchange = () => {
+      curId = assetSelect.value;
+      resetView();
+      loadSelectedItem();
+    };
+    zoomSlider.oninput = () => setZoom(Number(zoomSlider.value), false);
+    quickBtns.forEach(b => b.onclick = () => setZoom(Number(b.dataset.abZoom), false));
+    btnReset.onclick = () => resetView();
+    chkB1Native.onchange = () => loadSelectedItem();
+    chkShowC.onchange = () => loadSelectedItem();
+    bgModeSel.onchange = () => drawAll();
+    chkCrosshair.onchange = () => drawAll();
+    chkGrid.onchange = () => drawAll();
+
+    return {
+      activate() {
+        updateZoomUI();
+        if (!abLoadedOnce) loadAbCatalog();
+        else drawAll();
+      },
+      redraw: drawAll,
+    };
+  })();
+
+  window.addEventListener('resize', () => {
+    if (document.body.dataset.mode === 'review') {
+      const a = getSelectedAsset();
+      if (a) renderScaleCard(a);
+    } else if (document.body.dataset.mode === 'ab' && abControllerReady) {
+      abControllerReady.redraw();
+    }
+  });
+
+  // Auto-open review or A/B tab according to URL hash
+  function syncModeFromHash() {
+    if (location.hash === '#review') {
+      switchMode('review');
+    } else if (location.hash === '#ab') {
+      switchMode('ab');
+    } else if (location.hash === '#editor') {
+      switchMode('editor');
+    } else {
+      document.body.dataset.mode = 'editor';
+    }
+  }
+  window.addEventListener('hashchange', syncModeFromHash);
+  syncModeFromHash();
 })();
 </script>
 </body>

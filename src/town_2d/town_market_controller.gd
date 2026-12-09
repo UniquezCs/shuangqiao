@@ -12,7 +12,7 @@ const RainWeatherLayer := preload("res://src/town_2d/rain_weather_layer.gd")
 
 const SHOUT_COOLDOWN_SEC: float = 4.5
 const SHOUT_RADIUS_PX: float = 240.0
-const HOME_GATE_POS := Vector2(382.0, 815.0)
+const HOME_GATE_POS := Vector2(382.0, 860.0)
 const HOLD_PACKUP_SEC: float = 0.60
 const PACKUP_BASE_SEC: float = 0.35
 const PACKUP_PER_ITEM_SEC: float = 0.22
@@ -108,6 +108,29 @@ var _hold_packup_ring: TownWorldWidgets.HoldPackupRing = null
 var _blanket_preview: TownWorldWidgets.BlanketPlacementPreview = null
 var _player_shout_pill: PanelContainer = null
 var _player_shout_label: Label = null
+var _fish_overlay: Node2D = null
+var _fishing_cast_active: bool = false
+var _fishing_cast_timer: float = 0.0
+var _fishing_bobber_pos: Vector2 = Vector2.ZERO
+var _fishing_pending_payload: Dictionary = {}
+
+
+class CanalFishOverlay:
+	extends Node2D
+	var player_pos: Vector2 = Vector2.ZERO
+	var fishing_active: bool = false
+	var bobber_pos: Vector2 = Vector2.ZERO
+	var cast_timer: float = 0.0
+
+	func _draw() -> void:
+		if not fishing_active:
+			return
+		var rod_tip := player_pos + Vector2(8.0, -36.0)
+		draw_line(rod_tip, bobber_pos, Color(0.94, 0.90, 0.80, 0.88), 1.5)
+		var ripple_r := 6.0 + fmod(cast_timer * 26.0, 18.0)
+		draw_arc(bobber_pos, ripple_r, 0.0, TAU, 24, Color(0.88, 0.96, 0.99, 0.75), 1.5)
+		draw_circle(bobber_pos + Vector2(0.0, -2.0), 4.5, Color(0.92, 0.22, 0.16, 1.0))
+		draw_circle(bobber_pos + Vector2(0.0, 1.5), 3.5, Color(0.98, 0.98, 0.96, 1.0))
 
 @onready var canvas_modulate: CanvasModulate = $CanvasModulate
 @onready var colliders_root: StaticBody2D = $CanalAndWorldColliders
@@ -131,6 +154,7 @@ func _ready() -> void:
 	_setup_inspector()
 	_setup_weather_layer()
 	_setup_home_portal()
+	_setup_canal_fish_overlay()
 	_apply_entry_spawn()
 	_connect_signals()
 	AudioManager.play_bgm("town_market", 0.5)
@@ -243,6 +267,15 @@ func _apply_entry_spawn() -> void:
 		player.global_position = Vector2(452.0, 815.0)
 		player.reset_physics_interpolation()
 		player.facing_dir = "right"
+		if camera:
+			camera.reset_smoothing()
+		GameSession.current_spawn_id = "default"
+	elif GameSession.current_spawn_id == "from_brick_yard":
+		var fb := TownLayoutData.get_building("b_factory_gate")
+		var spawn_pos: Vector2 = fb.get("door_pos", Vector2(1800.0, 1280.0)) + Vector2(0.0, 28.0)
+		player.global_position = spawn_pos
+		player.reset_physics_interpolation()
+		player.facing_dir = "down"
 		if camera:
 			camera.reset_smoothing()
 		GameSession.current_spawn_id = "default"
@@ -409,15 +442,15 @@ func _current_district_name() -> String:
 	if player == null:
 		return "双桥老街"
 	var p := player.global_position
-	if p.y < 880.0:
+	if p.y < 940.0:
 		return "北大街"
-	if p.y < 1480.0:
+	if p.y < 1880.0:
 		return "新村北街"
-	if p.y < 2010.0:
+	if p.y < 2800.0:
 		return "中心中街"
-	if p.y < 2730.0:
+	if p.y < 3680.0:
 		return "双桥老街"
-	if p.y < 3160.0:
+	if p.y < 4120.0:
 		return "双桥头"
 	return "河南"
 
@@ -522,6 +555,22 @@ func _process(delta: float) -> void:
 	if _placing_blanket:
 		update_blanket_preview_at(get_global_mouse_position())
 
+	if _fishing_cast_active and player:
+		_fishing_cast_timer += delta
+		if _fish_overlay:
+			_fish_overlay.player_pos = player.global_position
+			_fish_overlay.fishing_active = true
+			_fish_overlay.bobber_pos = _fishing_bobber_pos
+			_fish_overlay.cast_timer = _fishing_cast_timer
+			_fish_overlay.queue_redraw()
+		if _fishing_cast_timer >= 0.42:
+			_fishing_cast_active = false
+			if _fish_overlay:
+				_fish_overlay.fishing_active = false
+				_fish_overlay.queue_redraw()
+			AudioManager.play_sfx("splash", -4.0)
+			EventBus.fishing_minigame_requested.emit(_fishing_pending_payload)
+
 	if _ui_dialogue_open or _ui_blocked or not _ui_active_panel.is_empty():
 		_emit_prompt_if_changed(false, "", Vector2.ZERO)
 		return
@@ -530,15 +579,23 @@ func _process(delta: float) -> void:
 		var target: Node = player.call("get_nearest_interactable")
 		if target != null and target.has_meta("interact_id"):
 			var iid := str(target.get_meta("interact_id", ""))
-			if iid == "coop" or iid == "grocery" or iid == "lottery" or iid == "home_portal":
+			if iid in ["coop", "grocery", "lottery", "home_portal", "factory", "noodle_shop"]:
 				var prompt_txt := "[E] 进货"
 				if iid == "lottery":
 					prompt_txt = "[E] 彩票 ¥2"
 				elif iid == "home_portal":
 					prompt_txt = "[E] 出西门回小院菜地"
+				elif iid == "factory":
+					prompt_txt = "[E] 进纺织厂扩建工地（搬砖打工）"
+				elif iid == "noodle_shop":
+					prompt_txt = "[E] 双桥面馆 · 鲜货收购/肉包"
 				var screen_pos: Vector2 = get_viewport().get_canvas_transform() * (target as Node2D).global_position
 				_emit_prompt_if_changed(true, prompt_txt, screen_pos)
 				return
+		if _is_near_canal_bank() and GameSession.inventory.count_item("fishing_rod") > 0:
+			var spos: Vector2 = get_viewport().get_canvas_transform() * player.global_position
+			_emit_prompt_if_changed(true, "[E / 右键] 在古运河甩竿钓鱼 (-6体力)", spos)
+			return
 		_emit_prompt_if_changed(false, "", Vector2.ZERO)
 
 
@@ -867,6 +924,8 @@ func _try_interact() -> void:
 
 	var target: Node = player.call("get_nearest_interactable")
 	if target == null:
+		if _is_near_canal_bank() and GameSession.inventory.count_item("fishing_rod") > 0:
+			try_cast_canal_fishing()
 		return
 	var key := str(target.get_meta("interact_id", ""))
 	if key == "home_portal":
@@ -874,17 +933,69 @@ func _try_interact() -> void:
 			pack_up_and_clear_blanket()
 		EventBus.scene_change_requested.emit("home_yard", "from_town")
 		return
+	elif key == "factory":
+		if _blanket_placed:
+			pack_up_and_clear_blanket()
+		EventBus.scene_change_requested.emit("brick_yard", "from_town")
+		return
 	elif key == "blanket_stall":
 		if _blanket_placed:
 			EventBus.modal_requested.emit("stall")
 		return
-	elif key == "coop" or key == "grocery":
+	elif key == "coop" or key == "grocery" or key == "noodle_shop":
 		EventBus.modal_requested.emit("shop:" + key)
 	elif key == "lottery":
 		_handle_lottery_kiosk()
 	elif DIALOGUES.has(key):
 		var data: Dictionary = DIALOGUES[key]
 		EventBus.dialogue_requested.emit(str(data["tag"]), "", str(data["lines"]))
+
+
+func _setup_canal_fish_overlay() -> void:
+	var ov := CanalFishOverlay.new()
+	ov.name = "CanalFishOverlay"
+	ov.z_index = 26
+	add_child(ov)
+	_fish_overlay = ov
+
+
+func _is_near_canal_bank() -> bool:
+	if player == null:
+		return false
+	var y := player.global_position.y
+	return y >= TownLayoutData.CANAL_WALL_Y - 110.0 and y <= TownLayoutData.CANAL_GRASS_TOP + 110.0
+
+
+func try_cast_canal_fishing() -> Dictionary:
+	if player == null or _fishing_cast_active:
+		return {"ok": false}
+	if not _is_near_canal_bank():
+		EventBus.toast_requested.emit("请走到古运河石栏岸边再甩竿钓鱼！", Color.WHITE)
+		return {"ok": false, "reason": "不在运河边"}
+	var cast_res := GameSession.start_fishing_cast()
+	if not bool(cast_res.get("ok", false)):
+		EventBus.toast_requested.emit(str(cast_res.get("reason", "")), Color.WHITE)
+		return cast_res
+	var used_bait := bool(cast_res.get("used_bait", false))
+	var fish_id := GameSession.roll_fish_catch("canal", used_bait, _rng)
+	AudioManager.play_sfx("cast_line", -4.0)
+	var mid_y := (TownLayoutData.CANAL_WATER_TOP + TownLayoutData.CANAL_WATER_BOTTOM) * 0.5
+	var water_y := 2905.0 if player.global_position.y < mid_y else 2988.0
+	_fishing_bobber_pos = Vector2(clampf(player.global_position.x, 420.0, TownLayoutData.WORLD_SIZE.x - 420.0), water_y)
+	_fishing_pending_payload = {"water_zone": "canal", "fish_id": fish_id, "used_bait": used_bait}
+	_fishing_cast_active = true
+	_fishing_cast_timer = 0.0
+	return {"ok": true, "water_zone": "canal", "fish_id": fish_id, "used_bait": used_bait}
+
+
+func try_use_active_hotbar_right_click(_screen_pos: Vector2) -> bool:
+	if _ui_blocked or _ui_dialogue_open or not _ui_active_panel.is_empty() or _placing_blanket or player == null:
+		return false
+	var slot: Dictionary = GameSession.inventory.get_active_item()
+	if str(slot.get("item_id", "")) == "fishing_rod":
+		try_cast_canal_fishing()
+		return true
+	return false
 
 
 func _accept_npc_trade(npc: Npc2D) -> void:

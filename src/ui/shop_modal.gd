@@ -11,6 +11,7 @@ var _cash_lbl: Label = null
 var _list_box: VBoxContainer = null
 var _feedback_lbl: Label = null
 var _icon_cache: Dictionary = {}
+var _shop_key: String = "coop"
 
 
 func _ready() -> void:
@@ -70,10 +71,19 @@ func _ready() -> void:
 
 
 func open_for_shop(shop_key: String) -> void:
+	_shop_key = shop_key
 	if _title_lbl:
-		_title_lbl.text = "【供销社批发部 · 进货补给】" if shop_key == "coop" else "【便民副食百货 · 批零专柜】"
+		if shop_key == "noodle_shop":
+			_title_lbl.text = "【双桥面馆 · 鲜活山珍河鲜收购】"
+		elif shop_key == "coop":
+			_title_lbl.text = "【供销社批发部 · 进货与渔猎补给】"
+		else:
+			_title_lbl.text = "【便民副食百货 · 批零专柜】"
 	if _feedback_lbl:
-		_feedback_lbl.text = "挑些时鲜瓜果装进竹筐，再到街边按 [R] 铺毯摆摊。"
+		if shop_key == "noodle_shop":
+			_feedback_lbl.text = "后山猎物与双桥鲜鱼面馆按 85% 直收现结；也可自己摆摊慢慢卖更高价。"
+		else:
+			_feedback_lbl.text = "挑些时鲜瓜果装进竹筐，或置办弹弓、竹捕兽夹与鱼竿鱼饵。"
 	refresh()
 
 
@@ -88,6 +98,32 @@ func refresh() -> void:
 	_list_box.add_child(_build_rumor_chalkboard())
 
 	var world_cfg := DataRegistry.get_world_config()
+	if _shop_key == "noodle_shop":
+		_append_buyback_section("noodle_shop")
+		var bun_info := DataRegistry.get_item("breakfast_bun")
+		if not bun_info.is_empty():
+			var b_lbl := Label.new()
+			b_lbl.text = "现蒸早点"
+			b_lbl.add_theme_color_override("font_color", RetroTownTheme.COOP_GREEN)
+			b_lbl.add_theme_font_size_override("font_size", 14)
+			_list_box.add_child(b_lbl)
+			_list_box.add_child(_build_goods_row("breakfast_bun", bun_info))
+		_center_in_viewport()
+		return
+
+	var gear_raw: Variant = world_cfg.get("gear_catalog", [])
+	if gear_raw is Array and not (gear_raw as Array).is_empty():
+		var gr_lbl := Label.new()
+		gr_lbl.text = "渔猎工具与饵料（供销社专柜）"
+		gr_lbl.add_theme_color_override("font_color", RetroTownTheme.COOP_GREEN)
+		gr_lbl.add_theme_font_size_override("font_size", 14)
+		_list_box.add_child(gr_lbl)
+		for raw_gid in gear_raw:
+			var gid := str(raw_gid)
+			var ginfo := DataRegistry.get_item(gid)
+			if not ginfo.is_empty():
+				_list_box.add_child(_build_gear_row(gid, ginfo))
+
 	var catalog_raw: Variant = world_cfg.get("wholesale_catalog", [])
 	if catalog_raw is Array:
 		for raw_id in catalog_raw:
@@ -122,6 +158,8 @@ func refresh() -> void:
 			var ginfo := DataRegistry.get_item(gid)
 			if not ginfo.is_empty():
 				_list_box.add_child(_build_goods_row(gid, ginfo))
+
+	_append_buyback_section(_shop_key, true)
 
 	var upgrades_raw: Variant = world_cfg.get("upgrades", [])
 	if upgrades_raw is Array and not (upgrades_raw as Array).is_empty():
@@ -352,6 +390,11 @@ func _build_upgrade_row(up: Dictionary) -> PanelContainer:
 
 
 func _buy_wholesale(item_id: String, qty: int) -> void:
+	var info := DataRegistry.get_item(item_id)
+	if int(info.get("max_stack", 99)) == 1 and GameSession.inventory.count_item(item_id) >= 1:
+		AudioManager.play_sfx("ui_click", -6.0)
+		_feedback_lbl.text = "已有这件工具：%s，无需重复购买。" % str(info.get("name", item_id))
+		return
 	var res := GameSession.buy_shop_item(item_id, qty)
 	if bool(res.get("ok", false)):
 		AudioManager.play_sfx("coin", -5.0)
@@ -359,6 +402,136 @@ func _buy_wholesale(item_id: String, qty: int) -> void:
 	else:
 		AudioManager.play_sfx("ui_click", -6.0)
 		_feedback_lbl.text = "进货失败：%s" % str(res.get("reason", ""))
+	refresh()
+
+
+func _build_gear_row(item_id: String, info: Dictionary) -> PanelContainer:
+	var buy_p := int(info.get("buy_price", 10))
+	var in_bag := GameSession.inventory.count_item(item_id)
+	var is_unique := int(info.get("max_stack", 99)) == 1
+
+	var card := PanelContainer.new()
+	card.add_theme_stylebox_override("panel", RetroTownTheme.make_subcard_style())
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 10)
+	card.add_child(hbox)
+
+	var ico := TextureRect.new()
+	ico.custom_minimum_size = Vector2(30.0, 30.0)
+	ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ico.texture = _get_item_icon(item_id)
+	hbox.add_child(ico)
+
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 2)
+	hbox.add_child(col)
+
+	var name_lbl := Label.new()
+	name_lbl.text = "%s · ¥%d · 已有 %d" % [str(info.get("name", item_id)), buy_p, in_bag]
+	name_lbl.add_theme_color_override("font_color", RetroTownTheme.INK_DARK)
+	name_lbl.add_theme_font_size_override("font_size", 14)
+	col.add_child(name_lbl)
+
+	var desc_lbl := Label.new()
+	desc_lbl.text = str(info.get("description", ""))
+	desc_lbl.add_theme_color_override("font_color", RetroTownTheme.INK_MUTED)
+	desc_lbl.add_theme_font_size_override("font_size", 11)
+	col.add_child(desc_lbl)
+
+	if is_unique and in_bag >= 1:
+		var owned_btn := RetroTownTheme.make_button("已装备", "wood")
+		owned_btn.disabled = true
+		hbox.add_child(owned_btn)
+	else:
+		var b1 := RetroTownTheme.make_button("购买 +1 (¥%d)" % buy_p, "green")
+		b1.pressed.connect(func() -> void: _buy_wholesale(item_id, 1))
+		hbox.add_child(b1)
+		if not is_unique:
+			var b5 := RetroTownTheme.make_button("+5 (¥%d)" % (buy_p * 5), "wood")
+			b5.pressed.connect(func() -> void: _buy_wholesale(item_id, 5))
+			hbox.add_child(b5)
+	return card
+
+
+func _append_buyback_section(buyer_key: String, hide_if_empty: bool = false) -> void:
+	var catch_ids := ["turtledove", "wild_hare", "pheasant", "river_shrimp", "crucian_carp", "brook_perch", "grass_carp", "hairy_crab"]
+	var carried: Array[String] = []
+	for cid in catch_ids:
+		if GameSession.inventory.count_item(cid) > 0:
+			carried.append(cid)
+	if hide_if_empty and carried.is_empty():
+		return
+
+	var lbl := Label.new()
+	lbl.text = "鲜活山珍河鲜收购（面馆 85% 现结）" if buyer_key == "noodle_shop" else "渔猎鲜货顺带收购（75% 折现）"
+	lbl.add_theme_color_override("font_color", RetroTownTheme.SEAL_RED)
+	lbl.add_theme_font_size_override("font_size", 14)
+	_list_box.add_child(lbl)
+
+	if carried.is_empty():
+		var empty_card := PanelContainer.new()
+		empty_card.add_theme_stylebox_override("panel", RetroTownTheme.make_subcard_style())
+		var elbl := Label.new()
+		elbl.text = "当前竹筐里还没有野味或河鲜，去双桥运河钓鱼或后山打猎吧！"
+		elbl.add_theme_color_override("font_color", RetroTownTheme.INK_MUTED)
+		elbl.add_theme_font_size_override("font_size", 13)
+		empty_card.add_child(elbl)
+		_list_box.add_child(empty_card)
+		return
+
+	for cid in carried:
+		var info := DataRegistry.get_item(cid)
+		var qty := GameSession.inventory.count_item(cid)
+		var unit_p := GameSession.get_direct_buyback_price(cid, buyer_key)
+		var card := PanelContainer.new()
+		card.add_theme_stylebox_override("panel", RetroTownTheme.make_subcard_style())
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 10)
+		card.add_child(hbox)
+
+		var ico := TextureRect.new()
+		ico.custom_minimum_size = Vector2(30.0, 30.0)
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.texture = _get_item_icon(cid)
+		hbox.add_child(ico)
+
+		var nm := Label.new()
+		nm.text = str(info.get("name", cid))
+		nm.custom_minimum_size = Vector2(128, 0)
+		nm.add_theme_color_override("font_color", RetroTownTheme.INK_DARK)
+		nm.add_theme_font_size_override("font_size", 14)
+		hbox.add_child(nm)
+
+		var plbl := Label.new()
+		plbl.text = "收购 ¥%d/只 · 持有 %d" % [unit_p, qty]
+		plbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		plbl.add_theme_color_override("font_color", RetroTownTheme.INK_MUTED)
+		plbl.add_theme_font_size_override("font_size", 13)
+		hbox.add_child(plbl)
+
+		var s1 := RetroTownTheme.make_button("卖1 (¥%d)" % unit_p, "green")
+		s1.pressed.connect(func() -> void: _sell_catch_row(cid, 1, buyer_key))
+		hbox.add_child(s1)
+
+		if qty > 1:
+			var sall := RetroTownTheme.make_button("全卖 (¥%d)" % (unit_p * qty), "red")
+			sall.pressed.connect(func() -> void: _sell_catch_row(cid, qty, buyer_key))
+			hbox.add_child(sall)
+		_list_box.add_child(card)
+
+
+func _sell_catch_row(item_id: String, qty: int, buyer_key: String) -> void:
+	var res := GameSession.sell_catch_direct(item_id, qty, buyer_key)
+	if bool(res.get("ok", false)):
+		AudioManager.play_sfx("coin", -5.0)
+		_feedback_lbl.text = "交货收款：%s ×%d，到手 ¥%d！" % [str(res.get("name", item_id)), int(res.get("qty", qty)), int(res.get("total", 0))]
+	else:
+		AudioManager.play_sfx("ui_click", -6.0)
+		_feedback_lbl.text = "收购失败：%s" % str(res.get("reason", ""))
 	refresh()
 
 

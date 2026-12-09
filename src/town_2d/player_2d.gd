@@ -50,39 +50,30 @@ func _on_inventory_changed() -> void:
 func _sync_held_item() -> void:
 	if held_item_sprite == null:
 		return
-	var active := GameSession.inventory.get_active_item()
-	var item_id := str(active.get("item_id", ""))
-	var qty := int(active.get("qty", 0))
-	if item_id.is_empty() or qty <= 0:
-		held_item_sprite.texture = null
-		held_item_sprite.visible = false
-		return
-	var info := DataRegistry.get_item(item_id)
-	var tex := DataRegistry.load_texture(str(info.get("icon", "")))
-	held_item_sprite.texture = tex
-	held_item_sprite.visible = (tex != null)
-	_update_held_item_transform(0.0, false)
+	# Keep player hands visually clear while preserving active hotbar sync and item usage.
+	held_item_sprite.texture = null
+	held_item_sprite.visible = false
 
 
 func _update_held_item_transform(delta: float, is_moving_now: bool) -> void:
 	if held_item_sprite == null or not held_item_sprite.visible:
 		return
-	var base := Vector2(14.0, -34.0)
+	var base := Vector2(18.0, -44.0)
 	match facing_dir:
 		"up":
-			base = Vector2(-14.0, -38.0)
+			base = Vector2(-18.0, -48.0)
 			held_item_sprite.flip_h = false
 			held_item_sprite.z_index = -1
 		"right":
-			base = Vector2(15.0, -36.0)
+			base = Vector2(19.0, -46.0)
 			held_item_sprite.flip_h = false
 			held_item_sprite.z_index = 1
 		"left":
-			base = Vector2(-15.0, -36.0)
+			base = Vector2(-19.0, -46.0)
 			held_item_sprite.flip_h = true
 			held_item_sprite.z_index = 1
 		_:
-			base = Vector2(14.0, -34.0)
+			base = Vector2(18.0, -44.0)
 			held_item_sprite.flip_h = false
 			held_item_sprite.z_index = 1
 	if is_sitting:

@@ -444,6 +444,158 @@
         2,
         2
       ]
+    },
+    {
+      "id": "slingshot",
+      "name": "木弹弓",
+      "category": "tool",
+      "icon": "res://assets/sprites_2d/items/slingshot.png",
+      "buy_price": 15,
+      "base_sell_price": 7,
+      "max_stack": 1,
+      "description": "桐木雕成的传统丫叉弹弓，带牛皮兜，在后山装备后右键瞄准蓄力打猎物。"
+    },
+    {
+      "id": "snare_trap",
+      "name": "竹捕兽夹",
+      "category": "consumable",
+      "icon": "res://assets/sprites_2d/items/snare_trap.png",
+      "buy_price": 8,
+      "base_sell_price": 4,
+      "max_stack": 10,
+      "description": "老手艺编的竹笼套夹，在后山林地布下，等野兔山鸡过路撞笼或隔夜收获。"
+    },
+    {
+      "id": "fishing_rod",
+      "name": "竹制鱼竿",
+      "category": "tool",
+      "icon": "res://assets/sprites_2d/items/fishing_rod.png",
+      "buy_price": 18,
+      "base_sell_price": 9,
+      "max_stack": 1,
+      "description": "两节细竹竿配七星漂，在双桥运河或后山清溪边甩竿垂钓鲜活鱼虾。"
+    },
+    {
+      "id": "earthworm_bait",
+      "name": "蚯蚓鱼饵",
+      "category": "consumable",
+      "icon": "res://assets/sprites_2d/items/earthworm_bait.png",
+      "buy_price": 2,
+      "base_sell_price": 1,
+      "max_stack": 99,
+      "description": "铁盒装着的红蚯蚓窝料，钓鱼时自动消耗一盒以大幅提高大鱼上钩率。"
+    },
+    {
+      "id": "turtledove",
+      "name": "林间斑鸠",
+      "category": "game",
+      "icon": "res://assets/sprites_2d/items/turtledove.png",
+      "buy_price": 0,
+      "base_sell_price": 14,
+      "max_stack": 10,
+      "description": "后山林梢打下的肥嫩斑鸠，摆摊卖街坊或送面馆收购皆可。",
+      "stall_size": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "wild_hare",
+      "name": "肥野兔",
+      "category": "game",
+      "icon": "res://assets/sprites_2d/items/wild_hare.png",
+      "buy_price": 0,
+      "base_sell_price": 22,
+      "max_stack": 10,
+      "description": "秋膘正足的后山野兔，炖汤红烧皆是难得的山珍硬菜。",
+      "stall_size": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "pheasant",
+      "name": "彩羽山鸡",
+      "category": "game",
+      "icon": "res://assets/sprites_2d/items/pheasant.png",
+      "buy_price": 0,
+      "base_sell_price": 28,
+      "max_stack": 10,
+      "description": "后山丛林中罕见的彩羽野山鸡，肉质紧实鲜美，镇上抢手货。",
+      "stall_size": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "river_shrimp",
+      "name": "清水河虾",
+      "category": "fish",
+      "icon": "res://assets/sprites_2d/items/river_shrimp.png",
+      "buy_price": 0,
+      "base_sell_price": 10,
+      "max_stack": 20,
+      "description": "双桥运河与山溪常见的活蹦小河虾，油爆下酒一绝。",
+      "stall_size": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "crucian_carp",
+      "name": "鲜河鲫鱼",
+      "category": "fish",
+      "icon": "res://assets/sprites_2d/items/crucian_carp.png",
+      "buy_price": 0,
+      "base_sell_price": 14,
+      "max_stack": 15,
+      "description": "肥厚银亮的本地土鲫鱼，熬白汤最滋补。",
+      "stall_size": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "brook_perch",
+      "name": "山溪石斑",
+      "category": "fish",
+      "icon": "res://assets/sprites_2d/items/brook_perch.png",
+      "buy_price": 0,
+      "base_sell_price": 18,
+      "max_stack": 15,
+      "description": "只长在镇外清溪深潭里的虎纹石斑鱼，鲜甜无土腥。",
+      "stall_size": [
+        1,
+        1
+      ]
+    },
+    {
+      "id": "grass_carp",
+      "name": "大草鱼",
+      "category": "fish",
+      "icon": "res://assets/sprites_2d/items/grass_carp.png",
+      "buy_price": 0,
+      "base_sell_price": 24,
+      "max_stack": 10,
+      "description": "双桥运河深水里钓起的大草青鱼，面馆老板出高价收。",
+      "stall_size": [
+        2,
+        1
+      ]
+    },
+    {
+      "id": "hairy_crab",
+      "name": "清水大闸蟹",
+      "category": "fish",
+      "icon": "res://assets/sprites_2d/items/hairy_crab.png",
+      "buy_price": 0,
+      "base_sell_price": 34,
+      "max_stack": 10,
+      "description": "九月秋风起、蟹黄满膏的江南清水大闸蟹，可遇不可求的硬通货。",
+      "stall_size": [
+        1,
+        1
+      ]
     }
   ]
 }

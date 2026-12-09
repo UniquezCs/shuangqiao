@@ -40,8 +40,8 @@ func _test_town_scale_and_road_topology() -> void:
 	assert(has_crossroads, "Road graph must have 4-way crossroads")
 	assert(has_t_junction, "Road graph must have T-junctions")
 
-	assert(TownLayoutData.is_walkable_surface(Vector2(3530.0, 2880.0)), "Center bridge must be walkable")
-	assert(not TownLayoutData.is_walkable_surface(Vector2(2800.0, 2880.0)), "Canal water off-bridge must NOT be walkable")
+	assert(TownLayoutData.is_walkable_surface(Vector2(float(TownLayoutData.BRIDGES[1]["x"]), float(TownLayoutData.BRIDGES[1]["y"]))), "Center bridge must be walkable")
+	assert(not TownLayoutData.is_walkable_surface(Vector2(2800.0, float(TownLayoutData.BRIDGES[1]["y"]))), "Canal water off-bridge must NOT be walkable")
 
 	# Intricate staggered non-grid road check: >= 8 distinct horizontal road center Ys & asymmetric bridges
 	var h_ys := {}
@@ -57,7 +57,13 @@ func _test_town_scale_and_road_topology() -> void:
 
 func _test_buildings_organic_layout_and_coverage() -> void:
 	var bldgs := TownLayoutData.get_buildings()
-	assert(bldgs.size() == 86, "Expected exact roster of 86 buildings, got %d" % bldgs.size())
+	assert(bldgs.size() == 52, "Expected exact roster of 52 buildings, got %d" % bldgs.size())
+	var bldg_textures := {}
+	for k in TownLayoutData.TEX_PATHS.keys():
+		var t := load(str(TownLayoutData.TEX_PATHS[k])) as Texture2D
+		assert(t != null, "Missing building texture %s" % str(TownLayoutData.TEX_PATHS[k]))
+		if t != null:
+			bldg_textures[k] = t
 
 	var cats := {}
 	var styles := {}
@@ -81,10 +87,14 @@ func _test_buildings_organic_layout_and_coverage() -> void:
 	for req_cat in ["home", "shop", "school", "gov", "station", "factory", "clinic", "post", "lottery"]:
 		assert(cats.has(req_cat), "Missing required town category: %s" % req_cat)
 	assert(styles.size() >= 15, "Expected all 15 distinct architectural styles, got %d" % styles.size())
-	assert(interact_count == 40, "Expected 40 interactable buildings, got %d" % interact_count)
+	assert(interact_count == 30, "Expected 30 interactable buildings, got %d" % interact_count)
 
 	for b in bldgs:
 		assert(is_zero_approx(float(b["y_offset"])), "All road-hugging buildings must sit flush (y_offset = 0.0), got %s for %s" % [str(b["y_offset"]), str(b["id"])])
+		var bt: Texture2D = bldg_textures.get(str(b["tex_key"]), null) as Texture2D
+		if bt != null:
+			assert(absf(float(b["target_w"]) - float(bt.get_width())) < 0.5,
+				"Building %s (%s) must render at Scale=1.0 (target_w=%.1f vs png_w=%d)" % [str(b["id"]), str(b["tex_key"]), float(b["target_w"]), bt.get_width()])
 	assert(distinct_base_ys.size() >= 8, "Expected >= 8 distinct road-hugging building rows, got %d" % distinct_base_ys.size())
 
 	# Verify all Row 5 roofs stay south of south canal coping AND no building visual rect overlaps any road
@@ -143,21 +153,21 @@ func _test_buildings_organic_layout_and_coverage() -> void:
 func _test_stall_sidewalk_only_validation() -> void:
 	var p := TownLayoutData.PLAYER_START_POS
 	# Valid: grey stone paving right in front of Coop
-	var ok_res := TownLayoutData.validate_stall_placement(Vector2(3280.0, 2402.0), p)
+	var ok_res := TownLayoutData.validate_stall_placement(p, p)
 	assert(bool(ok_res.get("ok", false)), "Grey stone apron must allow stall: %s" % str(ok_res.get("reason", "")))
 
 	# Valid: arbitrary open grey stone plaza south of canal (Requirement 1)
-	var south_open := Vector2(2600.0, 3240.0)
+	var south_open := Vector2(3100.0, TownLayoutData.CANAL_GRASS_TOP + 220.0)
 	var south_res := TownLayoutData.validate_stall_placement(south_open, south_open)
 	assert(bool(south_res.get("ok", false)), "Open grey stone area south of canal must allow stall: %s" % str(south_res.get("reason", "")))
 
 	# Invalid: on worn asphalt road in front of Old Street
-	var road_res := TownLayoutData.validate_stall_placement(Vector2(3280.0, 2550.0), p)
+	var road_res := TownLayoutData.validate_stall_placement(p + Vector2(0.0, 148.0), p)
 	assert(not bool(road_res.get("ok", false)) and str(road_res.get("reason", "")).contains("马路"),
 		"Worn asphalt road must reject stall placement")
 
 	# Invalid: vertical bridge avenue asphalt road
-	var vroad_res := TownLayoutData.validate_stall_placement(Vector2(3530.0, 2402.0), p)
+	var vroad_res := TownLayoutData.validate_stall_placement(Vector2(float(TownLayoutData.BRIDGES[1]["x"]), p.y), p)
 	assert(not bool(vroad_res.get("ok", false)), "Vertical asphalt roadway must reject stall placement")
 
 
@@ -200,16 +210,16 @@ func _test_r3_ground_tiling_curbs_props_and_grass_removal() -> void:
 		assert(TownLayoutData.is_point_on_grey_paver(b["door_pos"] as Vector2), "Shop %s door_pos must be on grey paver" % bid)
 		assert(TownLayoutData.is_point_on_grey_paver(b["street_pos"] as Vector2), "Shop %s street_pos must be on grey paver" % bid)
 		assert(TownLayoutData.is_point_on_grey_paver(Vector2(bp.x, bp.y + 16.0)), "Shop %s front apron must be on grey paver" % bid)
-	assert(shop_count == 29, "Expected 29 shop buildings, got %d" % shop_count)
+	assert(shop_count == 22, "Expected 22 shop buildings, got %d" % shop_count)
 
 	# 2. Zero curbs inside ASPHALT_ROADS interior or blocking alley mouths rd_v_aw / rd_v_ae
 	var curbs := TownLayoutData.get_curb_segments()
 	assert(not curbs.is_empty(), "Curb segments must not be empty")
 	var bad_probe_pts := [
-		Vector2(2850.0, 1765.0),
-		Vector2(4380.0, 655.0),
-		Vector2(2850.0, 1713.0),
-		Vector2(4380.0, 483.0),
+		Vector2(3560.0, 2680.0),
+		Vector2(3560.0, 3435.0),
+		Vector2(5880.0, 836.0),
+		Vector2(5880.0, 1750.0),
 	]
 	for seg in curbs:
 		var cr: Rect2 = seg["rect"]
@@ -269,12 +279,13 @@ func _test_r3_ground_tiling_curbs_props_and_grass_removal() -> void:
 	for pk in TownLayoutData.PROP_TEX_PATHS.keys():
 		prop_type_counts[pk] = 0
 	var rows_1_to_4_count := 0
-	var player_stall_zone := Rect2(3198.0, 2364.0, 164.0, 76.0)
+	var p_start := TownLayoutData.PLAYER_START_POS
+	var player_stall_zone := Rect2(p_start.x - 82.0, p_start.y - 38.0, 164.0, 76.0)
 	for pr in props:
 		var ptype := str(pr["type"])
 		prop_type_counts[ptype] = int(prop_type_counts.get(ptype, 0)) + 1
 		var ppos: Vector2 = pr["pos"]
-		if ppos.y < 2600.0:
+		if ppos.y < TownLayoutData.CANAL_WALL_Y - 120.0:
 			rows_1_to_4_count += 1
 		var hw := float(pr["target_w"]) * 0.45
 		var pbox := Rect2(ppos.x - hw, ppos.y - 12.0, hw * 2.0, 18.0)
@@ -287,7 +298,7 @@ func _test_r3_ground_tiling_curbs_props_and_grass_removal() -> void:
 		assert(int(prop_type_counts.get(pk, 0)) >= 1,
 			"Expected >= 1 placed instance of prop type %s, got 0" % pk)
 	assert(rows_1_to_4_count >= 30,
-		"Expected >= 30 scattered props in Rows 1-4 (y < 2600.0), got %d" % rows_1_to_4_count)
+		"Expected >= 30 scattered props in Rows 1-4 (y < CANAL_WALL_Y - 120), got %d" % rows_1_to_4_count)
 
 	# 5. Outer paving south coverage + zero OrganicMeadow children on TownGroundLayer
 	var outer_rects := TownLayoutData.get_outer_paving_rects()
@@ -296,7 +307,7 @@ func _test_r3_ground_tiling_curbs_props_and_grass_removal() -> void:
 		var r_inner := (rd["rect"] as Rect2).grow(-0.5)
 		for orr in outer_rects:
 			assert(not orr.intersects(r_inner), "Outer paving rect must not overlap road %s interior" % str(rd["id"]))
-	for south_pt in [Vector2(800.0, 3720.0), Vector2(2800.0, 3250.0), Vector2(4400.0, 3250.0), Vector2(6500.0, 3600.0), Vector2(2600.0, 3780.0)]:
+	for south_pt: Vector2 in [Vector2(800.0, 5140.0), Vector2(3100.0, 4240.0), Vector2(5600.0, 4240.0), Vector2(7600.0, 5100.0), Vector2(3100.0, 5200.0)]:
 		var covered := false
 		for orr in outer_rects:
 			if orr.has_point(south_pt):
@@ -328,7 +339,7 @@ func _test_r3_ground_tiling_curbs_props_and_grass_removal() -> void:
 
 	var build_res := TownWorldBuilder.build(root, ysort, col_root, water, null)
 	await get_tree().process_frame
-	assert(int(build_res.get("building_count", 0)) == 86, "TownWorldBuilder must place all 86 buildings")
+	assert(int(build_res.get("building_count", 0)) == 52, "TownWorldBuilder must place all 52 buildings")
 	assert(int(build_res.get("prop_count", 0)) > 0, "TownWorldBuilder must place scattered props")
 
 	# Verify per-bridge balustrade railing colliders and open inner bridge deck
@@ -372,7 +383,7 @@ func _test_r3_ground_tiling_curbs_props_and_grass_removal() -> void:
 	var bldgs_node := ysort.get_node_or_null("Buildings")
 	var props_node := ysort.get_node_or_null("Props")
 	var ground_node := root.get_node_or_null("TownGroundLayer")
-	assert(bldgs_node != null and bldgs_node.get_child_count() == 86, "YSortWorld/Buildings must have 86 children")
+	assert(bldgs_node != null and bldgs_node.get_child_count() == 52, "YSortWorld/Buildings must have 52 children")
 	assert(props_node != null and props_node.get_child_count() > 0, "YSortWorld/Props must have > 0 children")
 	assert(ground_node != null and ground_node.get_child_count() == 0, "TownGroundLayer must have 0 meadow children")
 

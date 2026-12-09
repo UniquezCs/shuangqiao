@@ -4,4 +4,6 @@
 *.log
 savegame.json
 __pycache__/
+.env
+.env.*
 

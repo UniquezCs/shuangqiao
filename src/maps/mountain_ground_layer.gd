@@ -54,8 +54,8 @@ func _draw_trail_segment_pad(pos: Vector2, rad: float, tex: Texture2D = TEX_TRAI
 	var pts := PackedVector2Array()
 	var uvs := PackedVector2Array()
 	var cols := PackedColorArray()
-	var tw := maxf(1.0, float(tex.get_width()) * 0.62)
-	var th := maxf(1.0, float(tex.get_height()) * 0.62)
+	var tw := maxf(1.0, float(tex.get_width()) * 1.0)
+	var th := maxf(1.0, float(tex.get_height()) * 1.0)
 	var steps := 22
 	for i in range(steps):
 		var ang := TAU * float(i) / float(steps)
@@ -111,8 +111,8 @@ func _draw() -> void:
 	var w := MountainLayoutData.MAP_SIZE.x
 	var h := MountainLayoutData.MAP_SIZE.y
 
-	# 1. Autumn hillside grass base
-	_draw_tiled_rect(TEX_GRASS, Rect2(0.0, 0.0, w, h), 0.72)
+	# 1. Autumn hillside grass base (128x128 tile = 64x64 art px * 2)
+	_draw_tiled_rect(TEX_GRASS, Rect2(0.0, 0.0, w, h), 1.0)
 
 	# 2. Organic autumn hillside moss & golden grass contour washes (no artificial straight lines)
 	var wash_spots := [
@@ -138,7 +138,7 @@ func _draw() -> void:
 	var bx1 := MountainLayoutData.BROOK_X_MAX
 	var bank_w := 14.0
 	draw_rect(Rect2(bx0 - bank_w, 0.0, (bx1 - bx0) + bank_w * 2.0, h), Color(0.56, 0.52, 0.44, 0.92), true)
-	_draw_tiled_rect(TEX_WATER, Rect2(bx0, 0.0, bx1 - bx0, h), 0.55)
+	_draw_tiled_rect(TEX_WATER, Rect2(bx0, 0.0, bx1 - bx0, h), 1.0)
 	draw_line(Vector2(bx0, 0.0), Vector2(bx0, h), Color(0.28, 0.22, 0.16, 0.80), 2.5)
 	draw_line(Vector2(bx1, 0.0), Vector2(bx1, h), Color(0.28, 0.22, 0.16, 0.80), 2.5)
 

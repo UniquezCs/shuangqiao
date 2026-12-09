@@ -501,7 +501,7 @@ func _run_f6_cases() -> void:
 	end_case()
 
 	# T1-F6-02
-	begin_case("T1-F6-02", "All 29 shop buildings sit on unified grey limestone paving")
+	begin_case("T1-F6-02", "All 22 shop buildings sit on unified grey limestone paving")
 	var bldgs := TownLayoutData.get_buildings()
 	var shop_count := 0
 	for b in bldgs:
@@ -511,7 +511,7 @@ func _run_f6_cases() -> void:
 		var st_pos: Vector2 = b["street_pos"]
 		expect_true(TownLayoutData.is_point_on_grey_paver(st_pos),
 			"Shop %s (%s) storefront not on grey paver at %s" % [str(b["id"]), str(b["label"]), str(st_pos)])
-	expect_eq(shop_count, 29, "Total shop buildings")
+	expect_eq(shop_count, 22, "Total shop buildings")
 	end_case()
 
 	# T1-F6-03
@@ -530,7 +530,7 @@ func _run_f6_cases() -> void:
 	expect_true(TownLayoutData.is_point_on_grey_paver(start), "PLAYER_START_POS %s must lie on grey paver" % str(start))
 	var v_res := TownLayoutData.validate_stall_placement(start, start)
 	expect_true(bool(v_res.get("ok", false)), "validate_stall_placement(PLAYER_START_POS) failed: %s" % str(v_res.get("reason", "")))
-	var south_open := Vector2(2600.0, 3240.0)
+	var south_open := Vector2(3100.0, TownLayoutData.CANAL_GRASS_TOP + 220.0)
 	var v_south := TownLayoutData.validate_stall_placement(south_open, south_open)
 	expect_true(bool(v_south.get("ok", false)), "validate_stall_placement south grey paver failed: %s" % str(v_south.get("reason", "")))
 	end_case()
@@ -675,7 +675,7 @@ func _run_f8_cases() -> void:
 	begin_case("T1-F8-04", "Bottom region flanks covered by unified outer paving instead of grass")
 	var outer_r := query_outer_paving_rects()
 	expect_true(not outer_r.is_empty(), "Missing get_outer_paving_rects() covering bottom town region")
-	var south_samples := [Vector2(900.0, 3300.0), Vector2(2600.0, 3780.0), Vector2(6000.0, 3300.0)]
+	var south_samples: Array[Vector2] = [Vector2(900.0, 4240.0), Vector2(3100.0, 5200.0), Vector2(7600.0, 4240.0)]
 	for pt in south_samples:
 		var covered := false
 		for r in outer_r:
@@ -687,7 +687,7 @@ func _run_f8_cases() -> void:
 
 	# T1-F8-05
 	begin_case("T1-F8-05", "Row 5 south canal sidewalks remain walkable and unobstructed")
-	for pt in [Vector2(1760.0, 3433.0), Vector2(3530.0, 3433.0), Vector2(5380.0, 3453.0)]:
+	for pt: Vector2 in [Vector2(2030.0, 4818.0), Vector2(4770.0, 4818.0), Vector2(7130.0, 4838.0)]:
 		expect_true(TownLayoutData.is_walkable_surface(pt), "Row 5 junction %s must remain walkable" % str(pt))
 	await teardown_main(ctx)
 	end_case()
@@ -702,9 +702,9 @@ func _run_f9_cases() -> void:
 	var bldgs_node := ctx.get("buildings", null) as Node2D
 
 	# T1-F9-01
-	begin_case("T1-F9-01", "All 86 buildings, 29 shops, 40 interactables, 9 categories, 15 styles present")
+	begin_case("T1-F9-01", "All 52 buildings, 22 shops, 30 interactables, 9 categories, 15 styles present")
 	var bldgs := TownLayoutData.get_buildings()
-	expect_eq(bldgs.size(), 86, "Building count")
+	expect_eq(bldgs.size(), 52, "Building count")
 	var shops := 0
 	var inter := 0
 	var cats := {}
@@ -716,11 +716,11 @@ func _run_f9_cases() -> void:
 			inter += 1
 		cats[str(b.get("category", ""))] = true
 		styles[str(b.get("tex_key", ""))] = true
-	expect_eq(shops, 29, "Shop count")
-	expect_eq(inter, 40, "Interactable count")
+	expect_eq(shops, 22, "Shop count")
+	expect_eq(inter, 30, "Interactable count")
 	expect_eq(cats.size(), 9, "Required category count")
 	expect_eq(styles.size(), 15, "Architectural style count")
-	expect_true(bldgs_node != null and bldgs_node.get_child_count() == 86, "YSortWorld/Buildings child count must be 86")
+	expect_true(bldgs_node != null and bldgs_node.get_child_count() == 52, "YSortWorld/Buildings child count must be 52")
 	end_case()
 
 	# T1-F9-02
@@ -752,7 +752,8 @@ func _run_f9_cases() -> void:
 	expect_true(route.size() >= 5, "Route b_town_gov -> b_r5_e2 must have >= 5 waypoints")
 	for br in TownLayoutData.BRIDGES:
 		var bx := float(br["x"])
-		expect_true(TownLayoutData.is_walkable_surface(Vector2(bx, 2880.0)), "Bridge at x=%.0f must be walkable" % bx)
+		var by := float(br["y"])
+		expect_true(TownLayoutData.is_walkable_surface(Vector2(bx, by)), "Bridge at x=%.0f must be walkable" % bx)
 	end_case()
 
 	# T1-F9-05
@@ -783,11 +784,11 @@ func _run_r6_feature_cases() -> void:
 	var cam := player.get_node_or_null("Camera2D") as Camera2D
 	var blanket := ctx.get("blanket", null) as Node2D
 
-	# R6-01: Halved camera zoom & boundary limits
-	begin_case("R6-01", "Camera2D zoom halved to (1.44, 1.44) with CAMERA_LIMIT_RECT bounds")
+	# R6-01: Unified camera zoom & boundary limits (方案 A)
+	begin_case("R6-01", "Camera2D zoom unified to (1.0, 1.0) with CAMERA_LIMIT_RECT bounds")
 	expect_true(cam != null, "Player missing Camera2D")
 	if cam != null:
-		expect_true(absf(cam.zoom.x - 1.44) < 0.01 and absf(cam.zoom.y - 1.44) < 0.01, "Expected zoom 1.44, got %s" % str(cam.zoom))
+		expect_true(absf(cam.zoom.x - 1.0) < 0.01 and absf(cam.zoom.y - 1.0) < 0.01, "Expected zoom 1.0, got %s" % str(cam.zoom))
 		var lim := TownLayoutData.CAMERA_LIMIT_RECT
 		expect_eq(cam.limit_left, int(lim.position.x), "Camera limit_left")
 		expect_eq(cam.limit_top, int(lim.position.y), "Camera limit_top")
@@ -795,8 +796,8 @@ func _run_r6_feature_cases() -> void:
 		expect_eq(cam.limit_bottom, int(lim.end.y), "Camera limit_bottom")
 	end_case()
 
-	# R6-04: Out-of-bounds map edges hidden (all 86 buildings & all roads strictly inside CAMERA_LIMIT_RECT)
-	begin_case("R6-04", "All 86 buildings & ASPHALT_ROADS fit inside CAMERA_LIMIT_RECT")
+	# R6-04: Out-of-bounds map edges hidden (all 52 buildings & all roads strictly inside CAMERA_LIMIT_RECT)
+	begin_case("R6-04", "All 52 buildings & ASPHALT_ROADS fit inside CAMERA_LIMIT_RECT")
 	var lim_r := TownLayoutData.CAMERA_LIMIT_RECT
 	for rd in TownLayoutData.ASPHALT_ROADS:
 		var rr: Rect2 = rd["rect"]
@@ -946,17 +947,22 @@ func _run_r6_feature_cases() -> void:
 	end_case()
 
 	# R6-10 & R6-11: Enlarged tall compounds & straight-on front-facing props
-	begin_case("R6-10_11", "Factory/School/TownGov are vertically enlarged; front-facing props load cleanly")
-	for cid in ["b_factory_gate", "b_school", "b_town_gov"]:
+	begin_case("R6-10_11", "School/TownGov vertically enlarged, Factory gate wide arch, front-facing props valid")
+	for cid in ["b_school", "b_town_gov"]:
 		var cb := TownLayoutData.get_building(cid)
 		expect_false(cb.is_empty(), "Missing compound %s" % cid)
 		if not cb.is_empty():
 			var aspect := float(TownLayoutData.TEX_ASPECT.get(str(cb["tex_key"]), 0.0))
 			var vis_h := float(cb["target_w"]) * aspect
 			expect_true(aspect > 1.1 and vis_h > 500.0, "%s must be tall portrait (aspect=%.3f, vis_h=%.1f)" % [cid, aspect, vis_h])
+	var bfg := TownLayoutData.get_building("b_factory_gate")
+	expect_false(bfg.is_empty(), "Missing b_factory_gate")
+	if not bfg.is_empty():
+		var bf_asp := float(TownLayoutData.TEX_ASPECT.get(str(bfg["tex_key"]), 0.0))
+		expect_true(bf_asp >= 0.65 and float(bfg["target_w"]) >= 430.0, "b_factory_gate wide B1 gatehouse (w=%.1f, aspect=%.3f)" % [float(bfg["target_w"]), bf_asp])
 	for pname in ["prop_wooden_bench.png", "prop_flower_planter.png", "prop_cargo_crates.png"]:
 		var img := load_disk_image("res://assets/sprites_2d/town/" + pname)
-		expect_true(img != null and img.get_width() >= 160 and img.get_height() >= 100, "Valid front-facing %s" % pname)
+		expect_true(img != null and img.get_width() >= 76 and img.get_height() >= 54 and img.get_width() % 2 == 0 and img.get_height() % 2 == 0, "Valid 2x front-facing %s" % pname)
 	end_case()
 
 	await teardown_main(ctx)
@@ -988,7 +994,7 @@ func _run_r7_feature_cases() -> void:
 		expect_true(b_cont != null and b_cont.visible == GameSession.has_save(), "Continue button matches save existence")
 		expect_true(b_dbg != null and b_dbg.visible == OS.is_debug_build(), "Debug mode button only visible in debug builds")
 		var tbldgs := title_node.get_node_or_null("YSortWorld/Buildings") as Node2D
-		expect_true(tbldgs != null and tbldgs.get_child_count() == 86, "TitleScreen renders live 86-building town backdrop")
+		expect_true(tbldgs != null and tbldgs.get_child_count() == 52, "TitleScreen renders live 52-building town backdrop")
 		remove_child(title_node)
 		title_node.queue_free()
 		await get_tree().process_frame
@@ -1010,16 +1016,16 @@ func _run_r7_feature_cases() -> void:
 
 		var cam := ed.call("get_camera") as Camera2D
 		expect_true(cam != null and cam.zoom.x < 0.25, "Overview camera sees entire town (zoom=%.3f)" % (cam.zoom.x if cam else 0.0))
-		expect_eq(int(ed.call("get_palette_item_count", "props")), 20, "Palette lists all 20 street props")
+		expect_eq(int(ed.call("get_palette_item_count", "props")), 18, "Palette lists all 18 street props")
 		expect_eq(int(ed.call("get_palette_item_count", "buildings")), 15, "Palette lists all 15 building styles")
 
 		var base_counts: Dictionary = ed.call("get_node_counts")
-		expect_eq(int(base_counts["buildings"]), 86, "Starts with 86 buildings")
+		expect_eq(int(base_counts["buildings"]), 52, "Starts with 52 buildings")
 
 		# Edit: move b_coop, resize first prop, place 1 added wooden_bench + 1 added noodle_shop, delete 1 default prop
 		var b_coop := ed.get_node_or_null("YSortWorld/Buildings/b_coop") as Node2D
 		expect_true(b_coop != null, "b_coop exists in editor")
-		var coop_new_pos := Vector2(3330.0, 2365.0)
+		var coop_new_pos := TownLayoutData.PLAYER_START_POS + Vector2(30.0, -37.0)
 		if b_coop != null:
 			ed.call("move_node_to", b_coop, coop_new_pos)
 			ed.set("selected_node", b_coop)
