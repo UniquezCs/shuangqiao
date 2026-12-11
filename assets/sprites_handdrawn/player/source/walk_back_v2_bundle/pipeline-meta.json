@@ -1,0 +1,323 @@
+{
+  "target": "asset",
+  "mode": "walk",
+  "prompt": "Draw a professional walk-cycle model sheet for the exact young man in the reference, all eight poses together. Two rows of four evenly spaced figures, 2048x1024 wide canvas, all on absolutely uniform solid bright #FF00FF, no shadows, text or grids. Use the single back reference and rear figure of the turnaround. Every pose shows ONLY his back, camera fixed directly behind, no cheek, eye, or turning. Match reference's hand painting, thin warm ink outline, 2.5-head high body, large round messy dark brown hair at nape with same highlights and cowlick, ear edges, washed slate indigo jacket and rolled cuffs, charcoal straight trousers, flat dark cloth shoes. Lock crown, head, shoulders and hem to the same drawing. Feet line steady, all bodies comfortably inside central 69% height of their 512x512 cells. First column of each row is the SAME relaxed standing master frame, feet comfortably apart and slightly out as in reference. Other three columns depict an actual quiet walk away from camera: point both walking shoes upstage, trailing shoe angles on toe so we can see a thin sliver of sole for an unmistakable little step. Keep foot separation narrower than stationary standing. Maintain a near-ground heel lift of only 2\u20134 px, narrow vertical trouser legs of the same individual leg width as idle, no kick, no high knee, no large sole facing us. Visually distinguish the moving phase with stagger in depth and subtle forearm swing. Row 1 from left: STAND / trailing LEFT heel subtly tipped up showing sole sliver, RIGHT foot ahead planted, LEFT arm slightly back / left-to-right weight transfer compressed a little as back foot rolls, heel settles / close passing pose, RIGHT heel just raised. Row 2 left to right: same STAND as top left / trailing RIGHT heel showing sole sliver, LEFT foot ahead planted, RIGHT arm slightly back / opposite weight transfer and slight compression / close passing pose, LEFT heel just raised. Left from behind is viewer left. Walking frames need a readable, alternating step with a visibly different outline from the idle shoes, and an easy everyday gait. Do not mirror hair highlights when alternating steps; maintain tracing-level consistency of face-hidden head, clothing and body mass.",
+  "role": "",
+  "input": "output/builtin_codex_handdrawn_player/walk_back_v2_raw.png",
+  "threshold": 100,
+  "edge_threshold": 150,
+  "duration": 130,
+  "rows": 2,
+  "cols": 4,
+  "cell_size": 512,
+  "fit_scale": 0.72,
+  "trim_border": 0,
+  "edge_clean_depth": 3,
+  "align": "feet",
+  "shared_scale": true,
+  "component_mode": "largest",
+  "component_padding": 0,
+  "min_component_area": 1,
+  "edge_touch_margin": 0,
+  "frame_labels": [
+    "walk-1",
+    "walk-2",
+    "walk-3",
+    "walk-4",
+    "walk-5",
+    "walk-6",
+    "walk-7",
+    "walk-8"
+  ],
+  "frames": [
+    {
+      "grid": [
+        0,
+        0
+      ],
+      "source_box": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 38326,
+      "selected_component_bbox": [
+        182,
+        66,
+        330,
+        434
+      ],
+      "crop_bbox": [
+        182,
+        66,
+        330,
+        434
+      ],
+      "edge_touch": false,
+      "output_size": [
+        147,
+        367
+      ],
+      "paste_position": [
+        182,
+        74
+      ]
+    },
+    {
+      "grid": [
+        0,
+        1
+      ],
+      "source_box": [
+        512,
+        0,
+        1024,
+        512
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 36944,
+      "selected_component_bbox": [
+        180,
+        65,
+        329,
+        433
+      ],
+      "crop_bbox": [
+        180,
+        65,
+        329,
+        433
+      ],
+      "edge_touch": false,
+      "output_size": [
+        148,
+        367
+      ],
+      "paste_position": [
+        182,
+        74
+      ]
+    },
+    {
+      "grid": [
+        0,
+        2
+      ],
+      "source_box": [
+        1024,
+        0,
+        1536,
+        512
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 36828,
+      "selected_component_bbox": [
+        182,
+        66,
+        328,
+        433
+      ],
+      "crop_bbox": [
+        182,
+        66,
+        328,
+        433
+      ],
+      "edge_touch": false,
+      "output_size": [
+        145,
+        366
+      ],
+      "paste_position": [
+        183,
+        75
+      ]
+    },
+    {
+      "grid": [
+        0,
+        3
+      ],
+      "source_box": [
+        1536,
+        0,
+        2048,
+        512
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 36736,
+      "selected_component_bbox": [
+        178,
+        65,
+        328,
+        433
+      ],
+      "crop_bbox": [
+        178,
+        65,
+        328,
+        433
+      ],
+      "edge_touch": false,
+      "output_size": [
+        149,
+        367
+      ],
+      "paste_position": [
+        181,
+        74
+      ]
+    },
+    {
+      "grid": [
+        1,
+        0
+      ],
+      "source_box": [
+        0,
+        512,
+        512,
+        1024
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 38326,
+      "selected_component_bbox": [
+        182,
+        66,
+        330,
+        434
+      ],
+      "crop_bbox": [
+        182,
+        66,
+        330,
+        434
+      ],
+      "edge_touch": false,
+      "output_size": [
+        147,
+        367
+      ],
+      "paste_position": [
+        182,
+        74
+      ]
+    },
+    {
+      "grid": [
+        1,
+        1
+      ],
+      "source_box": [
+        512,
+        512,
+        1024,
+        1024
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 36768,
+      "selected_component_bbox": [
+        185,
+        66,
+        329,
+        432
+      ],
+      "crop_bbox": [
+        185,
+        66,
+        329,
+        432
+      ],
+      "edge_touch": false,
+      "output_size": [
+        143,
+        365
+      ],
+      "paste_position": [
+        184,
+        76
+      ]
+    },
+    {
+      "grid": [
+        1,
+        2
+      ],
+      "source_box": [
+        1024,
+        512,
+        1536,
+        1024
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 36998,
+      "selected_component_bbox": [
+        184,
+        64,
+        328,
+        433
+      ],
+      "crop_bbox": [
+        184,
+        64,
+        328,
+        433
+      ],
+      "edge_touch": false,
+      "output_size": [
+        143,
+        368
+      ],
+      "paste_position": [
+        184,
+        73
+      ]
+    },
+    {
+      "grid": [
+        1,
+        3
+      ],
+      "source_box": [
+        1536,
+        512,
+        2048,
+        1024
+      ],
+      "component_mode": "largest",
+      "component_count": 1,
+      "selected_component_area": 36932,
+      "selected_component_bbox": [
+        184,
+        64,
+        332,
+        433
+      ],
+      "crop_bbox": [
+        184,
+        64,
+        332,
+        433
+      ],
+      "edge_touch": false,
+      "output_size": [
+        147,
+        368
+      ],
+      "paste_position": [
+        182,
+        73
+      ]
+    }
+  ],
+  "edge_touch_frames": []
+}

@@ -1,0 +1,70 @@
+{
+  "frames": [
+    {
+      "frame": 1,
+      "trouser_delta": -8.88,
+      "hand_x": 261.06,
+      "trouser_width": 59,
+      "lower_width": 73
+    },
+    {
+      "frame": 2,
+      "trouser_delta": 39.58,
+      "hand_x": 228.11,
+      "trouser_width": 71,
+      "lower_width": 100
+    },
+    {
+      "frame": 3,
+      "trouser_delta": -10.35,
+      "hand_x": 264.91,
+      "trouser_width": 59,
+      "lower_width": 70
+    },
+    {
+      "frame": 4,
+      "trouser_delta": -40.8,
+      "hand_x": 274.48,
+      "trouser_width": 77,
+      "lower_width": 102,
+      "passing_clearance_px": 2
+    },
+    {
+      "frame": 5,
+      "trouser_delta": -8.88,
+      "hand_x": 261.06,
+      "trouser_width": 59,
+      "lower_width": 73
+    },
+    {
+      "frame": 6,
+      "trouser_delta": -35.69,
+      "hand_x": 295.77,
+      "trouser_width": 83,
+      "lower_width": 108
+    },
+    {
+      "frame": 7,
+      "trouser_delta": -26.95,
+      "hand_x": 265.94,
+      "trouser_width": 64,
+      "lower_width": 79
+    },
+    {
+      "frame": 8,
+      "trouser_delta": 44.57,
+      "hand_x": 264.2,
+      "trouser_width": 75,
+      "lower_width": 101,
+      "passing_clearance_px": 2
+    }
+  ],
+  "front": "screen-right",
+  "fabric_mask": "y 330..395 inclusive, alpha >= 128, exclude skin mask, R >= B, RGB channel span < 55. Rec.709 luma split about fabric centroid.",
+  "hand_mask": "y 245..325 inclusive, alpha >= 128, R > G+15, R > B+35",
+  "lower_width": "Bottom 33% of the nontransparent subject bounding box, alpha > 40",
+  "passing_clearance": "Vertical difference from lowest silhouette to lowest visible forward outsole, sampled 5 to 19 pixels behind the rightmost shoe edge.",
+  "idle_frames_byte_identical": true,
+  "edge_touch_frames": [],
+  "duration_ms": 130
+}

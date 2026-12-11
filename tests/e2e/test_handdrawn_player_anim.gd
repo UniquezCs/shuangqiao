@@ -64,6 +64,19 @@ func _run_hd01_sheet_integrity() -> void:
 					var nxt := col + 1 if col < 6 else 1
 					var diff := _mean_pixel_delta(cells[col], cells[nxt])
 					expect_true(diff > 0.005, "%s walk frame %d->%d has non-zero motion delta (%.4f)" % [dirs[row], col, nxt, diff])
+				# Enforce right-facing biomechanical leg alternation & anti-shungai arm swing
+				if row == 2:
+					var d_f1 := _trouser_front_minus_rear_luma(cells[1], bboxes[1])
+					var d_f3 := _trouser_front_minus_rear_luma(cells[3], bboxes[3])
+					var d_f4 := _trouser_front_minus_rear_luma(cells[4], bboxes[4])
+					var d_f6 := _trouser_front_minus_rear_luma(cells[6], bboxes[6])
+					expect_true(d_f1 > 2.0, "right F1 NEAR bright leg forward (dL=%.2f)" % d_f1)
+					expect_true(d_f3 < -2.0, "right F3 FAR dark leg swinging forward (dL=%.2f)" % d_f3)
+					expect_true(d_f4 < -2.0, "right F4 FAR dark leg forward / zero shungai (dL=%.2f)" % d_f4)
+					expect_true(d_f6 > 2.0, "right F6 NEAR bright leg swinging forward (dL=%.2f)" % d_f6)
+					var hx_f1 := _arm_skin_cx(cells[1], bboxes[1])
+					var hx_f4 := _arm_skin_cx(cells[4], bboxes[4])
+					expect_true(hx_f4 - hx_f1 >= 6.0, "right F1->F4 opposite arm swing (%.2f -> %.2f)" % [hx_f1, hx_f4])
 	await get_tree().process_frame
 	end_case()
 
@@ -203,6 +216,60 @@ func _band_span_x(im: Image, y_start: int, y_end: int) -> int:
 	if x1 < x0:
 		return 0
 	return x1 - x0 + 1
+
+
+func _trouser_front_minus_rear_luma(im: Image, bbox: Rect2i) -> float:
+	var y_lo := maxi(0, bbox.position.y + int(round(0.63 * float(bbox.size.y))))
+	var y_hi := mini(im.get_height(), bbox.position.y + int(round(0.84 * float(bbox.size.y))))
+	var pts_x: Array[int] = []
+	var pts_lum: Array[float] = []
+	var sum_x := 0.0
+	for y in range(y_lo, y_hi):
+		for x in range(im.get_width()):
+			var col := im.get_pixel(x, y)
+			if col.a < 0.5:
+				continue
+			var is_skin := (col.r > col.g + 0.047) and (col.r > col.b + 0.118)
+			var span := maxf(col.r, maxf(col.g, col.b)) - minf(col.r, minf(col.g, col.b))
+			if not is_skin and col.r >= col.b and span < 0.216:
+				var lum := (0.2126 * col.r + 0.7152 * col.g + 0.0722 * col.b) * 255.0
+				pts_x.append(x)
+				pts_lum.append(lum)
+				sum_x += float(x)
+	if pts_x.is_empty():
+		return 0.0
+	var cx := sum_x / float(pts_x.size())
+	var f_sum := 0.0
+	var f_cnt := 0
+	var r_sum := 0.0
+	var r_cnt := 0
+	for i in range(pts_x.size()):
+		var px := float(pts_x[i])
+		if px > cx + 1.0:
+			f_sum += pts_lum[i]
+			f_cnt += 1
+		elif px < cx - 1.0:
+			r_sum += pts_lum[i]
+			r_cnt += 1
+	if f_cnt == 0 or r_cnt == 0:
+		return 0.0
+	return (f_sum / float(f_cnt)) - (r_sum / float(r_cnt))
+
+
+func _arm_skin_cx(im: Image, bbox: Rect2i) -> float:
+	var y_lo := maxi(0, bbox.position.y + int(round(0.48 * float(bbox.size.y))))
+	var y_hi := mini(im.get_height(), bbox.position.y + int(round(0.72 * float(bbox.size.y))))
+	var sum_x := 0.0
+	var cnt := 0
+	for y in range(y_lo, y_hi):
+		for x in range(im.get_width()):
+			var col := im.get_pixel(x, y)
+			if col.a >= 0.5 and (col.r > col.g + 0.047) and (col.r > col.b + 0.118):
+				sum_x += float(x)
+				cnt += 1
+	if cnt == 0:
+		return 0.0
+	return sum_x / float(cnt)
 
 
 func _mean_pixel_delta(a: Image, b: Image) -> float:

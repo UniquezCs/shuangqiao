@@ -257,7 +257,7 @@ def lock_head_from_idle(walk_cell: Image.Image, idle_cell: Image.Image, feather_
         if 0 <= yy < CELL_SIZE:
             keep_ratio = float(off) / float(feather_px + 1)
             w_arr[yy, :, 3] *= keep_ratio
-    walk_body = Image.fromarray(np.clip(w_arr, 0, 255).astype(np.uint8), "RGBA")
+    walk_body = Image.fromarray(np.clip(w_arr, 0, 255).astype(np.uint8))
 
     # Shift idle canvas by (dx, dy) and mask exclusively to head region above seam_y
     shifted_idle = Image.new("RGBA", (CELL_SIZE, CELL_SIZE), (0, 0, 0, 0))
@@ -269,9 +269,93 @@ def lock_head_from_idle(walk_cell: Image.Image, idle_cell: Image.Image, feather_
         if 0 <= yy < CELL_SIZE:
             head_ratio = 1.0 - float(off) / float(feather_px + 1)
             h_arr[yy, :, 3] *= head_ratio
-    idle_head = Image.fromarray(np.clip(h_arr, 0, 255).astype(np.uint8), "RGBA")
+    idle_head = Image.fromarray(np.clip(h_arr, 0, 255).astype(np.uint8))
 
     return Image.alpha_composite(walk_body, idle_head)
+
+
+def measure_trouser_luma_delta(cell: Image.Image) -> float:
+    """Compute front-minus-rear trouser luminance delta for a right-facing 256x256 cell."""
+    bb = cell.getbbox()
+    assert bb is not None
+    y0, h = bb[1], bb[3] - bb[1]
+    arr = np.asarray(cell, dtype=np.float32)
+    r, g, b, a = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2], arr[:, :, 3]
+    yy, xx = np.indices(a.shape)
+    span = np.maximum.reduce([r, g, b]) - np.minimum.reduce([r, g, b])
+    skin = (r > g + 12.0) & (r > b + 30.0)
+    y_lo = y0 + int(round(0.63 * h))
+    y_hi = y0 + int(round(0.84 * h))
+    pants = (a >= 128.0) & (yy >= y_lo) & (yy <= y_hi) & ~skin & (r >= b) & (span < 55.0)
+    xs = xx[pants]
+    assert len(xs) > 0, "Trouser mask empty!"
+    leg_cx = float(xs.mean())
+    lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    front_m = pants & (xx > leg_cx + 1.0)
+    rear_m = pants & (xx < leg_cx - 1.0)
+    assert front_m.any() and rear_m.any(), "Trouser split empty!"
+    return float(lum[front_m].mean() - lum[rear_m].mean())
+
+
+def measure_arm_skin_cx(cell: Image.Image) -> float:
+    """Compute mean horizontal position of arm/hand skin pixels in torso band."""
+    bb = cell.getbbox()
+    assert bb is not None
+    y0, h = bb[1], bb[3] - bb[1]
+    arr = np.asarray(cell, dtype=np.float32)
+    r, g, b, a = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2], arr[:, :, 3]
+    yy, xx = np.indices(a.shape)
+    y_lo = y0 + int(round(0.48 * h))
+    y_hi = y0 + int(round(0.72 * h))
+    hand = (a >= 128.0) & (yy >= y_lo) & (yy <= y_hi) & (r > g + 12.0) & (r > b + 30.0)
+    xs = xx[hand]
+    assert len(xs) > 0, "Arm skin mask empty!"
+    return float(xs.mean())
+
+
+def verify_side_walk_biomechanics(right_cells: list[Image.Image]) -> dict[str, object]:
+    """Enforce foot-order continuity (F3->F4, F6->F1) and opposite arm-leg swing (zero 顺拐)."""
+    deltas = [round(measure_trouser_luma_delta(c), 2) for c in right_cells]
+    hands = [round(measure_arm_skin_cx(c), 2) for c in right_cells]
+
+    f1_d, f3_d, f4_d, f6_d = deltas[1], deltas[3], deltas[4], deltas[6]
+    assert f1_d > 2.0, f"Side F1 expected NEAR bright leg forward (delta={f1_d:+.2f})"
+    assert f3_d < -2.0, f"Side F3 expected FAR dark leg swinging forward (delta={f3_d:+.2f})"
+    assert f4_d < -2.0, f"Side F4 expected FAR dark leg forward / zero shungai (delta={f4_d:+.2f})"
+    assert f6_d > 2.0, f"Side F6 expected NEAR bright leg swinging forward (delta={f6_d:+.2f})"
+
+    hand_shift = round(hands[4] - hands[1], 2)
+    assert hand_shift >= 6.0, f"Side F1->F4 hand swing failed anti-shungai check (shift={hand_shift:+.2f}px)"
+
+    print(
+        f"  [BIOMECH RIGHT] luma_deltas(IDLE,F1..F6)={deltas} | "
+        f"hand_cx(IDLE,F1..F6)={hands} | F4-F1_hand_shift={hand_shift:+.2f}px"
+    )
+    return {"deltas": deltas, "hands": hands, "hand_shift": hand_shift}
+
+
+def render_side_gait_zoom_qa(
+    right_cells: list[Image.Image], out_path: Path, bio: dict[str, object]
+) -> None:
+    """Save a 2x zoomed torso-arms-legs strip of RIGHT IDLE + F1..F6 with luma/hand readouts."""
+    crop_x0, crop_y0, cw, ch = 56, 108, 144, 144
+    zw, zh = cw * 2, ch * 2
+    header_h = 34
+    canvas = Image.new("RGBA", (COLS * zw, zh + header_h), (242, 240, 234, 255))
+    draw = ImageDraw.Draw(canvas)
+    deltas = bio["deltas"]
+    hands = bio["hands"]
+    for c in range(COLS):
+        x0 = c * zw
+        lbl = "IDLE" if c == 0 else f"F{c}"
+        sub = f"{lbl} | dL={deltas[c]:+.1f} | hx={hands[c]:.1f}"
+        draw.rectangle([x0, 0, x0 + zw - 1, header_h], fill=(32, 36, 44, 255))
+        draw.text((x0 + 8, 9), sub, fill=(240, 242, 245, 255))
+        crop = right_cells[c].crop((crop_x0, crop_y0, crop_x0 + cw, crop_y0 + ch))
+        zoomed = crop.resize((zw, zh), Image.Resampling.NEAREST)
+        canvas.alpha_composite(zoomed, (x0, header_h))
+        draw.rectangle([x0, 0, x0 + zw - 1, zh + header_h - 1], outline=(160, 165, 175, 255))
+    canvas.save(out_path)
 
 
 def measure_head_and_leg_widths(cell: Image.Image) -> tuple[int, int, int]:
@@ -316,17 +400,20 @@ def save_idle_vs_walk_preview_gif(
     )
 
 
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--work-dir",
         type=Path,
-        default=Path("/Users/zhangcong/project/shuangqiao/output/builtin_codex_handdrawn_player"),
+        default=REPO_ROOT / "assets" / "sprites_handdrawn" / "player" / "source",
     )
     parser.add_argument(
         "--out-dir",
         type=Path,
-        default=Path("/Users/zhangcong/project/shuangqiao/assets/sprites_handdrawn/player"),
+        default=REPO_ROOT / "assets" / "sprites_handdrawn" / "player",
     )
     args = parser.parse_args()
 
@@ -337,7 +424,7 @@ def main() -> None:
     # Same-pass 2x4 bundles: walk-1=idle, walk-{2,3,4,6,7,8}=6-frame gentle walk cycle
     walk_indices = (1, 2, 3, 4, 6, 7, 8)
     raw_down = [despill_magenta(Image.open(work_dir / "walk_front_v2_bundle" / f"walk-{i}.png").convert("RGBA")) for i in walk_indices]
-    raw_right = [despill_magenta(Image.open(work_dir / "walk_side_right_v2_bundle" / f"walk-{i}.png").convert("RGBA")) for i in walk_indices]
+    raw_right = [despill_magenta(Image.open(work_dir / "walk_side_right_v3_bundle" / f"walk-{i}.png").convert("RGBA")) for i in walk_indices]
     raw_left = [im.transpose(Image.Transpose.FLIP_LEFT_RIGHT) for im in raw_right]
     raw_up = [despill_magenta(Image.open(work_dir / "walk_back_v2_bundle" / f"walk-{i}.png").convert("RGBA")) for i in walk_indices]
 
@@ -418,6 +505,8 @@ def main() -> None:
             f"  [{d:5s}] heights={heights} | head_r={head_ratios} | leg_r={leg_ratios} | torso_cx={cxs} | walk_L1={walk_diffs}"
         )
 
+    bio = verify_side_walk_biomechanics(norm_rows["right"])
+
     sheet_path = out_dir / "player_handdrawn_walk_sheet.png"
     sheet.save(sheet_path)
     tres_path = out_dir / "player_handdrawn_sprite_frames.tres"
@@ -425,6 +514,8 @@ def main() -> None:
 
     qa_path = work_dir / "sprite_sheet_qa.png"
     render_qa_sheet(norm_rows, qa_path)
+    side_zoom_path = work_dir / "side_gait_zoom_qa.png"
+    render_side_gait_zoom_qa(norm_rows["right"], side_zoom_path, bio)
     preview_gif_path = work_dir / "preview_4dir_walk.gif"
     save_4dir_preview_gif(norm_rows, preview_gif_path)
     idle_walk_gif_path = work_dir / "preview_idle_vs_walk.gif"
@@ -434,6 +525,7 @@ def main() -> None:
     print(f"WROTE SHEET: {sheet_path} ({sheet.size})")
     print(f"WROTE TRES:  {tres_path}")
     print(f"WROTE QA:    {qa_path}")
+    print(f"WROTE ZOOM:  {side_zoom_path}")
     print(f"WROTE GIF:   {preview_gif_path}")
     print(f"WROTE COMP:  {idle_walk_gif_path}")
 
