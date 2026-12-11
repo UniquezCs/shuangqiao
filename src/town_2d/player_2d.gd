@@ -1,7 +1,10 @@
 extends CharacterBody2D
 
+const HANDDRAWN_FRAMES_PATH := "res://assets/sprites_handdrawn/player/player_handdrawn_sprite_frames.tres"
+
 @export var move_speed: float = 215.0
 @export var sprint_speed: float = 345.0
+@export var use_handdrawn_skin: bool = true
 
 var facing_dir: String = "down"
 var movement_locked: bool = false
@@ -13,6 +16,7 @@ var _action_anim_name: String = ""
 var _held_bob_time: float = 0.0
 var _footstep_timer: float = 0.12
 var _footstep_rng := RandomNumberGenerator.new()
+var _default_sprite_frames: SpriteFrames = null
 
 @onready var anim_sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var interact_sensor: Area2D = $InteractSensor
@@ -21,6 +25,8 @@ var _footstep_rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
 	_footstep_rng.randomize()
+	if anim_sprite:
+		_default_sprite_frames = anim_sprite.sprite_frames
 	if interact_sensor:
 		interact_sensor.area_entered.connect(_on_area_entered)
 		interact_sensor.area_exited.connect(_on_area_exited)
@@ -28,8 +34,46 @@ func _ready() -> void:
 		EventBus.hotbar_changed.connect(_on_hotbar_or_inv_changed)
 	if not EventBus.inventory_changed.is_connected(_on_inventory_changed):
 		EventBus.inventory_changed.connect(_on_inventory_changed)
-	_play_anim("idle_" + facing_dir)
+	if use_handdrawn_skin:
+		set_handdrawn_skin(true)
+	else:
+		_play_anim("idle_" + facing_dir)
 	_sync_held_item()
+
+
+func set_handdrawn_skin(enabled: bool) -> void:
+	if anim_sprite == null:
+		return
+	if enabled:
+		if _default_sprite_frames == null:
+			_default_sprite_frames = anim_sprite.sprite_frames
+		var hd_frames := ResourceLoader.load(HANDDRAWN_FRAMES_PATH) as SpriteFrames
+		if hd_frames != null:
+			anim_sprite.sprite_frames = hd_frames
+			anim_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+			use_handdrawn_skin = true
+	else:
+		if _default_sprite_frames != null:
+			anim_sprite.sprite_frames = _default_sprite_frames
+		anim_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_PARENT_NODE
+		use_handdrawn_skin = false
+
+	var target := "idle_" + facing_dir
+	if velocity.length() > 1.0 and not movement_locked:
+		target = ("run_" if (is_sprinting and anim_sprite.sprite_frames != null and anim_sprite.sprite_frames.has_animation("run_" + facing_dir)) else "walk_") + facing_dir
+	elif is_sitting:
+		target = "sit_" + facing_dir
+	anim_sprite.stop()
+	_play_anim(target)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		var kev := event as InputEventKey
+		if kev.pressed and not kev.echo and kev.keycode == KEY_F8:
+			set_handdrawn_skin(not use_handdrawn_skin)
+			if get_viewport() != null:
+				get_viewport().set_input_as_handled()
 
 
 func _exit_tree() -> void:
@@ -198,8 +242,11 @@ func get_nearest_interactable() -> Node:
 func _play_anim(anim_name: String) -> void:
 	if anim_sprite == null or anim_sprite.sprite_frames == null:
 		return
-	if anim_sprite.sprite_frames.has_animation(anim_name) and anim_sprite.animation != anim_name:
-		anim_sprite.play(anim_name)
+	var resolved := anim_name
+	if not anim_sprite.sprite_frames.has_animation(resolved):
+		resolved = "idle_" + facing_dir
+	if anim_sprite.sprite_frames.has_animation(resolved) and (anim_sprite.animation != resolved or not anim_sprite.is_playing()):
+		anim_sprite.play(resolved)
 
 
 func _on_area_entered(area: Area2D) -> void:
